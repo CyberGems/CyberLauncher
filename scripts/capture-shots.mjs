@@ -190,6 +190,16 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await onboarding.waitFor({ state: 'visible' });
     await onboarding.locator('button[aria-pressed]', { hasText: LANG_LABELS[lang] }).click();
     await page.waitForTimeout(200);
+    // A system-alert bubble can also land over the onboarding capture.
+    const onboardingLocale = JSON.parse(
+      fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
+    );
+    const onboardingClose = page.locator(`button[aria-label="${onboardingLocale.cyberbot_close_message}"]`).first();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await onboardingClose.isVisible().catch(() => false))) break;
+      await onboardingClose.click().catch(() => {});
+      await page.waitForTimeout(400);
+    }
     await capture(page, outDir, `onboarding-${lang}.png`, { lang, view: 'onboarding' }, manifest);
 
     // Complete onboarding -> starter categories populate workspace.
@@ -214,6 +224,10 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     const configPath = path.join(dataDir, 'cyber-launcher-config.json');
     try {
       const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      // Keep system-alert bubbles out of every capture on this profile.
+      cfg.systemAlertsEnabled = false;
+      cfg.diskAlertsEnabled = false;
+      cfg.ramAlertsEnabled = false;
       const holder = Array.isArray(cfg.apps) ? cfg : (cfg.settings && Array.isArray(cfg.settings.apps) ? cfg.settings : null);
       if (holder) {
         holder.apps.forEach((app, index) => {
@@ -373,11 +387,13 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await page.keyboard.press('Control+,');
     const activeTab = page.locator('button[aria-current="true"]');
     await activeTab.waitFor({ state: 'visible' });
+    await dismissToast();
     await capture(page, outDir, `settings-general-${lang}.png`, { lang, view: 'settings-general' }, manifest);
 
     const tabs = activeTab.locator('..').locator('button');
     await tabs.nth(1).click();
     await page.waitForTimeout(250);
+    await dismissToast();
     await capture(page, outDir, `settings-appearance-${lang}.png`, { lang, view: 'settings-appearance' }, manifest);
     await page.keyboard.press('Escape');
 

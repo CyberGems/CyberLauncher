@@ -88,6 +88,10 @@ The Start menu was never built to find things: it searches a subset of your apps
 
 *Integrated Cyber Terminal (`Ctrl+J`) with persistent PowerShell/CMD sessions inside the launcher.*
 
+![CyberLauncher Settings panel with searchable tabs for General, Appearance, System, CyberBot Assistant, Backup and Indexer](docs/screenshots/settings-general-en.png)
+
+*Searchable Settings (`Ctrl+,`) with per-tab sections for language, shortcuts, appearance, system, CyberBot Assistant, backup and indexer.*
+
 See the full screenshot gallery on [cybergems.org](https://cybergems.org/apps/cyberlauncher#screenshots).
 
 ---
