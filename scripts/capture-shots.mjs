@@ -10,6 +10,13 @@ const LANG_LABELS = {
   es: 'Español',
 };
 
+/**
+ * Publishing rule: whenever the interface changes visibly, regenerate the
+ * docs/screenshots PNGs in this repo and refresh the wiki copies
+ * (CyberLauncher.wiki/images/) from the same captures, in the same task.
+ * See the capture-maintenance note at the end of the wiki home pages.
+ */
+
 function parseArgs(argv) {
   const opts = {
     out: 'test-results/shots',
