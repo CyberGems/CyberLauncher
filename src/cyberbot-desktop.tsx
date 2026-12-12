@@ -37,6 +37,7 @@ declare global {
       contextMenu: () => void;
       drag: (phase: DesktopCyberBotDragPhase, offset?: { x: number; y: number }) => void;
       close: () => void;
+      collapseAfterLaunch: () => void;
       launch: (id: number) => Promise<LaunchResult>;
     };
   }
@@ -268,7 +269,7 @@ function DesktopBubbleWindow({ context }: { context: Extract<DesktopCyberBotSurf
       const result = await api.launch(shortcut.id);
       if (request.signal.aborted) return;
       if (result.success) {
-        api.close();
+        api.collapseAfterLaunch();
         return;
       }
       const error = t('launch_failed_message', { name: shortcut.name });
