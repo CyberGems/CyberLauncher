@@ -236,15 +236,19 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
     );
     const earlyClose = page.locator(`button[aria-label="${earlyLocale.cyberbot_close_message}"]`).first();
-    if (await earlyClose.isVisible().catch(() => false)) await earlyClose.click();
-    await page.waitForFunction(
-      (label) => {
-        const el = document.querySelector(`button[aria-label="${label}"]`);
-        return !el || el.getClientRects().length === 0;
-      },
-      earlyLocale.cyberbot_close_message,
-      { timeout: 5000 },
-    ).catch(() => {});
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await earlyClose.isVisible().catch(() => false))) break;
+      await earlyClose.click().catch(() => {});
+      await page.waitForFunction(
+        (label) => {
+          const el = document.querySelector(`button[aria-label="${label}"]`);
+          return !el || el.getClientRects().length === 0;
+        },
+        earlyLocale.cyberbot_close_message,
+        { timeout: 3000 },
+      ).catch(() => {});
+      await page.waitForTimeout(300);
+    }
 
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
@@ -410,6 +414,13 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
     }
     await trayPage.waitForSelector('#stage:not(.is-offscreen)', { state: 'visible', timeout: 10000 });
+    // The prewarmed window first renders with the default flyout side; wait
+    // for the positioned state (main card left, flyout right) before hover.
+    await trayPage.waitForFunction(
+      () => document.querySelector('#stage')?.dataset.flyoutSide === 'right',
+      null,
+      { timeout: 10000 },
+    );
     await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
       await trayPage.hover('[data-flyout-trigger]').catch(() => {});
     });
