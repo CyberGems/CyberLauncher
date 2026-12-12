@@ -13359,7 +13359,7 @@ export default function App() {
                 {(settingsSearching || settingsTab === 'indexer') && (
                   <div data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="space-y-6">
                     {/* Stats Card */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="settings-card flex flex-col items-start gap-1">
                         <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">{t('idx_status_label')}</span>
                         <div className="flex items-center gap-2 mt-1">

@@ -736,6 +736,16 @@ test('Settings navigation stacks into a tab bar on narrow windows', () => {
   assert.ok(appSource.includes('border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap'));
 });
 
+test('Settings text-card grids stack to one column on narrow windows', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsStart = appSource.indexOf('settings-panel');
+  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
+  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+
+  assert.ok(settingsRegion.includes('grid grid-cols-1 sm:grid-cols-2 gap-4'), 'indexer stats cards must stack when narrow');
+  assert.equal(settingsRegion.includes('grid grid-cols-2 gap-4'), false, 'no fixed two-column text grid may remain in Settings');
+});
+
 test('Semantic surface tokens back the migrated launcher surfaces', () => {
   const css = readFileSync('src/index.css', 'utf8');
   assert.ok(css.includes('--color-surface-0: #0a0f18;'));
