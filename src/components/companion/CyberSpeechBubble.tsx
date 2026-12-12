@@ -92,7 +92,7 @@ export const CyberSpeechBubble: React.FC<CyberSpeechBubbleProps> = ({
       <div className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 ${wide ? '' : 'pr-6'}`}>
         <Bot aria-hidden="true" className="w-[18px] h-[18px] mt-0.5 text-cyan-400" />
         {message.tag && (
-          <div className={`col-start-2 inline-flex items-center justify-self-start gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-cyber font-bold tracking-widest uppercase ${wide ? 'mb-1.5 mr-7' : 'mb-1'} ${tagBg}`}>
+          <div className={`col-start-2 inline-flex items-center justify-self-start gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-cyber font-bold tracking-widest uppercase ${wide ? 'mb-1.5 mr-7' : 'mb-1'} ${tagBg}`}>
             {statusIcon}
             <span>{message.tag}</span>
           </div>
@@ -157,7 +157,7 @@ export const CyberSpeechBubble: React.FC<CyberSpeechBubbleProps> = ({
               message.tertiaryAction?.onClick();
               onClose();
             }}
-            className="inline-flex items-center px-1.5 py-1 text-slate-400 hover:text-slate-200 text-[10px] font-cyber cursor-pointer"
+            className="inline-flex items-center px-1.5 py-1 text-slate-400 hover:text-slate-200 text-[11px] font-cyber cursor-pointer"
           >
             {message.tertiaryAction.label}
           </button>}

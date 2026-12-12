@@ -65,7 +65,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
         className={`bg-[#0b1220] border border-cyan-500/25 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto custom-scrollbar space-y-5 ${MODAL_SHADOW_CYAN}`}
       >
         <div className="space-y-3">
-          <h2 id="store-import-confirm-title" className="text-[10px] font-cyber font-bold text-slate-400 tracking-widest uppercase">
+          <h2 id="store-import-confirm-title" className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">
             {t('uwp_confirm_title')}
           </h2>
 
@@ -83,7 +83,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
               <h4 className="text-base font-bold text-white leading-snug break-words font-sans">
                 {app.name}
               </h4>
-              <p className="text-[10px] text-slate-500 font-mono truncate mt-0.5">
+              <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
                 {app.aumid}
               </p>
             </div>
@@ -91,7 +91,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-cyber font-bold text-slate-400 tracking-widest uppercase block">
+          <label className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase block">
             {t('uwp_confirm_category')}
           </label>
           <CustomSelect

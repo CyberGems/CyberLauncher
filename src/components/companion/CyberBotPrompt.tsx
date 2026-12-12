@@ -621,7 +621,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
           <div className="w-5 h-5 rounded-md bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.3)]">
             <Bot className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
           </div>
-          <span className="text-[10px] font-cyber font-bold tracking-widest text-cyan-300 uppercase truncate">
+          <span className="text-[11px] font-cyber font-bold tracking-widest text-cyan-300 uppercase truncate">
             {t(isDesktop ? 'cyberbot_desktop_tag' : 'cyberbot_prompt_tag')}
           </span>
         </div>
@@ -687,7 +687,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
           <>
             {/* Quick Actions Grid */}
             {initialGridActions.length > 0 && <div>
-              <div className="text-[10px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5">
+              <div className="text-[11px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3 text-slate-400" />
                 <span>{t('cyberbot_prompt_quick_actions')}</span>
               </div>
@@ -719,7 +719,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                         </div>
                       </div>
                       {action.shortcut && (
-                        <kbd className={`tooltip-shortcut shrink-0 self-center text-[9.5px] px-1.5 py-0.5 rounded font-cyber border transition-colors ${
+                        <kbd className={`tooltip-shortcut shrink-0 self-center text-[11px] px-1.5 py-0.5 rounded font-cyber border transition-colors ${
                           isSelected
                             ? 'border-cyan-400/40 bg-cyan-950/60 text-cyan-200'
                             : 'border-white/10 bg-black/40 text-slate-400 group-hover:border-cyan-500/30 group-hover:text-slate-300'
@@ -742,7 +742,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 {/* Column 1: Más Usadas */}
                 <div className="min-w-0">
-                  <div className="text-[10px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5 truncate">
+                  <div className="text-[11px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5 truncate">
                     <Flame className="w-3 h-3 text-amber-400/80 shrink-0" />
                     <span className="truncate">{t('cyberbot_prompt_frequent_apps')}</span>
                   </div>
@@ -781,12 +781,12 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                               {item.label}
                             </div>
                             {item.description && (
-                              <div className="text-[9.5px] text-slate-400 truncate font-cyber leading-tight">
+                              <div className="text-[11px] text-slate-400 truncate font-cyber leading-tight">
                                 {item.description}
                               </div>
                             )}
                           </div>
-                          <kbd className={`tooltip-shortcut shrink-0 self-center text-[9px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
+                          <kbd className={`tooltip-shortcut shrink-0 self-center text-[11px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
                             isSelected
                               ? 'border-cyan-400/50 bg-cyan-950/70 text-cyan-200 shadow-[0_0_6px_rgba(34,211,238,0.25)]'
                               : 'border-white/10 bg-black/40 text-slate-500 group-hover:text-slate-300'
@@ -801,7 +801,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
 
                 {/* Column 2: Recientes */}
                 <div className="min-w-0">
-                  <div className="text-[10px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5 truncate">
+                  <div className="text-[11px] font-cyber font-medium tracking-wider text-slate-400 uppercase mb-1.5 flex items-center gap-1.5 truncate">
                     <Clock className="w-3 h-3 text-cyan-400/80 shrink-0" />
                     <span className="truncate">{t('cyberbot_prompt_recent_apps')}</span>
                   </div>
@@ -840,12 +840,12 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                               {item.label}
                             </div>
                             {item.description && (
-                              <div className="text-[9.5px] text-slate-400 truncate font-cyber leading-tight">
+                              <div className="text-[11px] text-slate-400 truncate font-cyber leading-tight">
                                 {item.description}
                               </div>
                             )}
                           </div>
-                          <kbd className={`tooltip-shortcut shrink-0 self-center text-[9px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
+                          <kbd className={`tooltip-shortcut shrink-0 self-center text-[11px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
                             isSelected
                               ? 'border-cyan-400/50 bg-cyan-950/70 text-cyan-200 shadow-[0_0_6px_rgba(34,211,238,0.25)]'
                               : 'border-white/10 bg-black/40 text-slate-500 group-hover:text-slate-300'
@@ -868,7 +868,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
             {/* Matching System Commands */}
             {matchingActions.length > 0 && (
               <div>
-                <div className="text-[10px] font-cyber font-semibold tracking-wider text-cyan-400 uppercase mb-1">
+                <div className="text-[11px] font-cyber font-semibold tracking-wider text-cyan-400 uppercase mb-1">
                   {t('cyberbot_prompt_commands_matches')}
                 </div>
                 <div className="space-y-1">
@@ -898,11 +898,11 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-cyber font-semibold truncate text-white">{action.label}</div>
                           {action.description && (
-                            <div className="text-[10px] text-slate-400 truncate font-cyber">{action.description}</div>
+                            <div className="text-[11px] text-slate-400 truncate font-cyber">{action.description}</div>
                           )}
                         </div>
                         {action.shortcut && (
-                          <kbd className="tooltip-shortcut shrink-0 self-center text-[10px] px-1.5 py-0.5 rounded font-cyber border border-white/10 bg-black/40 text-slate-400">
+                          <kbd className="tooltip-shortcut shrink-0 self-center text-[11px] px-1.5 py-0.5 rounded font-cyber border border-white/10 bg-black/40 text-slate-400">
                             {action.shortcut}
                           </kbd>
                         )}
@@ -916,7 +916,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
             {/* Matching Applications */}
             {matchingApps.length > 0 && (
               <div>
-                <div className="text-[10px] font-cyber font-semibold tracking-wider text-cyan-400 uppercase mb-1">
+                <div className="text-[11px] font-cyber font-semibold tracking-wider text-cyan-400 uppercase mb-1">
                   {t('cyberbot_prompt_apps_matches')}
                 </div>
                 <div className="space-y-1">
@@ -952,10 +952,10 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-cyber font-bold truncate text-slate-100">{item.label}</div>
                           {item.description && (
-                            <div className="text-[10px] text-slate-400 truncate font-cyber">{item.description}</div>
+                            <div className="text-[11px] text-slate-400 truncate font-cyber">{item.description}</div>
                           )}
                         </div>
-                        <kbd className={`tooltip-shortcut shrink-0 self-center text-[9px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
+                        <kbd className={`tooltip-shortcut shrink-0 self-center text-[11px] px-1.5 py-0.5 rounded font-cyber border transition-all ${
                           isSelected
                             ? 'border-cyan-400/50 bg-cyan-950/70 text-cyan-200 shadow-[0_0_6px_rgba(34,211,238,0.25)]'
                             : 'border-white/10 bg-black/40 text-slate-500 group-hover:text-slate-300'

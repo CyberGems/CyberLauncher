@@ -111,7 +111,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                  <span className="text-[10px] font-cyber font-bold tracking-widest uppercase text-cyan-300/90">
+                  <span className="text-[11px] font-cyber font-bold tracking-widest uppercase text-cyan-300/90">
                     {t('onboarding_badge')}
                   </span>
                 </div>
@@ -211,7 +211,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         <span className="text-xs font-cyber font-bold tracking-wider uppercase text-slate-200">
                           {t('onboarding_assistant_label')}
                         </span>
-                        <span className="text-[10px] font-sans font-normal text-slate-400">
+                        <span className="text-[11px] font-sans font-normal text-slate-400">
                           ({t('onboarding_optional')})
                         </span>
                       </div>
@@ -236,7 +236,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       className="block text-[11px] font-medium text-slate-300"
                     >
                       {t('onboarding_name_label')}{' '}
-                      <span className="text-[10px] text-slate-500">({t('onboarding_optional')})</span>
+                      <span className="text-[11px] text-slate-500">({t('onboarding_optional')})</span>
                     </label>
                     <input
                       id="onboarding-cyberbot-name"
