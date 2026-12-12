@@ -734,6 +734,12 @@ test('Settings navigation stacks into a tab bar on narrow windows', () => {
   assert.ok(appSource.includes('w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r'));
   assert.ok(appSource.includes('flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto'));
   assert.ok(appSource.includes('border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap'));
+  // Very narrow windows: tighter content padding and single-column pickers.
+  assert.ok(appSource.includes('className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0'));
+  const settingsStart = appSource.indexOf('settings-panel');
+  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
+  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  assert.ok((settingsRegion.match(/grid-cols-1 min-\[420px\]:grid-cols-2/g) ?? []).length >= 2);
 });
 
 test('Settings text-card grids stack to one column on narrow windows', () => {
