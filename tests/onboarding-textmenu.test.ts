@@ -71,6 +71,8 @@ test('OnboardingModal renders localized welcome copy, 5 starter categories, and 
     assert.ok(html.includes(translations[lang].onboarding_skip));
     assert.ok(html.includes(translations[lang].onboarding_start));
     assert.ok(html.includes('role="switch"'));
+    assert.ok(html.includes('max-h-full'), 'onboarding panel must cap its height on short windows');
+    assert.ok(html.includes('overflow-y-auto'), 'onboarding panel must scroll internally on short windows');
     assert.ok(html.includes('id="onboarding-cyberbot-name"'));
     for (const preset of BASIC_CATEGORY_PRESETS) {
       assert.ok(html.includes(preset.names[lang]), `Missing preset ${preset.names[lang]}`);
