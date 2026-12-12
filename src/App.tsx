@@ -11343,14 +11343,14 @@ export default function App() {
                 </Tooltip>
               </div>
 
-              <div className="flex flex-1 min-h-0">
-                {/* Left Sidebar Navigation */}
-                <div className="w-[210px] border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
+              <div className="flex flex-col md:flex-row flex-1 min-h-0">
+                {/* Left Sidebar Navigation: stacked tab bar below md, rail at md and up */}
+                <div className="w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
                   <SettingsSearch query={settingsSearchQuery} onQueryChange={setSettingsSearchQuery}
                     tabs={settingsSearchTabs} activeTab={settingsTab} onSelectTab={setSettingsTab}
                     captureFindShortcut={!isRecordingShortcut && !isRecordingCyberBotShortcut && !isRecordingAppShortcut}
                     onMatches={handleSettingsSearchMatches} contentRef={settingsContentRef} inputRef={settingsSearchInputRef} t={t} />
-                  <div className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                  <div className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
                     {SETTINGS_TAB_IDS.filter(id => !settingsSearching || id === settingsTab || settingsSearchMatches[id] > 0).map(id => {
                       const { label, icon: IconComponent } = SETTINGS_TABS[id];
                       return (
@@ -11359,7 +11359,7 @@ export default function App() {
                           type="button"
                           onClick={() => setSettingsTab(id)}
                           aria-current={settingsTab === id ? 'true' : undefined}
-                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[11px] font-cyber font-bold transition-all text-left border-l-2 shrink-0 group ${
+                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[11px] font-cyber font-bold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
                             settingsTab === id
                               ? 'border-cyan-400 text-cyan-400 bg-cyan-500/5'
                               : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.01]'
@@ -11397,7 +11397,7 @@ export default function App() {
                 </div>
 
                 {/* Right Scrollable Panel Content */}
-                <div ref={settingsContentRef} key={settingsTab} className="p-6 custom-scrollbar flex-1 min-h-0 text-slate-300 overflow-y-auto space-y-6">
+                <div ref={settingsContentRef} key={settingsTab} className="p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
                   <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/5 pb-4">
                     <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
                       <h3 className="settings-section-title">
