@@ -11397,7 +11397,7 @@ export default function App() {
                 </div>
 
                 {/* Right Scrollable Panel Content */}
-                <div ref={settingsContentRef} key={settingsTab} className="p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
+                <div ref={settingsContentRef} key={settingsTab} className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
                   <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/5 pb-4">
                     <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
                       <h3 className="settings-section-title">
@@ -11760,7 +11760,7 @@ export default function App() {
                           {t('app_bg_presets')}
                         </h3>
                         <p className="text-xs text-slate-400 -mt-1">{t('app_bg_presets_hint')}</p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                           {PRESET_IMAGES.map((img, i) => (
                             <button
                               key={img}
@@ -11974,7 +11974,7 @@ export default function App() {
                         <Palette aria-hidden="true" />
                         {t('appearance_gradients')}
                       </h3>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                         {PRESET_GRADIENTS.map((grad, i) => (
                           <button
                             key={i}
