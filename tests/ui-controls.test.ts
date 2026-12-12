@@ -727,6 +727,15 @@ test('UI text keeps an 11px floor in renderer and tray stylesheets', () => {
   }
 });
 
+test('Settings navigation stacks into a tab bar on narrow windows', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+
+  assert.ok(appSource.includes('className="flex flex-col md:flex-row flex-1 min-h-0"'));
+  assert.ok(appSource.includes('w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r'));
+  assert.ok(appSource.includes('flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto'));
+  assert.ok(appSource.includes('border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap'));
+});
+
 test('Semantic surface tokens back the migrated launcher surfaces', () => {
   const css = readFileSync('src/index.css', 'utf8');
   assert.ok(css.includes('--color-surface-0: #0a0f18;'));
