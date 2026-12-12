@@ -54,7 +54,7 @@ export const CyberManagerRecommendation: React.FC<CyberManagerRecommendationProp
           <button
             type="button"
             onClick={() => openExternalUrl(CYBERMANAGER_SITE)}
-            className="mt-2 inline-flex items-center gap-1 text-[10px] font-cyber font-semibold text-cyan-400/85 hover:text-cyan-300 transition-colors cursor-pointer"
+            className="mt-2 inline-flex items-center gap-1 text-[11px] font-cyber font-semibold text-cyan-400/85 hover:text-cyan-300 transition-colors cursor-pointer"
           >
             {t('hud_manager_learn_more')}
             <ExternalLink className="w-3 h-3" aria-hidden="true" />

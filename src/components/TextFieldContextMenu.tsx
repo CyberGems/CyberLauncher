@@ -526,7 +526,7 @@ export const TextFieldContextMenu: React.FC<TextFieldContextMenuProps> = ({ t })
               <span className="truncate">{item.label}</span>
             </span>
             {item.shortcut && (
-              <span className="text-[10px] font-mono text-slate-500 shrink-0">{item.shortcut}</span>
+              <span className="text-[11px] font-mono text-slate-500 shrink-0">{item.shortcut}</span>
             )}
           </button>
         );

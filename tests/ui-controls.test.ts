@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import React, { act, useRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Window } from 'happy-dom';
@@ -126,7 +126,7 @@ test('UwpImportConfirmModal prioritizes app icon and name over subtle action hea
   assert.ok(withIcon.includes('Affinity'));
   assert.ok(withIcon.includes('src="data:image/png;base64,iVBORw0KGgo="'));
   assert.ok(withIcon.includes('text-base font-bold text-white'));
-  assert.ok(withIcon.includes('text-[10px] font-cyber font-bold text-slate-400'));
+  assert.ok(withIcon.includes('text-[11px] font-cyber font-bold text-slate-400'));
   assert.ok(withIcon.includes(MODAL_SHADOW_CYAN));
   assert.equal(withIcon.includes('shadow-[0_0_30px_rgba(34,211,238,0.2)]'), false);
 
@@ -708,6 +708,22 @@ test('Informative secondary text keeps slate-400 contrast in Settings and the pa
 
   for (const path of ['src/AboutModal.tsx', 'src/CyberTerminal.tsx', 'src/UpdateNotice.tsx']) {
     assert.equal(readFileSync(path, 'utf8').includes('text-slate-500'), false, `${path} must not use slate-500`);
+  }
+});
+
+test('UI text keeps an 11px floor in renderer and tray stylesheets', () => {
+  const entries = readdirSync('src', { recursive: true }) as string[];
+  const offenders: string[] = [];
+  for (const entry of entries) {
+    if (!/\.(ts|tsx)$/.test(entry)) continue;
+    const content = readFileSync(`src/${entry.replace(/\\/g, '/')}`, 'utf8');
+    if (/text-\[(9|10)(?:\.5)?px\]/.test(content)) offenders.push(entry);
+  }
+  assert.deepEqual(offenders, [], `sub-11px text utilities remain in: ${offenders.join(', ')}`);
+
+  const tinyFontSize = /font-size:\s*(9|10)(?:\.5)?px\b/;
+  for (const path of ['src/index.css', 'public/tray/tray-menu.css', 'public/tray/tray-pin-tip.css']) {
+    assert.equal(tinyFontSize.test(readFileSync(path, 'utf8')), false, `${path} must not use sub-11px font sizes`);
   }
 });
 
