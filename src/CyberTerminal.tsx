@@ -249,7 +249,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             <TerminalIcon className="w-4 h-4 text-emerald-400" />
             <span className="text-xs font-cyber font-bold text-emerald-400 tracking-wider">{t('terminal_title')}</span>
           </div>
-          <div className="flex items-center bg-black/50 border border-emerald-500/20 rounded-lg p-0.5 text-[10px] font-cyber">
+          <div className="flex items-center bg-black/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
             {(['powershell', 'cmd'] as const).map(option => (
               <Tooltip key={option} label={shortcut(option === 'cmd' ? 'CMD' : 'PowerShell', option === 'cmd' ? '2' : '1')}>
                 <button type="button" onClick={() => onShellChange(option)} aria-pressed={shell === option} aria-keyshortcuts={option === 'cmd' ? 'Alt+2' : 'Alt+1'}
@@ -268,7 +268,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
           </Tooltip>
         </div>
         <div className="flex items-center gap-1.5">
-          <span role="status" className="flex items-center gap-1.5 px-2 py-0.5 bg-black/40 border border-white/5 rounded-md text-[10px] text-slate-400 font-cyber">
+          <span role="status" className="flex items-center gap-1.5 px-2 py-0.5 bg-black/40 border border-white/5 rounded-md text-[11px] text-slate-400 font-cyber">
             <span className={`w-2 h-2 rounded-full ${status === 'ready' ? 'bg-emerald-500' : status === 'starting' ? 'bg-amber-400 animate-pulse' : 'bg-red-400'}`} />
             {status === 'ready' ? t('terminal_status_online') : status === 'starting' ? t('terminal_status_connecting') : t('terminal_status_closed')}
           </span>
@@ -288,7 +288,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
       {actionError && <div role="alert" className="text-xs text-red-300 mb-2">{actionError}</div>}
       {status === 'exited' && <div role="status" className="text-xs text-amber-300 mb-2">{t('terminal_process_exited')}: {exitCode}</div>}
       <div ref={containerRef} onClick={focus} aria-label={t('terminal_input_label')} className="flex-1 min-h-0 min-w-0 px-2 py-1 cursor-text" />
-      <div className="mt-2 pt-2 border-t border-white/5 text-[10px] leading-relaxed text-slate-500 select-none">{t('terminal_hint')}</div>
+      <div className="mt-2 pt-2 border-t border-white/5 text-[11px] leading-relaxed text-slate-400 select-none">{t('terminal_hint')}</div>
     </div>
   );
 }

@@ -182,7 +182,7 @@ export function CommandPalette({
                     if (command) run(command);
                   }
                 }}
-                className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 outline-none"
+                className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-400 outline-none"
               />
               {query && (
                 <button
@@ -208,7 +208,7 @@ export function CommandPalette({
               className="min-h-0 overflow-y-auto p-2 space-y-0.5 custom-scrollbar"
             >
               {rows.length === 0 ? (
-                <div role="status" className="px-4 py-12 text-center text-sm text-slate-500">
+                <div role="status" className="px-4 py-12 text-center text-sm text-slate-400">
                   {noResults}
                 </div>
               ) : (
@@ -221,7 +221,7 @@ export function CommandPalette({
                       {startsGroup && (
                         <div
                           role="presentation"
-                          className="px-3 pb-1.5 pt-3 text-[10px] font-cyber font-bold uppercase tracking-wider text-cyan-400/80 flex items-center gap-2 first:pt-1"
+                          className="px-3 pb-1.5 pt-3 text-[11px] font-cyber font-bold uppercase tracking-wider text-cyan-400/80 flex items-center gap-2 first:pt-1"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/80 shadow-[0_0_6px_#22d3ee]" />
                           <span>{cmd.group}</span>
@@ -242,7 +242,7 @@ export function CommandPalette({
                         onClick={() => run(cmd)}
                         className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-all cursor-pointer border ${
                           cmd.disabled
-                            ? 'cursor-not-allowed text-slate-600 border-transparent opacity-50'
+                            ? 'cursor-not-allowed text-slate-400 border-transparent opacity-60'
                             : selected
                             ? 'bg-cyan-500/15 border-cyan-400/40 text-white shadow-[0_0_12px_rgba(34,211,238,0.15)]'
                             : 'text-slate-300 border-transparent hover:bg-white/[0.04] hover:text-white'
@@ -265,11 +265,7 @@ export function CommandPalette({
                               {cmd.label}
                             </div>
                             {(cmd.disabledReason || cmd.description) && (
-                              <div
-                                className={`text-[10px] truncate mt-0.5 leading-tight ${
-                                  cmd.disabled ? 'text-slate-600' : 'text-slate-400'
-                                }`}
-                              >
+                              <div className="text-[11px] truncate mt-0.5 leading-tight text-slate-400">
                                 {cmd.disabledReason || cmd.description}
                               </div>
                             )}
@@ -277,7 +273,7 @@ export function CommandPalette({
                         </div>
 
                         {cmd.shortcut && !cmd.disabled && (
-                          <kbd className="keyboard-hint shrink-0 text-[10px]">
+                          <kbd className="keyboard-hint shrink-0 text-[11px]">
                             {cmd.shortcut}
                           </kbd>
                         )}
@@ -289,19 +285,19 @@ export function CommandPalette({
             </div>
 
             {/* Bottom Keyboard Nav Hints */}
-            <div className="border-t border-white/10 px-4 py-2 bg-white/[0.01] flex items-center justify-between text-[11px] text-slate-500">
+            <div className="border-t border-white/10 px-4 py-2 bg-white/[0.01] flex items-center justify-between text-[11px] text-slate-400">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/5 border border-white/10 text-slate-400 font-mono">↑↓</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded text-[11px] bg-white/5 border border-white/10 text-slate-400 font-mono">↑↓</kbd>
                   <span>{navigateHint}</span>
                 </span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/5 border border-white/10 text-slate-400 font-mono">↵</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded text-[11px] bg-white/5 border border-white/10 text-slate-400 font-mono">↵</kbd>
                   <span>{executeHint}</span>
                 </span>
               </div>
               <div className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 rounded text-[10px] bg-white/5 border border-white/10 text-slate-400 font-mono">Esc</kbd>
+                <kbd className="px-1.5 py-0.5 rounded text-[11px] bg-white/5 border border-white/10 text-slate-400 font-mono">Esc</kbd>
                 <span>{closeHint}</span>
               </div>
             </div>

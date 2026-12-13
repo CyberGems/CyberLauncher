@@ -409,7 +409,7 @@ body[data-cl-drag] * {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono, monospace);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   padding: 2px 5px;
@@ -489,7 +489,7 @@ button[disabled] .btn-kbd {
 .tooltip-shortcut {
   color: #22d3ee;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   background: rgba(34, 211, 238, 0.08);
@@ -577,7 +577,7 @@ button[disabled] .btn-kbd {
   border: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   background: rgba(0, 0, 0, 0.2);
-  color: #64748b;
+  color: #94a3b8;
   font-family: inherit;
   font-size: 11px;
   line-height: 1.15;
@@ -623,15 +623,15 @@ button[disabled] .btn-kbd {
 }
 
 .config-brand-version {
-  color: #64748b;
+  color: #94a3b8;
   font-weight: 500;
   /* The version must not break in the middle of the number. */
   white-space: nowrap;
 }
 
 .config-brand-copyright {
-  color: #64748b;
-  font-size: 10.5px;
+  color: #94a3b8;
+  font-size: 11px;
 }
 
 .settings-panel {
@@ -746,8 +746,8 @@ button[disabled] .btn-kbd {
   justify-content: center;
   gap: 7px;
   margin-bottom: 12px;
-  color: #64748b;
-  font-size: 10px;
+  color: #94a3b8;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;

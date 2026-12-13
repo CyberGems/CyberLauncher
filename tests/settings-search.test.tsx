@@ -135,6 +135,9 @@ test('mounted search supports tab jumps, Escape, Ctrl+F, changing text, highligh
     assert.equal(input().type, 'search');
     await type('disk');
     const tabButton = button('Matches in System: 1'); assert.ok(tabButton);
+    await act(async () => input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    assert.equal(host.querySelector('[data-settings-search-tab="system"]')!.hasAttribute('hidden'), false, 'Enter jumps to the first tab with matches');
+    assert.ok(host.textContent!.includes('1 of 2'));
     await act(async () => tabButton.click());
     assert.equal(host.querySelector('[data-settings-search-tab="system"]')!.hasAttribute('hidden'), false);
     assert.ok(host.textContent!.includes('1 of 2'));

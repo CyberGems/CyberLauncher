@@ -495,7 +495,7 @@ const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasks
           ))}
         </span>
         {activeTasksCount > 0 && (
-          <span className="flex items-center gap-1 text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.4)] animate-pulse ml-0.5">
+          <span className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.4)] animate-pulse ml-0.5">
             <Timer aria-hidden="true" className="w-3 h-3 text-cyan-400" />
             <span>{activeTasksCount}</span>
           </span>
@@ -532,13 +532,13 @@ const FooterDateTime = React.memo(({ locale, title, onClick, activeTasksCount = 
           {timeStr}
         </span>
         {activeTasksCount > 0 && (
-          <span className="flex items-center gap-1 text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.3)] animate-pulse">
+          <span className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.3)] animate-pulse">
             <Timer className="w-2.5 h-2.5 text-cyan-400" />
             <span>{activeTasksCount}</span>
           </span>
         )}
-        <span className="text-[10px] text-slate-600 font-bold shrink-0">·</span>
-        <span className="text-[13px] font-mono tracking-wide text-slate-400 group-hover:text-slate-300 shrink-0">
+        <span className="hidden sm:inline text-[11px] text-slate-600 font-bold shrink-0">·</span>
+        <span className="hidden sm:inline text-[13px] font-mono tracking-wide text-slate-400 group-hover:text-slate-300 shrink-0">
           {dateStr}
         </span>
       </button>
@@ -913,7 +913,7 @@ const ClockHUD = ({
                   <div className="text-left mt-8 pt-6 border-t border-cyan-500/10">
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-xs font-cyber font-bold text-slate-300 tracking-widest uppercase">{t('hud_clock_active_tasks')}</h3>
-                      <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
                         {t('hud_clock_active_count', { count: scheduledTasks.length.toString() })}
                       </span>
                     </div>
@@ -921,7 +921,7 @@ const ClockHUD = ({
                     {scheduledTasks.length === 0 ? (
                       <div className="flex flex-col items-center justify-center py-6 border border-dashed border-cyan-500/10 rounded-xl bg-cyan-500/[0.02] opacity-70">
                         <Timer className="w-7 h-7 text-cyan-500/30 mb-2" />
-                        <p className="text-[10px] font-mono text-slate-400 tracking-wide text-center px-2">{t('hud_clock_no_tasks')}</p>
+                        <p className="text-[11px] font-mono text-slate-400 tracking-wide text-center px-2">{t('hud_clock_no_tasks')}</p>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -943,7 +943,7 @@ const ClockHUD = ({
                                     <h4 className="text-[11px] font-cyber font-bold text-white truncate uppercase tracking-wider cursor-default">{task.name}</h4>
                                   </Tooltip>
                                 </div>
-                                <p className="text-[9px] font-mono text-slate-500 truncate">
+                                <p className="text-[11px] font-mono text-slate-500 truncate">
                                   {task.type === 'app' ? t('hud_clock_task_type_local') : `${t('hud_clock_task_type_cmd')}: ${task.command}`}
                                 </p>
                               </div>
@@ -992,7 +992,7 @@ const ClockHUD = ({
                     </div>
 
                     {taskHistory.length === 0 ? (
-                      <p className="text-[10px] font-mono text-slate-500 italic py-2 text-center">
+                      <p className="text-[11px] font-mono text-slate-500 italic py-2 text-center">
                         {t('hud_clock_history_empty')}
                       </p>
                     ) : (
@@ -1008,7 +1008,7 @@ const ClockHUD = ({
                                 {item.name}
                               </p>
                               <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[9px] font-mono text-cyan-400/80 bg-cyan-500/10 px-1 py-0.2 rounded border border-cyan-500/20 tabular-nums">
+                                <span className="text-[11px] font-mono text-cyan-400/80 bg-cyan-500/10 px-1 py-0.2 rounded border border-cyan-500/20 tabular-nums">
                                   {formatRemaining(item.totalSeconds)}
                                 </span>
                                 <span className="text-[8px] font-mono text-slate-500 uppercase">
@@ -1126,7 +1126,7 @@ const ClockHUD = ({
 
                   {selectedType === 'app' ? (
                     <div className="relative mb-5 shrink-0" ref={appDropdownRef}>
-                      <label className="block text-[10px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_select_app')}</label>
+                      <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_select_app')}</label>
                       <button
                         type="button"
                         onClick={() => setIsAppDropdownOpen(prev => !prev)}
@@ -1211,7 +1211,7 @@ const ClockHUD = ({
                                   }`}
                                 >
                                   <span className="truncate mr-2 font-medium">{app.name}</span>
-                                  <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                                  <span className="text-[11px] text-slate-500 font-mono shrink-0">
                                     {getCategoryDisplayName(app.category)}
                                   </span>
                                 </button>
@@ -1223,7 +1223,7 @@ const ClockHUD = ({
                     </div>
                   ) : (
                     <div className="mb-5 shrink-0">
-                      <label className="block text-[10px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_console_command')}</label>
+                      <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_console_command')}</label>
                       <input
                         type="text"
                         placeholder={t('hud_clock_command_placeholder')}
@@ -1241,10 +1241,10 @@ const ClockHUD = ({
                   )}
 
                   <div className="flex-1 flex flex-col justify-center min-h-[220px] mb-5">
-                    <label className="block text-[10px] font-cyber font-bold text-slate-400 mb-3 tracking-wider">{t('hud_clock_wait_time')}</label>
+                    <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-3 tracking-wider">{t('hud_clock_wait_time')}</label>
                     <div className="flex items-center gap-4 bg-slate-950/60 border border-cyan-500/10 rounded-xl px-4 py-5 mb-4">
                       <div className="flex-1 flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_minutes')}</span>
+                        <span className="text-[11px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_minutes')}</span>
                         <input
                           type="number"
                           min="0"
@@ -1262,7 +1262,7 @@ const ClockHUD = ({
                       </div>
                       <div className="text-cyan-500/50 font-digits font-bold text-3xl pb-1">:</div>
                       <div className="flex-1 flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_seconds')}</span>
+                        <span className="text-[11px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_seconds')}</span>
                         <input
                           type="number"
                           min="0"
@@ -1282,7 +1282,7 @@ const ClockHUD = ({
 
                     {/* Quick 1-click Presets */}
                     <div className="mb-4">
-                      <div className="text-[9px] font-cyber font-bold text-slate-400 mb-1.5 uppercase tracking-wider">
+                      <div className="text-[11px] font-cyber font-bold text-slate-400 mb-1.5 uppercase tracking-wider">
                         {t('hud_clock_quick_presets')}
                       </div>
                       <div className="grid grid-cols-5 gap-1.5">
@@ -1476,7 +1476,7 @@ const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCount, show
                         className="h-full bg-cyan-500/80 rounded-full"
                       />
                     </div>
-                    <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                    <div className="flex justify-between text-[11px] font-mono text-slate-500">
                       <span>{t('hud_system_used', { used: memUsed.toFixed(1) })}</span>
                       <span>{t('hud_system_total', { total: memTotalGb.toString() })}</span>
                     </div>
@@ -1638,7 +1638,7 @@ const StorageHUD = ({ isOpen, onClose, t }: { isOpen: boolean, onClose: () => vo
                             className={`h-full rounded-full ${isAlert ? 'bg-amber-500/80' : 'bg-cyan-500/80'}`}
                           />
                         </div>
-                        <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                        <div className="flex justify-between text-[11px] font-mono text-slate-500">
                           <span>{t('hud_storage_free', { free: disk.free.toFixed(1) })}</span>
                           <span>{t('hud_storage_total', { total: disk.total.toFixed(1) })}</span>
                         </div>
@@ -8048,7 +8048,7 @@ export default function App() {
               label={
                 <span className="flex items-center gap-1.5">
                   <span>{t('tooltip_add_category')}</span>
-                  <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
+                  <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
                 </span>
               } 
               placement="bottom"
@@ -8072,7 +8072,7 @@ export default function App() {
               label={
                 <span className="flex items-center gap-1.5">
                   <span>{t('tooltip_add_category')}</span>
-                  <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
+                  <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
                 </span>
               } 
               placement="right"
@@ -8117,11 +8117,11 @@ export default function App() {
                     <div className="flex items-center gap-2 font-medium text-xs">
                       <div className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
                       <span>{displayName}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 tabular-nums font-mono font-semibold">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 tabular-nums font-mono font-semibold">
                         {cat.count}
                       </span>
                       {hotkey && (
-                        <kbd className="px-1 py-0.5 text-[9px] font-mono bg-cyan-500/20 border border-cyan-400/40 rounded text-cyan-300 font-bold">
+                        <kbd className="px-1 py-0.5 text-[11px] font-mono bg-cyan-500/20 border border-cyan-400/40 rounded text-cyan-300 font-bold">
                           {hotkey}
                         </kbd>
                       )}
@@ -8258,7 +8258,7 @@ export default function App() {
                   label={
                     <div className="flex items-center gap-2 font-medium text-xs">
                       <span>{displayName}</span>
-                      <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-cyan-500/20 border border-cyan-400/40 rounded text-cyan-300 font-bold tracking-wide">
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono bg-cyan-500/20 border border-cyan-400/40 rounded text-cyan-300 font-bold tracking-wide">
                         {hotkey}
                       </kbd>
                     </div>
@@ -8681,7 +8681,7 @@ export default function App() {
                     }}
                     className="flex items-center focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer"
                   >
-                    <span className={`launcher-search-scope text-[9px] font-cyber font-bold px-2 py-0.5 rounded border transition-all duration-300 ${
+                    <span className={`launcher-search-scope text-[11px] font-cyber font-bold px-2 py-0.5 rounded border transition-all duration-300 ${
                       searchScope === 'system'
                         ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 shadow-[0_0_8px_rgba(16,185,129,0.2)] animate-pulse'
                         : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20 hover:border-cyan-500/40 hover:bg-cyan-500/20'
@@ -8733,7 +8733,7 @@ export default function App() {
                   <Search className="w-4 h-4 text-emerald-400 animate-pulse" />
                   <span className="text-xs font-cyber font-bold text-emerald-400 tracking-wider">{t('search_results_title')}</span>
                 </div>
-                <div className="text-[10px] text-slate-400 font-cyber">
+                <div className="text-[11px] text-slate-400 font-cyber">
                   {isSearchingSystem
                     ? t('search_results_searching')
                     : t('search_results_matches', { count: displayedResults.length.toString() })}
@@ -8748,7 +8748,7 @@ export default function App() {
                     type="button"
                     aria-pressed={searchTypeFilter === 'all'}
                     onClick={() => setSearchTypeFilter('all')}
-                    className={`px-2.5 py-1 text-[10px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
+                    className={`px-2.5 py-1 text-[11px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
                       searchTypeFilter === 'all'
                         ? 'bg-emerald-500/20 text-emerald-400 animate-[cyber-pulse-border_2s_ease-in-out_infinite] border'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -8760,7 +8760,7 @@ export default function App() {
                     type="button"
                     aria-pressed={searchTypeFilter === 'apps'}
                     onClick={() => setSearchTypeFilter('apps')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
                       searchTypeFilter === 'apps'
                         ? 'bg-emerald-500/20 text-emerald-400 animate-[cyber-pulse-border_2s_ease-in-out_infinite] border'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -8773,7 +8773,7 @@ export default function App() {
                     type="button"
                     aria-pressed={searchTypeFilter === 'folders'}
                     onClick={() => setSearchTypeFilter('folders')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
                       searchTypeFilter === 'folders'
                         ? 'bg-emerald-500/20 text-emerald-400 animate-[cyber-pulse-border_2s_ease-in-out_infinite] border'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -8786,7 +8786,7 @@ export default function App() {
                     type="button"
                     aria-pressed={searchTypeFilter === 'files'}
                     onClick={() => setSearchTypeFilter('files')}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-cyber font-bold tracking-wider rounded-md transition-all duration-300 cursor-pointer ${
                       searchTypeFilter === 'files'
                         ? 'bg-emerald-500/20 text-emerald-400 animate-[cyber-pulse-border_2s_ease-in-out_infinite] border'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -8802,7 +8802,7 @@ export default function App() {
                   {isSearchingSystem && (
                     <div className="flex items-center gap-1.5 text-emerald-400/90 px-1" aria-live="polite">
                       <div className="w-3.5 h-3.5 border-2 border-emerald-500/25 border-t-emerald-400 rounded-full animate-spin shrink-0" />
-                      <span className="text-[9px] font-cyber tracking-wider whitespace-nowrap animate-pulse hidden sm:inline">
+                      <span className="text-[11px] font-cyber tracking-wider whitespace-nowrap animate-pulse hidden sm:inline">
                         {t('search_results_searching')}
                       </span>
                     </div>
@@ -8907,7 +8907,7 @@ export default function App() {
                           }`}>
                             {displayName}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-mono truncate select-all group-hover:text-slate-300 transition-all duration-300">
+                          <div className="text-[11px] text-slate-400 font-mono truncate select-all group-hover:text-slate-300 transition-all duration-300">
                             {item.path}
                           </div>
                         </div>
@@ -9007,7 +9007,7 @@ export default function App() {
                     <Star className="w-4 h-4 fill-slate-400 group-hover/favhdr:fill-slate-200 transition-colors" />
                     <span>{t('title_favorites')}</span>
                     {isFavoritesCollapsed && (
-                      <span className="text-[10px] font-mono text-slate-400 bg-white/[0.04] border border-white/10 px-1.5 py-0.5 rounded-full leading-none">
+                      <span className="text-[11px] font-mono text-slate-400 bg-white/[0.04] border border-white/10 px-1.5 py-0.5 rounded-full leading-none">
                         {favorites.length}
                       </span>
                     )}
@@ -9076,7 +9076,7 @@ export default function App() {
                         label={
                           <span className="flex flex-col items-center gap-0.5">
                             <span>{app.name}</span>
-                            <span style={{ fontSize: 10, fontWeight: 500, color: 'rgba(148,163,184,0.95)' }}>
+                            <span style={{ fontSize: 11, fontWeight: 500, color: 'rgba(148,163,184,0.95)' }}>
                               {getAppCategoryLabel(app.category)}
                             </span>
                           </span>
@@ -9160,7 +9160,7 @@ export default function App() {
                   label={
                     <span className="flex items-center gap-1.5">
                       <span>{t('tooltip_view_grid')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+1</kbd>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+1</kbd>
                     </span>
                   } 
                   placement="bottom"
@@ -9179,7 +9179,7 @@ export default function App() {
                   label={
                     <span className="flex items-center gap-1.5">
                       <span>{t('tooltip_view_list')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+2</kbd>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+2</kbd>
                     </span>
                   } 
                   placement="bottom"
@@ -9216,7 +9216,7 @@ export default function App() {
                   label={
                     <span className="flex items-center gap-1.5">
                       <span>{t('tooltip_add_app')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+N</kbd>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+N</kbd>
                     </span>
                   } 
                   placement="bottom"
@@ -9253,8 +9253,8 @@ export default function App() {
               className={viewMode === 'grid' ? "grid" : "grid items-start content-start"}
               style={{
                 gridTemplateColumns: viewMode === 'grid' 
-                  ? `repeat(auto-fill, minmax(${100 * (cardScale / 100)}px, 1fr))`
-                  : `repeat(auto-fill, minmax(${180 * (Math.max(cardScale, 50) / 100)}px, 1fr))`,
+                  ? `repeat(auto-fill, minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr))`
+                  : `repeat(auto-fill, minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr))`,
                 gap: viewMode === 'grid' 
                   ? `${12 * (cardScale / 100)}px`
                   : `${8 * (cardScale / 100)}px`
@@ -9590,7 +9590,7 @@ export default function App() {
                   aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
                   <Timer aria-hidden="true" className="w-3.5 h-3.5" />
                   {scheduledTasks.length > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[9px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
                       {scheduledTasks.length}
                     </span>
                   )}
@@ -9796,7 +9796,7 @@ export default function App() {
                         <span className="truncate">{t('more_menu_hud_clock')}</span>
                       </div>
                       {scheduledTasks.length > 0 && (
-                        <span className="text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.2 rounded-full tabular-nums">
+                        <span className="text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.2 rounded-full tabular-nums">
                           {scheduledTasks.length}
                         </span>
                       )}
@@ -9842,7 +9842,7 @@ export default function App() {
                     >
                       <Power className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                       <span className="flex-1">{t('more_menu_exit')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Alt+F4</kbd>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Alt+F4</kbd>
                     </button>
                   </motion.div>
                 )}
@@ -9975,7 +9975,7 @@ export default function App() {
                     >
                       <Info className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
                       <span className="flex-1">{t('more_menu_about')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">F1</kbd>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">F1</kbd>
                     </button>
                   </motion.div>
                 )}
@@ -10051,7 +10051,7 @@ export default function App() {
             }}
           >
             <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[10px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
+              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
                 {t('title_most_used')}
               </h3>
               {mostUsed.length > 0 && (
@@ -10077,7 +10077,7 @@ export default function App() {
                     <p className="text-[11px] font-medium text-slate-300 leading-snug">
                       {t('hud_most_used_empty_title')}
                     </p>
-                    <p className="text-[10px] text-slate-400 leading-relaxed max-w-[190px]">
+                    <p className="text-[11px] text-slate-400 leading-relaxed max-w-[190px]">
                       {t('hud_most_used_empty_hint')}
                     </p>
                   </div>
@@ -10106,7 +10106,7 @@ export default function App() {
                       }`}
                     >
                       <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[9px] md:text-[10px] text-slate-500 font-mono w-3 lg:w-3.5 text-right group-hover:text-slate-300 shrink-0">
+                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
                           {index + 1}.
                         </span>
                         {isMostUsedLaunching ? (
@@ -10118,7 +10118,7 @@ export default function App() {
                           {app.name}
                         </OverflowMarquee>
                       </div>
-                      <span className="text-[9px] lg:text-[10px] font-digits font-bold tracking-wider text-cyan-400/90 group-hover:text-cyan-300 transition-colors shrink-0 ml-1.5 bg-cyan-500/[0.07] group-hover:bg-cyan-500/10 px-1.5 py-0.5 rounded-md border border-cyan-500/20 group-hover:border-cyan-500/30 tabular-nums">
+                      <span className="text-[11px] lg:text-[11px] font-digits font-bold tracking-wider text-cyan-400/90 group-hover:text-cyan-300 transition-colors shrink-0 ml-1.5 bg-cyan-500/[0.07] group-hover:bg-cyan-500/10 px-1.5 py-0.5 rounded-md border border-cyan-500/20 group-hover:border-cyan-500/30 tabular-nums">
                         {app.usage > 0 ? app.usage : '-'}
                       </span>
                     </button>
@@ -10146,7 +10146,7 @@ export default function App() {
             }}
           >
             <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[10px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
+              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
                 {t('title_recent')}
               </h3>
               {recentLaunches.length > 0 && (
@@ -10172,7 +10172,7 @@ export default function App() {
                     <p className="text-[11px] font-medium text-slate-300 leading-snug">
                       {t('hud_history_empty_title')}
                     </p>
-                    <p className="text-[10px] text-slate-400 leading-relaxed max-w-[190px]">
+                    <p className="text-[11px] text-slate-400 leading-relaxed max-w-[190px]">
                       {t('hud_history_empty_hint')}
                     </p>
                   </div>
@@ -10214,7 +10214,7 @@ export default function App() {
                       } group`}
                     >
                       <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[9px] md:text-[10px] text-slate-500 font-mono w-3 lg:w-3.5 text-right group-hover:text-slate-300 shrink-0">
+                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
                           {index + 1}.
                         </span>
                         {appInfo ? (
@@ -10230,7 +10230,7 @@ export default function App() {
                           {item.name}
                         </OverflowMarquee>
                       </div>
-                      <span className="text-[9px] lg:text-[10px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors shrink-0 ml-1.5 bg-white/[0.03] group-hover:bg-white/[0.05] px-1.5 py-0.5 rounded-md border border-white/10 group-hover:border-white/15 tabular-nums">
+                      <span className="text-[11px] lg:text-[11px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors shrink-0 ml-1.5 bg-white/[0.03] group-hover:bg-white/[0.05] px-1.5 py-0.5 rounded-md border border-white/10 group-hover:border-white/15 tabular-nums">
                         {formatRelativeTime(item.timestamp, t)}
                       </span>
                     </button>
@@ -10511,7 +10511,7 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold">{t('power_action_lock')}</div>
-                        <div className="text-[10px] text-slate-400/80 leading-normal">{t('power_action_lock_desc')}</div>
+                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_lock_desc')}</div>
                       </div>
                     </button>
 
@@ -10528,7 +10528,7 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold">{t('power_action_sleep')}</div>
-                        <div className="text-[10px] text-slate-400/80 leading-normal">{t('power_action_sleep_desc')}</div>
+                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_sleep_desc')}</div>
                       </div>
                     </button>
 
@@ -10545,7 +10545,7 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold">{t('power_action_signout')}</div>
-                        <div className="text-[10px] text-slate-400/80 leading-normal">{t('power_action_signout_desc')}</div>
+                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_signout_desc')}</div>
                       </div>
                     </button>
 
@@ -10564,7 +10564,7 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold">{t('power_action_restart')}</div>
-                        <div className="text-[10px] text-slate-400/80 leading-normal">{t('power_action_restart_desc')}</div>
+                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_restart_desc')}</div>
                       </div>
                     </button>
 
@@ -10581,7 +10581,7 @@ export default function App() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-rose-300">{t('power_action_shutdown')}</div>
-                        <div className="text-[10px] text-slate-400/80 leading-normal">{t('power_action_shutdown_desc')}</div>
+                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_shutdown_desc')}</div>
                       </div>
                     </button>
                   </div>
@@ -10863,7 +10863,7 @@ export default function App() {
                               <div className="text-[11px] font-semibold text-slate-200 leading-tight">
                                 {t('app_add_guide_type_apps_title')}
                               </div>
-                              <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
+                              <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
                                 {t('app_add_guide_type_apps_desc')}
                               </div>
                             </div>
@@ -10876,7 +10876,7 @@ export default function App() {
                               <div className="text-[11px] font-semibold text-slate-200 leading-tight">
                                 {t('app_add_guide_type_folders_title')}
                               </div>
-                              <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
+                              <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
                                 {t('app_add_guide_type_folders_desc')}
                               </div>
                             </div>
@@ -10889,7 +10889,7 @@ export default function App() {
                               <div className="text-[11px] font-semibold text-slate-200 leading-tight">
                                 {t('app_add_guide_type_urls_title')}
                               </div>
-                              <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
+                              <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
                                 {t('app_add_guide_type_urls_desc')}
                               </div>
                             </div>
@@ -10902,14 +10902,14 @@ export default function App() {
                               <div className="text-[11px] font-semibold text-slate-200 leading-tight">
                                 {t('app_add_guide_type_docs_title')}
                               </div>
-                              <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
+                              <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
                                 {t('app_add_guide_type_docs_desc')}
                               </div>
                             </div>
                           </div>
                         </div>
 
-                        <div className="text-[10px] text-slate-400/90 italic flex items-center gap-1.5 border-t border-white/5 pt-2">
+                        <div className="text-[11px] text-slate-400/90 italic flex items-center gap-1.5 border-t border-white/5 pt-2">
                           <Sparkles className="w-2.5 h-2.5 text-cyan-400/70 shrink-0" />
                           <span>{t('app_add_guide_tip')}</span>
                         </div>
@@ -11057,7 +11057,7 @@ export default function App() {
                                 </div>
                                 <div className="flex flex-col min-w-0 flex-1">
                                   <span className="font-medium leading-snug">{t('browse_file')}</span>
-                                  <span className="text-[10px] text-slate-400 leading-tight mt-0.5">{t('browse_file_desc')}</span>
+                                  <span className="text-[11px] text-slate-400 leading-tight mt-0.5">{t('browse_file_desc')}</span>
                                 </div>
                                 {lastBrowseMode === 'file' && (
                                   <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -11079,7 +11079,7 @@ export default function App() {
                                 </div>
                                 <div className="flex flex-col min-w-0 flex-1">
                                   <span className="font-medium leading-snug">{t('browse_folder')}</span>
-                                  <span className="text-[10px] text-slate-400 leading-tight mt-0.5">{t('browse_folder_desc')}</span>
+                                  <span className="text-[11px] text-slate-400 leading-tight mt-0.5">{t('browse_folder_desc')}</span>
                                 </div>
                                 {lastBrowseMode === 'folder' && (
                                   <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -11343,14 +11343,14 @@ export default function App() {
                 </Tooltip>
               </div>
 
-              <div className="flex flex-1 min-h-0">
-                {/* Left Sidebar Navigation */}
-                <div className="w-[210px] border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
+              <div className="flex flex-col md:flex-row flex-1 min-h-0">
+                {/* Left Sidebar Navigation: stacked tab bar below md, rail at md and up */}
+                <div className="w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
                   <SettingsSearch query={settingsSearchQuery} onQueryChange={setSettingsSearchQuery}
                     tabs={settingsSearchTabs} activeTab={settingsTab} onSelectTab={setSettingsTab}
                     captureFindShortcut={!isRecordingShortcut && !isRecordingCyberBotShortcut && !isRecordingAppShortcut}
                     onMatches={handleSettingsSearchMatches} contentRef={settingsContentRef} inputRef={settingsSearchInputRef} t={t} />
-                  <div className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                  <div className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
                     {SETTINGS_TAB_IDS.filter(id => !settingsSearching || id === settingsTab || settingsSearchMatches[id] > 0).map(id => {
                       const { label, icon: IconComponent } = SETTINGS_TABS[id];
                       return (
@@ -11359,7 +11359,7 @@ export default function App() {
                           type="button"
                           onClick={() => setSettingsTab(id)}
                           aria-current={settingsTab === id ? 'true' : undefined}
-                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[11px] font-cyber font-bold transition-all text-left border-l-2 shrink-0 group ${
+                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[11px] font-cyber font-bold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
                             settingsTab === id
                               ? 'border-cyan-400 text-cyan-400 bg-cyan-500/5'
                               : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.01]'
@@ -11397,20 +11397,20 @@ export default function App() {
                 </div>
 
                 {/* Right Scrollable Panel Content */}
-                <div ref={settingsContentRef} key={settingsTab} className="p-6 custom-scrollbar flex-1 min-h-0 text-slate-300 overflow-y-auto space-y-6">
+                <div ref={settingsContentRef} key={settingsTab} className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
                   <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/5 pb-4">
                     <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
                       <h3 className="settings-section-title">
                         <SettingsTabIcon aria-hidden="true" />
                         {t(settingsTabLabel)}
                       </h3>
-                      <p className="text-xs text-slate-500 leading-relaxed">{t(settingsTabDescription)}</p>
+                      <p className="text-xs text-slate-400 leading-relaxed">{t(settingsTabDescription)}</p>
                     </div>
                     {(settingsSearching || settingsTab === 'indexer') && (
                       <section data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="shrink-0">
                       <div className="flex items-center gap-3 shrink-0">
                         <span
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-cyber font-bold border tracking-wider ${
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-cyber font-bold border tracking-wider ${
                             indexerSettings.enabled
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.12)]'
                               : 'bg-slate-800/80 text-slate-400 border-slate-700'
@@ -11453,7 +11453,7 @@ export default function App() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-slate-500">{t('general_language_desc')}</p>
+                  <p className="text-xs text-slate-400">{t('general_language_desc')}</p>
                 </div>
 
                 <div className="flex items-center justify-between gap-6 settings-card">
@@ -11463,7 +11463,7 @@ export default function App() {
                     </div>
                     <div className="min-w-0">
                       <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_confirm_delete_apps')}</h4>
-                      <p className="text-xs text-slate-500 leading-relaxed">{t('general_confirm_delete_apps_desc')}</p>
+                      <p className="text-xs text-slate-400 leading-relaxed">{t('general_confirm_delete_apps_desc')}</p>
                     </div>
                   </div>
                   <ToggleSwitch
@@ -11527,7 +11527,7 @@ export default function App() {
                       }}
                     />
                   </div>
-                  <p className="text-xs text-slate-500">{t('general_shortcut_desc')}</p>
+                  <p className="text-xs text-slate-400">{t('general_shortcut_desc')}</p>
                 </div>
 
                 {/* Monitor Selection */}
@@ -11569,7 +11569,7 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-500">{t('general_monitor_desc')}</p>
+                  <p className="text-xs text-slate-400">{t('general_monitor_desc')}</p>
                 </div>
 
                 {/* Help Tooltips Section */}
@@ -11585,7 +11585,7 @@ export default function App() {
                       </div>
                       <div className="min-w-0">
                         <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_tooltips')}</h4>
-                        <p className="text-xs text-slate-500 leading-relaxed">{t('general_tooltips_desc')}</p>
+                        <p className="text-xs text-slate-400 leading-relaxed">{t('general_tooltips_desc')}</p>
                       </div>
                     </div>
                     <ToggleSwitch
@@ -11622,7 +11622,7 @@ export default function App() {
                       />
                       <span className="text-xs text-cyan-400 font-mono w-10 text-right">{cardScale}%</span>
                     </div>
-                    <p className="text-xs text-slate-500">{t('general_scale_desc')}</p>
+                    <p className="text-xs text-slate-400">{t('general_scale_desc')}</p>
                   </div>
 
                   <div className="space-y-3 settings-section-divider">
@@ -11639,7 +11639,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_header_clock')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('sys_show_header_clock_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_header_clock_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11661,7 +11661,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_uptime')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('sys_show_footer_uptime_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_uptime_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11683,7 +11683,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_launches')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('sys_show_footer_launches_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_launches_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11705,7 +11705,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_datetime')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('sys_show_footer_datetime_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_datetime_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11759,8 +11759,8 @@ export default function App() {
                           <ImageIcon aria-hidden="true" />
                           {t('app_bg_presets')}
                         </h3>
-                        <p className="text-xs text-slate-500 -mt-1">{t('app_bg_presets_hint')}</p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <p className="text-xs text-slate-400 -mt-1">{t('app_bg_presets_hint')}</p>
+                        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                           {PRESET_IMAGES.map((img, i) => (
                             <button
                               key={img}
@@ -11798,9 +11798,9 @@ export default function App() {
                             {customSlotImage ? (
                               <>
                                 {/* Representative Fallback placeholder (visible if image is loading or unavailable) */}
-                                <div className="absolute inset-0 bg-[#0c121e] flex flex-col items-center justify-center text-slate-500 pointer-events-none p-2 text-center select-none">
-                                  <ImageIcon className="w-6 h-6 text-slate-500/70 mb-1" />
-                                  <span className="text-[10px] font-cyber text-slate-400 truncate max-w-full px-1">
+                                <div className="absolute inset-0 bg-[#0c121e] flex flex-col items-center justify-center text-slate-400 pointer-events-none p-2 text-center select-none">
+                                  <ImageIcon className="w-6 h-6 text-slate-400/70 mb-1" />
+                                  <span className="text-[11px] font-cyber text-slate-400 truncate max-w-full px-1">
                                     {customSlotImage.replace(/^.*[\\/]/, '')}
                                   </span>
                                 </div>
@@ -11940,7 +11940,7 @@ export default function App() {
                           }}
                           className="settings-slider w-full"
                         />
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                           {t('appearance_glass_hint')}
                         </p>
                       </div>
@@ -11961,7 +11961,7 @@ export default function App() {
                           }}
                           className="settings-slider w-full"
                         />
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                           {t('appearance_opacity_hint')}
                         </p>
                       </div>
@@ -11974,7 +11974,7 @@ export default function App() {
                         <Palette aria-hidden="true" />
                         {t('appearance_gradients')}
                       </h3>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                         {PRESET_GRADIENTS.map((grad, i) => (
                           <button
                             key={i}
@@ -12081,7 +12081,7 @@ export default function App() {
                       <div className="flex-1 space-y-4 w-full">
                         <div>
                           <h4 className="text-sm font-medium text-slate-200 mb-1">{t('general_hotspots_corners')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_hotspots_corners_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hotspots_corners_desc')}</p>
                         </div>
                         
                         <div className="space-y-2 pt-2 border-t border-white/5">
@@ -12098,7 +12098,7 @@ export default function App() {
                             onChange={(e) => setHotspotDelay(parseInt(e.target.value))}
                             className="settings-slider w-full mt-3"
                           />
-                          <p className="text-[10px] text-slate-500 text-right mt-1">{t('general_hotspots_delay_desc')}</p>
+                          <p className="text-[11px] text-slate-400 text-right mt-1">{t('general_hotspots_delay_desc')}</p>
                         </div>
                       </div>
                     </div>
@@ -12110,7 +12110,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hotspots_disable_fullscreen')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_hotspots_disable_fullscreen_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hotspots_disable_fullscreen_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12135,7 +12135,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_startup')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('sys_startup_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_startup_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12159,7 +12159,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_startup_minimized')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('sys_startup_minimized_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_startup_minimized_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12183,7 +12183,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hide_on_click')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_hide_on_click_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hide_on_click_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12200,7 +12200,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hide_on_blur')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_hide_on_blur_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hide_on_blur_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12217,7 +12217,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_show_taskbar')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_show_taskbar_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_show_taskbar_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12252,7 +12252,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_tray_recents_title')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('sys_tray_recents_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_tray_recents_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12276,7 +12276,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_suite_recommendations_title')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('sys_suite_recommendations_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_suite_recommendations_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12300,7 +12300,7 @@ export default function App() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_tray_pin_title')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">
+                          <p className="text-xs text-slate-400 leading-relaxed">
                             <TrayOverflowText text={t('sys_tray_pin_desc')} />
                           </p>
                         </div>
@@ -12339,7 +12339,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_reset_on_launch')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('general_reset_on_launch_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_reset_on_launch_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12367,7 +12367,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_enabled')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('sys_alerts_enabled_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_enabled_desc')}</p>
                             </div>
                           </div>
                           <ToggleSwitch
@@ -12392,7 +12392,7 @@ export default function App() {
                                   </div>
                                   <div className="min-w-0">
                                     <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_disk_enabled')}</h4>
-                                    <p className="text-xs text-slate-500 leading-relaxed">{t('sys_alerts_disk_desc')}</p>
+                                    <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_disk_desc')}</p>
                                   </div>
                                 </div>
                                 <ToggleSwitch
@@ -12413,11 +12413,11 @@ export default function App() {
                                   </span>
                                   <div className="flex items-center gap-1.5 font-mono text-[11px]">
                                     <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold">20 GB</span>
-                                    <span className="text-slate-600">→</span>
+                                    <span className="text-slate-400">→</span>
                                     <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold">10 GB</span>
-                                    <span className="text-slate-600">→</span>
+                                    <span className="text-slate-400">→</span>
                                     <span className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/30 font-semibold">5 GB</span>
-                                    <span className="text-slate-600">→</span>
+                                    <span className="text-slate-400">→</span>
                                     <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 font-semibold">1 GB</span>
                                   </div>
                                 </div>
@@ -12433,7 +12433,7 @@ export default function App() {
                                   </div>
                                   <div className="min-w-0">
                                     <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_ram_enabled')}</h4>
-                                    <p className="text-xs text-slate-500 leading-relaxed">{t('sys_alerts_ram_desc')}</p>
+                                    <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_ram_desc')}</p>
                                   </div>
                                 </div>
                                 <ToggleSwitch
@@ -12452,7 +12452,7 @@ export default function App() {
                                   <div className="flex items-center justify-between gap-4">
                                     <div className="min-w-0">
                                       <span className="text-xs font-medium text-slate-300 block">{t('sys_alerts_ram_threshold')}</span>
-                                      <span className="text-[11px] text-slate-500">{t('sys_alerts_ram_threshold_desc')}</span>
+                                      <span className="text-[11px] text-slate-400">{t('sys_alerts_ram_threshold_desc')}</span>
                                     </div>
                                     <div className="flex gap-1.5 shrink-0">
                                       {[75, 80, 85, 90].map((pct) => (
@@ -12478,7 +12478,7 @@ export default function App() {
                                   <div className="flex items-center justify-between gap-4 pt-1">
                                     <div className="min-w-0">
                                       <span className="text-xs font-medium text-slate-300 block">{t('sys_alerts_ram_low_absolute')}</span>
-                                      <span className="text-[11px] text-slate-500">{t('sys_alerts_ram_low_absolute_desc')}</span>
+                                      <span className="text-[11px] text-slate-400">{t('sys_alerts_ram_low_absolute_desc')}</span>
                                     </div>
                                     <ToggleSwitch
                                       checked={ramLowAbsoluteAlertEnabled}
@@ -12511,7 +12511,7 @@ export default function App() {
                       {t('cyberbot_settings_title')}
                     </h3>
                     <div className="flex items-center justify-between gap-6 settings-card">
-                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="text-xs text-slate-500 leading-relaxed">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
+                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="text-xs text-slate-400 leading-relaxed">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
                       <ToggleSwitch
                         checked={cyberBot.enabled}
                         onChange={handleCyberBotToggle}
@@ -12526,7 +12526,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <label htmlFor="cyberbot-preferred-name" className="text-sm font-medium text-slate-200 leading-tight mb-1 block">{t('cyberbot_name_title')}</label>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_name_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_name_desc')}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 sm:pl-12">
@@ -12573,7 +12573,7 @@ export default function App() {
                           {t('cyberbot_name_ask_again')}
                         </button>}
                       </div>
-                      <p className="text-[11px] text-slate-500 sm:pl-12">{t('cyberbot_name_limit')}</p>
+                      <p className="text-[11px] text-slate-400 sm:pl-12">{t('cyberbot_name_limit')}</p>
                     </div>
 
                     {cyberBot.enabled && (<>
@@ -12585,7 +12585,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_dodge_title')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_dodge_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_dodge_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12603,7 +12603,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_hover_assist_title')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_hover_assist_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_hover_assist_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12621,7 +12621,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-0.5">{t('cyberbot_settings_chatter')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_settings_chatter_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_settings_chatter_desc')}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -12667,7 +12667,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_quiet_hours_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_quiet_hours_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_quiet_hours_desc')}</p>
                             </div>
                           </div>
                           <ToggleSwitch
@@ -12683,7 +12683,7 @@ export default function App() {
                               <Clock className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
                               <div>
                                 <span className="font-semibold text-slate-300 block">{t('cyberbot_quiet_schedule_title')}</span>
-                                <span className="text-[11px] text-slate-500">{t('cyberbot_quiet_schedule_desc')}</span>
+                                <span className="text-[11px] text-slate-400">{t('cyberbot_quiet_schedule_desc')}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
@@ -12724,7 +12724,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_pos_title')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_pos_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_pos_desc')}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -12770,7 +12770,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_banners_title')}</h4>
-                          <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_banners_desc')}</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_banners_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12787,7 +12787,7 @@ export default function App() {
                         {t('cyberbot_floating_title')}
                       </h3>
                       <div className="flex items-center justify-between gap-6 settings-card">
-                        <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_floating_desc')}</p>
+                        <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_floating_desc')}</p>
                         <ToggleSwitch
                           checked={cyberBot.floatingEnabled}
                           onChange={() => cyberBot.updateFloatingEnabled(!cyberBot.floatingEnabled)}
@@ -12803,13 +12803,13 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_cyberbot_shortcut')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">
+                              <p className="text-xs text-slate-400 leading-relaxed">
                                 {!cyberBot.floatingEnabled ? t('general_cyberbot_shortcut_disabled_desc') : t('general_cyberbot_shortcut_desc')}
                               </p>
                             </div>
                           </div>
                           {!cyberBot.floatingEnabled && (
-                            <span className="text-[10px] font-cyber text-amber-400/90 border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 rounded-full shrink-0">
+                            <span className="text-[11px] font-cyber text-amber-400/90 border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 rounded-full shrink-0">
                               {t('cyberbot_disabled_tag')}
                             </span>
                           )}
@@ -12842,7 +12842,7 @@ export default function App() {
                             onBlur={() => setIsRecordingCyberBotShortcut(false)}
                             className={`flex-1 text-center px-4 py-2.5 rounded-xl text-sm font-medium outline-none transition-all ${
                               !cyberBot.floatingEnabled
-                                ? 'bg-black/20 text-slate-500 border border-white/5 cursor-not-allowed'
+                                ? 'bg-black/20 text-slate-400 border border-white/5 cursor-not-allowed'
                                 : isRecordingCyberBotShortcut
                                   ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 shadow-[0_0_15px_rgba(34,211,238,0.3)]'
                                   : 'bg-[#0f172a] text-slate-200 hover:bg-white/5 border border-white/10 shadow-inner'
@@ -12876,7 +12876,7 @@ export default function App() {
                           <div className="settings-icon" aria-hidden="true"><Zap /></div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_desktop_preload')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_desktop_preload_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_desktop_preload_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch checked={cyberBot.preloadFloating} disabled={!cyberBot.floatingEnabled} onChange={() => cyberBot.updatePreloadFloating(!cyberBot.preloadFloating)}
@@ -12888,7 +12888,7 @@ export default function App() {
                           <div className="settings-icon" aria-hidden="true"><Pin /></div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_desktop_remember_position')}</h4>
-                            <p className="text-xs text-slate-500 leading-relaxed">{t('cyberbot_desktop_remember_position_desc')}</p>
+                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_desktop_remember_position_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch checked={cyberBot.rememberFloatingPosition} disabled={!cyberBot.floatingEnabled} onChange={cyberBot.updateRememberFloatingPosition}
@@ -12917,7 +12917,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_export_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('sys_export_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_export_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -12936,7 +12936,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_import_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('sys_import_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_import_desc')}</p>
                             </div>
                           </div>
                           {isElectron ? (
@@ -12984,7 +12984,7 @@ export default function App() {
                         <div className="flex items-center justify-between gap-4 pt-1">
                           <div className="space-y-0.5 flex-1 min-w-0 pr-4">
                             <div className="text-sm font-medium text-slate-200">{t('backup_auto_enabled_label')}</div>
-                            <div className="text-xs text-slate-500 leading-normal">{t('backup_auto_enabled_desc')}</div>
+                            <div className="text-xs text-slate-400 leading-normal">{t('backup_auto_enabled_desc')}</div>
                           </div>
                           <ToggleSwitch
                             checked={autoBackupEnabled}
@@ -13001,7 +13001,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <div className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('backup_auto_frequency_label')}</div>
-                              <div className="text-xs text-slate-500 leading-relaxed">{t('backup_auto_frequency_desc')}</div>
+                              <div className="text-xs text-slate-400 leading-relaxed">{t('backup_auto_frequency_desc')}</div>
                             </div>
                           </div>
                           <CustomSelect
@@ -13030,7 +13030,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <div className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('backup_auto_keep_label')}</div>
-                              <div className="text-xs text-slate-500 leading-relaxed">{t('backup_auto_keep_desc')}</div>
+                              <div className="text-xs text-slate-400 leading-relaxed">{t('backup_auto_keep_desc')}</div>
                             </div>
                           </div>
                           <CustomSelect
@@ -13063,16 +13063,16 @@ export default function App() {
                                   <div className="text-sm font-medium text-slate-200 leading-tight mb-1 flex items-center gap-2">
                                     <span>{t('backup_auto_folder_label')}</span>
                                     {autoBackupFolder ? (
-                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
                                         {t('backup_auto_folder_custom_badge')}
                                       </span>
                                     ) : (
-                                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">
+                                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">
                                         {t('backup_auto_folder_default_badge')}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-slate-500 leading-relaxed">
+                                  <div className="text-xs text-slate-400 leading-relaxed">
                                     {t('backup_auto_folder_desc')}
                                   </div>
                                 </div>
@@ -13140,7 +13140,7 @@ export default function App() {
                               {t('backup_auto_list_title')}
                             </div>
                             {backupsList.length === 0 ? (
-                              <div className="text-xs text-slate-500 py-2 italic">
+                              <div className="text-xs text-slate-400 py-2 italic">
                                 {t('backup_auto_list_empty')}
                               </div>
                             ) : (
@@ -13154,7 +13154,7 @@ export default function App() {
                                       <div className="font-mono text-slate-300 truncate" title={bk.file}>
                                         {bk.file}
                                       </div>
-                                      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                                      <div className="flex items-center gap-2 text-[11px] text-slate-400">
                                         <span>{formatBackupDate(bk.mtime)}</span>
                                         <span>•</span>
                                         <span>{formatBytes(bk.size)}</span>
@@ -13222,7 +13222,7 @@ export default function App() {
                         <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-4">
                           <div className="space-y-0.5 flex-1 min-w-0 pr-4">
                             <div className="text-xs font-medium text-slate-200">{t('settings_icons_auto_check')}</div>
-                            <div className="text-[11px] text-slate-500 leading-normal">{t('settings_icons_auto_check_desc')}</div>
+                            <div className="text-[11px] text-slate-400 leading-normal">{t('settings_icons_auto_check_desc')}</div>
                           </div>
                           <ToggleSwitch
                             checked={autoCheckIconsOnStartup}
@@ -13239,7 +13239,7 @@ export default function App() {
                         <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-4">
                           <div className="space-y-0.5 flex-1 min-w-0 pr-4">
                             <div className="text-xs font-medium text-slate-200">{t('settings_verify_broken')}</div>
-                            <div className="text-[11px] text-slate-500 leading-normal">{t('settings_verify_broken_desc')}</div>
+                            <div className="text-[11px] text-slate-400 leading-normal">{t('settings_verify_broken_desc')}</div>
                           </div>
                           <ToggleSwitch
                             checked={verifyBrokenAppsOnStartup}
@@ -13270,7 +13270,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_data_dir_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('sys_data_dir_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_data_dir_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13289,7 +13289,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_diag_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('sys_diag_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_diag_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13308,7 +13308,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('settings_default_shortcuts_title')}</h4>
-                              <p className="text-xs text-slate-500 leading-relaxed">{t('settings_default_shortcuts_desc')}</p>
+                              <p className="text-xs text-slate-400 leading-relaxed">{t('settings_default_shortcuts_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13359,9 +13359,9 @@ export default function App() {
                 {(settingsSearching || settingsTab === 'indexer') && (
                   <div data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="space-y-6">
                     {/* Stats Card */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[9px] font-cyber font-bold text-slate-500 tracking-widest uppercase">{t('idx_status_label')}</span>
+                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">{t('idx_status_label')}</span>
                         <div className="flex items-center gap-2 mt-1">
                           <span className={`w-2 h-2 rounded-full ${
                             indexerStats.status === 'ONLINE'
@@ -13377,7 +13377,7 @@ export default function App() {
                       </div>
                       
                       <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[9px] font-cyber font-bold text-slate-500 tracking-widest uppercase">{t('idx_status_registered')}</span>
+                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">{t('idx_status_registered')}</span>
                         <span className="text-lg font-mono font-semibold text-cyan-400/90 mt-0.5 tabular-nums tracking-normal">
                           {indexerStats.totalFiles.toLocaleString(intlLocale)}
                         </span>
@@ -13404,13 +13404,13 @@ export default function App() {
                         disabled={!indexerSettings.enabled}
                         className="settings-slider w-full"
                       />
-                      <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                      <div className="flex justify-between text-[11px] text-slate-400 font-mono">
                         <span>{t('stat_level1')}</span>
                         <span>{t('stat_level2')}</span>
                         <span>{t('stat_level3')}</span>
                         <span>{t('stat_level4')}</span>
                       </div>
-                      <p className="text-[10px] text-slate-500 italic mt-1 font-sans leading-normal">
+                      <p className="text-[11px] text-slate-400 italic mt-1 font-sans leading-normal">
                         {t('idx_scan_depth_desc')}
                       </p>
                     </div>
@@ -13424,7 +13424,7 @@ export default function App() {
                           </div>
                           <div>
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('idx_hidden_folders')}</h4>
-                            <p className="text-xs text-slate-500">{t('idx_hidden_folders_desc')}</p>
+                            <p className="text-xs text-slate-400">{t('idx_hidden_folders_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -13442,7 +13442,7 @@ export default function App() {
                           </div>
                           <div>
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('idx_hidden_content')}</h4>
-                            <p className="text-xs text-slate-500">{t('idx_hidden_content_desc')}</p>
+                            <p className="text-xs text-slate-400">{t('idx_hidden_content_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -13494,7 +13494,7 @@ export default function App() {
                           );
                         })}
                         {systemDrives.length === 0 && (
-                          <span className="text-[10px] text-slate-600 italic">{t('idx_drives_none')}</span>
+                          <span className="text-[11px] text-slate-400 italic">{t('idx_drives_none')}</span>
                         )}
                       </div>
                       <p className="text-xs leading-relaxed text-slate-400">{t('idx_drives_scope_help')}</p>
@@ -13517,10 +13517,10 @@ export default function App() {
                       </div>
 
                       {indexerSettings.paths.length === 0 ? (
-                        <div className="p-8 border border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center text-slate-500 space-y-2 bg-black/10">
-                          <FolderOpen className="w-7 h-7 text-slate-600" />
+                        <div className="p-8 border border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center text-slate-400 space-y-2 bg-black/10">
+                          <FolderOpen className="w-7 h-7 text-slate-400" />
                           <span className="text-xs font-cyber">{t('idx_no_folders')}</span>
-                          <span className="text-[9px] text-slate-600">{t('idx_no_folders_hint')}</span>
+                          <span className="text-[11px] text-slate-400">{t('idx_no_folders_hint')}</span>
                         </div>
                       ) : (
                         <div className="border border-white/5 bg-black/20 rounded-xl divide-y divide-white/5 max-h-[180px] overflow-y-auto custom-scrollbar">
@@ -13538,7 +13538,7 @@ export default function App() {
                                   aria-label={t('idx_remove_folder')}
                                   onClick={() => handleRemoveFolder(folderPath)}
                                   disabled={!indexerSettings.enabled}
-                                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 disabled:opacity-0 p-1 rounded hover:bg-red-500/10 text-slate-500 hover:text-red-400 transition-all cursor-pointer"
+                                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 disabled:opacity-0 p-1 rounded hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-all cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -14346,7 +14346,7 @@ export default function App() {
                 <span className="text-xl font-digits font-bold text-amber-300 tabular-nums animate-pulse leading-none">
                   {imminentTask.remainingSeconds.toString().padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-mono font-bold text-amber-400/80">s</span>
+                <span className="text-[11px] font-mono font-bold text-amber-400/80">s</span>
               </div>
             </div>
 
@@ -14354,7 +14354,7 @@ export default function App() {
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center gap-1.5 mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
-                <span className="text-[10px] font-cyber font-bold uppercase tracking-widest text-amber-400 truncate">
+                <span className="text-[11px] font-cyber font-bold uppercase tracking-widest text-amber-400 truncate">
                   {t('notif_scheduled_imminent', { seconds: imminentTask.remainingSeconds.toString() })}
                 </span>
               </div>
@@ -14411,14 +14411,14 @@ export default function App() {
                 <span className="text-xl font-digits font-bold text-rose-300 tabular-nums animate-pulse leading-none">
                   {`${Math.floor(powerSchedule.secondsLeft / 60).toString().padStart(2, '0')}:${(powerSchedule.secondsLeft % 60).toString().padStart(2, '0')}`}
                 </span>
-                <span className="text-[10px] font-mono font-bold text-rose-400/80">s</span>
+                <span className="text-[11px] font-mono font-bold text-rose-400/80">s</span>
               </div>
             </div>
 
             <div className="flex-1 min-w-0 text-left">
               <div className="flex items-center gap-1.5 mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-rose-400 animate-ping shrink-0" />
-                <span className="text-[10px] font-cyber font-bold uppercase tracking-widest text-rose-400 truncate">
+                <span className="text-[11px] font-cyber font-bold uppercase tracking-widest text-rose-400 truncate">
                   {t(`power_action_${powerSchedule.action}` as TranslationKey)}
                 </span>
               </div>

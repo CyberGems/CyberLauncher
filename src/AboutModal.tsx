@@ -234,7 +234,7 @@ export default function AboutModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 px-2 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="p-1.5 px-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               aria-label={t('tooltip_close')}
             >
               <EscKeyBadge label={t('key_escape')} />
@@ -265,7 +265,7 @@ export default function AboutModal({
           <div className="text-xs font-cyber font-semibold text-slate-300 uppercase tracking-wider mb-3 inline-flex items-center justify-center gap-2">
             <span>{t('about_version', { version: appVersion || '…' })}</span>
             {versions?.isPortable && (
-              <span className="text-[10px] font-cyber font-bold tracking-wide px-2 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 leading-normal">
+              <span className="text-[11px] font-cyber font-bold tracking-wide px-2 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 leading-normal">
                 {t('about_portable_badge')}
               </span>
             )}

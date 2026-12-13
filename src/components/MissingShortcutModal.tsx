@@ -85,7 +85,7 @@ export const MissingShortcutModal: React.FC<MissingShortcutModalProps> = ({
 
             {variant !== 'uwp' && (
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   {t('missing_shortcut_path')}
                 </span>
                 <div className="break-all rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 font-mono text-xs text-slate-300">

@@ -93,7 +93,7 @@ export default function UpdateNotice({
                 v{installed}
               </span>
             )}
-            {installed && <span aria-hidden="true" className="text-slate-500">→</span>}
+            {installed && <span aria-hidden="true" className="text-slate-400">→</span>}
             <span
               id="update-notice-version"
               role="img"

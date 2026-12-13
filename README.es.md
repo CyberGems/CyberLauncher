@@ -88,6 +88,10 @@ El menú Inicio nunca se pensó para encontrar cosas: busca en un subconjunto de
 
 *Cyber Terminal integrada (`Ctrl+J`) con sesiones persistentes de PowerShell o CMD dentro del lanzador.*
 
+![Panel de ajustes de CyberLauncher en español, con pestañas buscables de General, Apariencia, Sistema, Asistente CyberBot, Respaldo y Buscador](docs/screenshots/settings-general-es.png)
+
+*Ajustes buscables (`Ctrl+,`) con secciones por pestaña para idioma, atajos, apariencia, sistema, Asistente CyberBot, respaldo y buscador.*
+
 Consulta la galería completa de capturas en [cybergems.org](https://cybergems.org/es/apps/cyberlauncher#capturas).
 
 ---

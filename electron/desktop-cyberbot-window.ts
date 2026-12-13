@@ -292,6 +292,15 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     if (session.bubbleVisible) options.onLayoutChanged();
     else showWhenReady(session);
   });
+  const foldBubble = (session: Session, focusAvatar: boolean) => {
+    session.expanded = false;
+    session.bubbleVisible = false;
+    session.bubbleWindow.setIgnoreMouseEvents(true);
+    session.bubbleWindow.webContents.send('desktop-cyberbot:expanded', false);
+    if (focusAvatar) session.avatarWindow.focus();
+    options.onLayoutChanged();
+  };
+
   ipcMain.on('desktop-cyberbot:toggle-bubble', event => {
     const session = getSession(event);
     if (!session?.requested || launcherVisible) return;
@@ -301,13 +310,19 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
       session.focusSearch = true;
       showWhenReady(session);
     } else {
-      session.bubbleVisible = false;
-      session.bubbleWindow.setIgnoreMouseEvents(true);
-      session.bubbleWindow.webContents.send('desktop-cyberbot:expanded', false);
-      session.avatarWindow.focus();
-      options.onLayoutChanged();
+      foldBubble(session, true);
     }
     session.avatarWindow.webContents.send('desktop-cyberbot:expanded', expanded);
+  });
+  // After a successful launch the bubble folds back to the avatar, which
+  // stays requested (and remembered) instead of disappearing entirely.
+  ipcMain.on('desktop-cyberbot:collapse-after-launch', event => {
+    const session = getSession(event, 'bubble');
+    if (!session?.requested || launcherVisible) return;
+    session.focusSearch = false;
+    foldBubble(session, false);
+    session.bubbleWindow.webContents.send('desktop-cyberbot:reset-search');
+    session.avatarWindow.webContents.send('desktop-cyberbot:expanded', false);
   });
   ipcMain.on('desktop-cyberbot:activity', event => {
     getSession(event, 'bubble')?.avatarWindow.webContents.send('desktop-cyberbot:activity');
@@ -484,6 +499,21 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     showWhenReady(session);
   };
 
+  // Shows the avatar without expanding the bubble or grabbing focus.
+  const show = () => {
+    cancelPreload();
+    const session = prepare();
+    if (!session.requested) {
+      session.catalog = options.getCatalog();
+      const { display, avatar } = initialPosition(session.catalog);
+      session.display = display;
+      session.avatar = avatar;
+      updatePlacement(session);
+    }
+    setRequested(session, true);
+    showWhenReady(session);
+  };
+
   const refreshCatalog = () => {
     if (!active) return;
     active.catalog = options.getCatalog();
@@ -508,5 +538,5 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     if (active.bubbleVisible) bounds.push(active.bubbleWindow.getBounds());
     return bounds;
   };
-  return { refreshCatalog, toggle, openSearch, isRequested, setPreloadEnabled, destroy, getVisibleBounds, setLauncherVisible };
+  return { refreshCatalog, toggle, openSearch, show, isRequested, setPreloadEnabled, destroy, getVisibleBounds, setLauncherVisible };
 }

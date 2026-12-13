@@ -100,7 +100,8 @@ test('an already open floating session receives both language and catalog withou
   const ipc = Object.assign(new EventEmitter(), { handle() {} });
   const api = loadNative('desktop-cyberbot-window.ts', { electron: { app: { isPackaged: false }, BrowserWindow: Window, ipcMain: ipc, Menu: {}, screen: Object.assign(new EventEmitter(), { getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 100, y: 100 }), getAllDisplays: () => [display] }) } });
   let catalog: any = { language: 'en', apps: [{ id: 7, name: 'Carlos custom', path: 'custom.exe' }], favoriteIds: [7], enableTooltips: true, rememberPosition: false, recentHistory: [] };
-  const controller = api.createDesktopCyberBotWindow({ rendererDirectory: '/', preloadPath: '', getCatalog: () => catalog, launch: async () => ({ success: true }), loadPosition: () => null, savePosition() {}, onLayoutChanged() {} });
+  const requestedChanges: boolean[] = [];
+  const controller = api.createDesktopCyberBotWindow({ rendererDirectory: '/', preloadPath: '', getCatalog: () => catalog, launch: async () => ({ success: true }), loadPosition: () => null, savePosition() {}, onLayoutChanged() {}, onRequestedChange: (requested: boolean) => requestedChanges.push(requested) });
   controller.openSearch(); assert.equal(windows.length, 2);
   for (const { code } of LANGUAGES) {
     catalog = { ...catalog, language: code };
@@ -111,6 +112,11 @@ test('an already open floating session receives both language and catalog withou
     assert.equal(windows[0].messages.at(-1)[1].apps[0].name, 'Carlos custom');
     assert.equal(windows[0].messages.at(-1)[1].language, code);
   }
+  ipc.emit('desktop-cyberbot:collapse-after-launch', { sender: windows[0].webContents });
+  assert.equal(controller.isRequested(), true, 'collapsing after launch keeps the avatar requested');
+  assert.deepEqual(requestedChanges, [true], 'collapse after launch must not persist a closed state');
+  assert.ok(windows[0].messages.some((args: any[]) => args[0] === 'desktop-cyberbot:reset-search'));
+  assert.deepEqual(windows[1].messages.at(-1), ['desktop-cyberbot:expanded', false]);
   controller.destroy();
 });
 
