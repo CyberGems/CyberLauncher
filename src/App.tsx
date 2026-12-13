@@ -537,8 +537,8 @@ const FooterDateTime = React.memo(({ locale, title, onClick, activeTasksCount = 
             <span>{activeTasksCount}</span>
           </span>
         )}
-        <span className="text-[11px] text-slate-600 font-bold shrink-0">·</span>
-        <span className="text-[13px] font-mono tracking-wide text-slate-400 group-hover:text-slate-300 shrink-0">
+        <span className="hidden sm:inline text-[11px] text-slate-600 font-bold shrink-0">·</span>
+        <span className="hidden sm:inline text-[13px] font-mono tracking-wide text-slate-400 group-hover:text-slate-300 shrink-0">
           {dateStr}
         </span>
       </button>
@@ -9253,8 +9253,8 @@ export default function App() {
               className={viewMode === 'grid' ? "grid" : "grid items-start content-start"}
               style={{
                 gridTemplateColumns: viewMode === 'grid' 
-                  ? `repeat(auto-fill, minmax(${100 * (cardScale / 100)}px, 1fr))`
-                  : `repeat(auto-fill, minmax(${180 * (Math.max(cardScale, 50) / 100)}px, 1fr))`,
+                  ? `repeat(auto-fill, minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr))`
+                  : `repeat(auto-fill, minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr))`,
                 gap: viewMode === 'grid' 
                   ? `${12 * (cardScale / 100)}px`
                   : `${8 * (cardScale / 100)}px`
