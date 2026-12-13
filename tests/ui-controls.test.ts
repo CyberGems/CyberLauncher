@@ -752,6 +752,16 @@ test('Settings text-card grids stack to one column on narrow windows', () => {
   assert.equal(settingsRegion.includes('grid grid-cols-2 gap-4'), false, 'no fixed two-column text grid may remain in Settings');
 });
 
+test('Main grid cannot overflow its container and the footer date yields on narrow windows', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+
+  assert.ok(appSource.includes('minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr)'));
+  assert.ok(appSource.includes('minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr)'));
+
+  const dateBlock = appSource.slice(appSource.indexOf('const dateStr'), appSource.indexOf('const dateStr') + 1400);
+  assert.ok(dateBlock.includes('hidden sm:inline'), 'footer date must hide below sm instead of clipping');
+});
+
 test('Semantic surface tokens back the migrated launcher surfaces', () => {
   const css = readFileSync('src/index.css', 'utf8');
   assert.ok(css.includes('--color-surface-0: #0a0f18;'));
