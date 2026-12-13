@@ -402,6 +402,26 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await page.waitForTimeout(250);
     await dismissToast();
     await capture(page, outDir, `settings-appearance-${lang}.png`, { lang, view: 'settings-appearance' }, manifest);
+
+    // Preset background picker, further down the Appearance tab. Align the
+    // heading to the top of the scrolling content so the grid is in frame.
+    await dismissToast();
+    await page.getByText(locale.app_bg_presets, { exact: true }).evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+    });
+    await page.waitForTimeout(450);
+    await dismissToast();
+    await assertScene(
+      page,
+      () => {
+        const presets = [...document.querySelectorAll('.settings-panel button[class*="aspect-video"]')];
+        const visible = presets.filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().bottom <= window.innerHeight);
+        if (visible.length < 2) return { ok: false, why: 'the preset background grid is not in frame' };
+        return { ok: true };
+      },
+      'settings presets scene',
+    );
+    await capture(page, outDir, `settings-presets-${lang}.png`, { lang, view: 'settings-presets' }, manifest);
     await page.keyboard.press('Escape');
 
     // 4. Desktop CyberBot companion with its search bubble open, then closed
