@@ -24,5 +24,6 @@ contextBridge.exposeInMainWorld('desktopCyberBot', {
   contextMenu: () => ipcRenderer.send('desktop-cyberbot:context-menu'),
   drag: (phase, offset) => ipcRenderer.send('desktop-cyberbot:drag', phase, offset),
   close: () => ipcRenderer.send('desktop-cyberbot:close'),
+  collapseAfterLaunch: () => ipcRenderer.send('desktop-cyberbot:collapse-after-launch'),
   launch: id => ipcRenderer.invoke('desktop-cyberbot:launch', id),
 });

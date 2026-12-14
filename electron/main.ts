@@ -1656,9 +1656,15 @@ function trayMenuGeometry(iconBounds: any, _windowW: number, windowH: number) {
   cardX = Math.min(Math.max(cardX, work.x + 4), work.x + work.width - cardW - 4);
   cardY = Math.min(Math.max(cardY, work.y + 4), work.y + work.height - cardH - 4);
 
+  // Capture sessions (SUITE-CAPTURES) pin the standard tray orientation:
+  // main card on the left, flyout on its right, wherever the tray icon sits.
+  if (process.env.CYBERLAUNCHER_SHOTS_HOOK === '1') {
+    cardX = work.x + 4 + pad;
+  }
+
   const spaceLeft = cardX - work.x;
   const spaceRight = (work.x + work.width) - (cardX + cardW);
-  const preferLeft = cx >= work.x + work.width / 2;
+  const preferLeft = process.env.CYBERLAUNCHER_SHOTS_HOOK === '1' ? false : cx >= work.x + work.width / 2;
   const flyoutSide: 'left' | 'right' = preferLeft
     ? ((spaceLeft >= TRAY_MENU_FLYOUT_SPAN || spaceLeft >= spaceRight) ? 'left' : 'right')
     : ((spaceRight >= TRAY_MENU_FLYOUT_SPAN || spaceRight >= spaceLeft) ? 'right' : 'left');

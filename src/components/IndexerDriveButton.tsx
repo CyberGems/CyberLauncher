@@ -21,6 +21,6 @@ export const IndexerDriveButton: React.FC<IndexerDriveButtonProps> = ({ drive, c
     }`}>
     <HardDrive aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
     <span>{driveLabel} ({drive})</span>
-    {scopeLabel && <span className="text-[10px] font-normal">{scopeLabel}</span>}
+    {scopeLabel && <span className="text-[11px] font-normal">{scopeLabel}</span>}
   </button>;
 };

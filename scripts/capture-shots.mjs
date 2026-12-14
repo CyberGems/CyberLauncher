@@ -10,6 +10,13 @@ const LANG_LABELS = {
   es: 'Español',
 };
 
+/**
+ * Publishing rule: whenever the interface changes visibly, regenerate the
+ * docs/screenshots PNGs in this repo and refresh the wiki copies
+ * (CyberLauncher.wiki/images/) from the same captures, in the same task.
+ * See the capture-maintenance note at the end of the wiki home pages.
+ */
+
 function parseArgs(argv) {
   const opts = {
     out: 'test-results/shots',
@@ -97,11 +104,21 @@ async function waitForMainWindow(app) {
 }
 
 async function configureBounds(app, width = 1280, height = 800) {
-  await app.evaluate(({ BrowserWindow }, dims) => {
+  await app.evaluate(({ BrowserWindow, screen }, dims) => {
     const win = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed());
     if (!win) return;
-    win.setSize(dims.width, dims.height);
-    win.center();
+    // Pin to the primary work area: centering can place the window across
+    // displays with mixed DPI scales, which crops the right rail and makes
+    // the EN/ES pair come out at different pixel sizes.
+    const { workArea } = screen.getPrimaryDisplay();
+    const w = Math.min(dims.width, workArea.width);
+    const h = Math.min(dims.height, workArea.height);
+    win.setBounds({
+      x: workArea.x + Math.round((workArea.width - w) / 2),
+      y: workArea.y + Math.round((workArea.height - h) / 2),
+      width: w,
+      height: h,
+    });
     win.show();
   }, { width, height });
 }
@@ -120,8 +137,8 @@ async function capture(page, outDir, filename, meta, manifest) {
  * (SUITE-CAPTURES "Verify before saving"). `check` runs in the renderer and
  * returns { ok, why }.
  */
-async function assertScene(page, check, what) {
-  const result = await page.evaluate(check);
+async function assertScene(page, check, what, arg) {
+  const result = await page.evaluate(check, arg);
   if (!result?.ok) throw new Error(`Capture assertion failed: ${result?.why || what}.`);
 }
 
@@ -180,6 +197,16 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await onboarding.waitFor({ state: 'visible' });
     await onboarding.locator('button[aria-pressed]', { hasText: LANG_LABELS[lang] }).click();
     await page.waitForTimeout(200);
+    // A system-alert bubble can also land over the onboarding capture.
+    const onboardingLocale = JSON.parse(
+      fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
+    );
+    const onboardingClose = page.locator(`button[aria-label="${onboardingLocale.cyberbot_close_message}"]`).first();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await onboardingClose.isVisible().catch(() => false))) break;
+      await onboardingClose.click().catch(() => {});
+      await page.waitForTimeout(400);
+    }
     await capture(page, outDir, `onboarding-${lang}.png`, { lang, view: 'onboarding' }, manifest);
 
     // Complete onboarding -> starter categories populate workspace.
@@ -204,6 +231,10 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     const configPath = path.join(dataDir, 'cyber-launcher-config.json');
     try {
       const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      // Keep system-alert bubbles out of every capture on this profile.
+      cfg.systemAlertsEnabled = false;
+      cfg.diskAlertsEnabled = false;
+      cfg.ramAlertsEnabled = false;
       const holder = Array.isArray(cfg.apps) ? cfg : (cfg.settings && Array.isArray(cfg.settings.apps) ? cfg.settings : null);
       if (holder) {
         holder.apps.forEach((app, index) => {
@@ -220,11 +251,31 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await configureBounds(app, 1280, 800);
     await page.locator('[data-app-card="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
     await page.waitForTimeout(450);
+    // Dismiss any CyberBot speech bubble (e.g. a low-disk system alert on
+    // the capture machine) so it never overlaps the featured capture.
+    const earlyLocale = JSON.parse(
+      fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
+    );
+    const earlyClose = page.locator(`button[aria-label="${earlyLocale.cyberbot_close_message}"]`).first();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await earlyClose.isVisible().catch(() => false))) break;
+      await earlyClose.click().catch(() => {});
+      await page.waitForFunction(
+        (label) => {
+          const el = document.querySelector(`button[aria-label="${label}"]`);
+          return !el || el.getClientRects().length === 0;
+        },
+        earlyLocale.cyberbot_close_message,
+        { timeout: 3000 },
+      ).catch(() => {});
+      await page.waitForTimeout(300);
+    }
+
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
     await assertScene(
       page,
-      () => {
+      (closeLabel) => {
         const categories = document.querySelector('[data-categories-scroll="true"]');
         const cards = document.querySelectorAll('[data-app-card="true"]').length;
         const recentsBox = document.querySelector('[class~="group/recents"]');
@@ -238,9 +289,17 @@ async function captureLang(lang, outDir, manifest, webpOut) {
         if (recents < 1) return { ok: false, why: 'the most-recent panel is empty' };
         if (mostused < 1) return { ok: false, why: 'the most-used panel is empty' };
         if (!floor) return { ok: false, why: 'the taskbar floor is missing' };
+        if (recentsBox.getBoundingClientRect().right > window.innerWidth - 4) {
+          return { ok: false, why: 'the right rail is cropped by the window edge' };
+        }
+        const bubbleClose = document.querySelector(`button[aria-label="${closeLabel}"]`);
+        if (bubbleClose && bubbleClose.getClientRects().length > 0) {
+          return { ok: false, why: 'the CyberBot speech bubble overlaps the capture' };
+        }
         return { ok: true };
       },
       'launcher scene',
+      earlyLocale.cyberbot_close_message,
     );
     await capture(page, outDir, `launcher-${lang}.png`, { lang, view: 'launcher' }, manifest);
 
@@ -260,23 +319,49 @@ async function captureLang(lang, outDir, manifest, webpOut) {
 
     await page.keyboard.press('Control+j');
     await page.waitForSelector('[data-cyber-terminal]', { state: 'visible', timeout: 8000 });
-    await page.waitForTimeout(600);
     // Run real commands so the terminal shows output, not a bare prompt, and
     // keep everything neutral: `cd C:\` moves the cwd chip off the capture
     // machine's home path, and the ISO date format avoids leaking the system
-    // locale into the other language's capture (SUITE-CAPTURES).
-    await page.locator('[data-cyber-terminal]').click();
+    // locale into the other language's capture (SUITE-CAPTURES). Wait for the
+    // shell prompt instead of fixed sleeps: typing before the PTY is ready
+    // loses the commands and leaves the private home path on screen.
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('PS '),
+      null,
+      { timeout: 20000 },
+    );
+    await page.evaluate(() => {
+      document.querySelector('[data-cyber-terminal] .xterm-helper-textarea')?.focus();
+    });
     // Move off the home path first, then Clear-Host so no prompt line exposes
     // the capture machine's profile path (SUITE-CAPTURES).
     await page.keyboard.type('cd C:\\');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(400);
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('PS C:\\>'),
+      null,
+      { timeout: 10000 },
+    );
     await page.keyboard.type('Clear-Host');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(300);
     await page.keyboard.type('Get-Date -Format "yyyy-MM-dd HH:mm"; 1..3 | ForEach-Object { "step {0} ok" -f $_ }');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(900);
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('step 3 ok'),
+      null,
+      { timeout: 10000 },
+    );
+    await assertScene(
+      page,
+      () => {
+        const text = document.querySelector('[data-cyber-terminal]')?.textContent ?? '';
+        if (!text.includes('step 3 ok')) return { ok: false, why: 'the terminal command output is missing' };
+        if (/Users\\[^\\\s]+/.test(text)) return { ok: false, why: 'a private home path is visible in the terminal' };
+        return { ok: true };
+      },
+      'terminal scene',
+    );
     await dismissToast();
     await capture(page, outDir, `terminal-${lang}.png`, { lang, view: 'terminal' }, manifest);
     // The close hotkey is captured inside the container, so refocus it after
@@ -309,12 +394,34 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await page.keyboard.press('Control+,');
     const activeTab = page.locator('button[aria-current="true"]');
     await activeTab.waitFor({ state: 'visible' });
+    await dismissToast();
     await capture(page, outDir, `settings-general-${lang}.png`, { lang, view: 'settings-general' }, manifest);
 
     const tabs = activeTab.locator('..').locator('button');
     await tabs.nth(1).click();
     await page.waitForTimeout(250);
+    await dismissToast();
     await capture(page, outDir, `settings-appearance-${lang}.png`, { lang, view: 'settings-appearance' }, manifest);
+
+    // Preset background picker, further down the Appearance tab. Align the
+    // heading to the top of the scrolling content so the grid is in frame.
+    await dismissToast();
+    await page.getByText(locale.app_bg_presets, { exact: true }).evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+    });
+    await page.waitForTimeout(450);
+    await dismissToast();
+    await assertScene(
+      page,
+      () => {
+        const presets = [...document.querySelectorAll('.settings-panel button[class*="aspect-video"]')];
+        const visible = presets.filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().bottom <= window.innerHeight);
+        if (visible.length < 2) return { ok: false, why: 'the preset background grid is not in frame' };
+        return { ok: true };
+      },
+      'settings presets scene',
+    );
+    await capture(page, outDir, `settings-presets-${lang}.png`, { lang, view: 'settings-presets' }, manifest);
     await page.keyboard.press('Escape');
 
     // 4. Desktop CyberBot companion with its search bubble open, then closed
@@ -350,6 +457,13 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
     }
     await trayPage.waitForSelector('#stage:not(.is-offscreen)', { state: 'visible', timeout: 10000 });
+    // The prewarmed window first renders with the default flyout side; wait
+    // for the positioned state (main card left, flyout right) before hover.
+    await trayPage.waitForFunction(
+      () => document.querySelector('#stage')?.dataset.flyoutSide === 'right',
+      null,
+      { timeout: 10000 },
+    );
     await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
       await trayPage.hover('[data-flyout-trigger]').catch(() => {});
     });

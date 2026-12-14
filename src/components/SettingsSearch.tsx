@@ -104,7 +104,11 @@ export function SettingsSearch<Tab extends string>({ query, onQueryChange, tabs,
           autoComplete="off" spellCheck={false} className="settings-search-input flex-1 w-0 min-w-0 py-2.5 bg-transparent text-xs text-slate-200 placeholder:text-slate-500 outline-none"
           onKeyDown={event => {
             if (event.defaultPrevented) return;
-            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); move(event.shiftKey ? -1 : 1); }
+            if (event.key === 'Enter') {
+              event.preventDefault(); event.stopPropagation();
+              if (!count && otherTabs.length) onSelectTab(otherTabs[0].id);
+              else move(event.shiftKey ? -1 : 1);
+            }
             else if (event.key === 'Escape' && query) { event.preventDefault(); event.stopPropagation(); clear(); }
             else if (event.key === 'ArrowDown' && otherTabs.length && !count) {
               event.preventDefault(); onSelectTab(otherTabs[0].id);
