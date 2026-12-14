@@ -67,3 +67,32 @@ jobs:
       - name: Check Squirrel packaging and temporary cleanup
         if: runner.os == 'Windows'
         run: node scripts/check-squirrel-packaging.mjs release/win-unpacked
+
+  e2e:
+    # The desktop end-to-end test drives the real Electron window, so it needs
+    # a Windows runner with a desktop session.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Desktop end-to-end test
+        run: npm run test:e2e
+
+      - name: Upload failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: test-results/e2e-failure.png
+          if-no-files-found: ignore

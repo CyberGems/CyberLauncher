@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * Desktop end-to-end check for CyberLauncher (Electron + Playwright).
+ *
+ * It drives the real built app against an isolated profile, never the user's:
+ *
+ * 1. First launch on a fresh temporary profile -> complete onboarding with real
+ *    clicks, which makes the app write its own configuration file.
+ * 2. Close it, seed a real shortcut row into that configuration and relaunch,
+ *    so the test data comes from the app's own store, not from the machine.
+ * 3. Add another shortcut through the UI (Ctrl+N, typing, right-click on a text
+ *    field to open the app's context menu, Enter/click to submit).
+ * 4. Assert the final effect in the persisted configuration, not only in the DOM,
+ *    then relaunch once more to prove it survives a restart.
+ *
+ * The temporary profile is removed in a finally block, also when a step fails.
+ *
+ * Run `npm run test:e2e` (builds first) or `node tests/e2e/launcher.e2e.mjs`
+ * when a build already exists.
+ */
+import { _electron as electron } from '@playwright/test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const CONFIG_FILE_NAME = 'cyber-launcher-config.json';
+const FAILURE_SCREENSHOT = path.join(repoRoot, 'test-results', 'e2e-failure.png');
+
+const EN = JSON.parse(fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'locales', 'en.json'), 'utf8'));
+
+const SEEDED_APP = {
+  name: 'E2E Seeded Notepad',
+  path: 'C:\\Windows\\System32\\notepad.exe',
+  color: 'text-cyan-400',
+};
+const ADDED_APP = {
+  name: 'E2E Added Calculator',
+  path: 'C:\\Windows\\System32\\calc.exe',
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const log = (message) => console.log(`[e2e] ${message}`);
+
+function readConfig(configPath) {
+  try {
+    return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+async function waitForConfig(configPath, predicate, label, timeoutMs = 20000) {
+  const started = Date.now();
+  let last = null;
+  while (Date.now() - started < timeoutMs) {
+    last = readConfig(configPath);
+    if (last && predicate(last)) return last;
+    await sleep(150);
+  }
+  throw new Error(
+    `Timed out waiting for the persisted config to satisfy "${label}". ` +
+      `Last readable keys: ${last ? Object.keys(last).join(', ') : 'none (file missing or unreadable)'}`,
+  );
+}
+
+async function closeApp(app) {
+  if (!app) return;
+  try {
+    await Promise.race([app.close(), sleep(20000)]);
+  } catch {
+    // The app may already be gone; the kill below is the safety net.
+  }
+  try {
+    app.process()?.kill();
+  } catch {
+    // Already exited.
+  }
+}
+
+async function dismissCyberBotBubble(page) {
+  const close = page.locator(`button[aria-label="${EN.cyberbot_close_message}"]`).first();
+  if (!(await close.isVisible().catch(() => false))) return;
+  await close.click().catch(() => {});
+  await close.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+}
+
+async function main() {
+  for (const relative of ['dist/index.html', 'dist-electron/main.js']) {
+    assert.ok(fs.existsSync(path.join(repoRoot, relative)), `Missing ${relative}. Run "npm run build" first.`);
+  }
+
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cyberlauncher-e2e-'));
+  const configPath = path.join(dataDir, CONFIG_FILE_NAME);
+  let app = null;
+  let page = null;
+
+  const launch = async () => {
+    const env = { ...process.env, CYBERLAUNCHER_USER_DATA_DIR: dataDir };
+    // Force the built renderer/main pair and a plain Electron process.
+    delete env.ELECTRON_RUN_AS_NODE;
+    delete env.VITE_DEV_SERVER_URL;
+    const electronApp = await electron.launch({ args: [repoRoot], env });
+    const firstPage = await electronApp.firstWindow();
+    await firstPage.waitForLoadState('domcontentloaded');
+    firstPage.on('pageerror', (error) => console.error('[e2e][renderer error]', error));
+    return { electronApp, firstPage };
+  };
+
+  try {
+    log(`isolated profile: ${dataDir}`);
+
+    // ---- Phase 1: first launch creates the app's own configuration ----
+    ({ electronApp: app, firstPage: page } = await launch());
+    const reportedUserData = await app.evaluate(({ app: electronMainApp }) => electronMainApp.getPath('userData'));
+    assert.equal(
+      path.resolve(reportedUserData),
+      path.resolve(dataDir),
+      'the app must run on the isolated test profile, never the user profile',
+    );
+
+    const onboarding = page.locator('[role="dialog"][aria-labelledby="onboarding-title"]');
+    await onboarding.waitFor({ state: 'visible', timeout: 30000 });
+    await dismissCyberBotBubble(page);
+    await onboarding.locator('button[aria-pressed]', { hasText: 'English' }).click();
+    await onboarding.locator('button[type="submit"]').click();
+    await onboarding.waitFor({ state: 'hidden', timeout: 15000 });
+    log('onboarding completed with real clicks');
+
+    await waitForConfig(configPath, (config) => config.onboardingCompleted === true, 'onboardingCompleted persisted');
+    await closeApp(app);
+    app = null;
+    page = null;
+
+    // ---- Phase 2: seed a real shortcut row, then relaunch ----
+    const initial = readConfig(configPath);
+    assert.ok(initial, 'the app must have written its configuration on first launch');
+    const categoryName =
+      initial.categories?.find((category) => category.id === 'uncategorized')?.name ??
+      initial.categories?.[0]?.name ??
+      'Uncategorized';
+    const seededConfig = {
+      ...initial,
+      // Keep OS-dependent alert bubbles out of the interaction surface.
+      systemAlertsEnabled: false,
+      diskAlertsEnabled: false,
+      ramAlertsEnabled: false,
+      apps: [
+        ...(Array.isArray(initial.apps) ? initial.apps : []),
+        {
+          id: 1700000000001,
+          name: SEEDED_APP.name,
+          path: SEEDED_APP.path,
+          category: categoryName,
+          color: SEEDED_APP.color,
+          isFav: false,
+          usage: 0,
+          isAdmin: false,
+        },
+      ],
+    };
+    fs.writeFileSync(configPath, JSON.stringify(seededConfig, null, 2), 'utf8');
+
+    ({ electronApp: app, firstPage: page } = await launch());
+    const seededCard = page.locator('[data-app-card="true"]').filter({ hasText: SEEDED_APP.name });
+    await seededCard.waitFor({ state: 'visible', timeout: 30000 });
+    log('seeded shortcut is rendered after relaunch');
+
+    // ---- Phase 3: add a shortcut through real UI events ----
+    await page.keyboard.press('Control+n');
+    const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
+    await drawer.waitFor({ state: 'visible', timeout: 15000 });
+
+    const nameInput = drawer.getByPlaceholder(EN.app_name_placeholder);
+    await nameInput.click();
+    await page.keyboard.type(ADDED_APP.name);
+
+    // Right click must open the app's own styled text menu, not the Chromium one.
+    await nameInput.click({ button: 'right' });
+    const textMenu = page.locator('[data-text-field-context-menu]');
+    await textMenu.waitFor({ state: 'visible', timeout: 5000 });
+    await textMenu.locator('[role="menuitem"]').filter({ hasText: EN.text_menu_select_all }).click();
+    const selection = await nameInput.evaluate((element) => ({
+      start: element.selectionStart,
+      end: element.selectionEnd,
+      length: element.value.length,
+    }));
+    assert.deepEqual(selection, { start: 0, end: ADDED_APP.name.length, length: ADDED_APP.name.length });
+    log('right-click text menu selected the field contents');
+
+    const pathInput = drawer.getByPlaceholder(EN.app_path_placeholder);
+    await pathInput.click();
+    await page.keyboard.type(ADDED_APP.path);
+
+    await drawer.getByRole('button', { name: `${EN.app_add_submit} ${EN.key_enter}`, exact: true }).click();
+    await drawer.waitFor({ state: 'hidden', timeout: 15000 });
+    await page.locator('[data-app-card="true"]').filter({ hasText: ADDED_APP.name }).waitFor({ state: 'visible', timeout: 15000 });
+    log('shortcut added through the drawer');
+
+    // ---- Phase 4: the effect must land in the app's store ----
+    const persisted = await waitForConfig(
+      configPath,
+      (config) => (config.apps ?? []).some((entry) => entry.name === ADDED_APP.name),
+      `shortcut "${ADDED_APP.name}" persisted`,
+    );
+    const persistedMatches = persisted.apps.filter((entry) => entry.name === ADDED_APP.name);
+    assert.equal(persistedMatches.length, 1, 'the shortcut must be stored exactly once');
+    assert.equal(persistedMatches[0].path, ADDED_APP.path);
+    assert.ok(
+      persisted.apps.some((entry) => entry.name === SEEDED_APP.name),
+      'the seeded shortcut must still be in the store',
+    );
+
+    // ---- Phase 5: relaunch proves it survives a restart ----
+    await closeApp(app);
+    app = null;
+    page = null;
+    ({ electronApp: app, firstPage: page } = await launch());
+    await page.locator('[data-app-card="true"]').filter({ hasText: ADDED_APP.name }).waitFor({ state: 'visible', timeout: 30000 });
+    const afterRestart = readConfig(configPath);
+    assert.equal(
+      afterRestart.apps.filter((entry) => entry.name === ADDED_APP.name).length,
+      1,
+      'the shortcut must survive a restart exactly once',
+    );
+    log('shortcut survived a restart');
+
+    log('PASS');
+  } catch (error) {
+    if (page && !page.isClosed()) {
+      fs.mkdirSync(path.dirname(FAILURE_SCREENSHOT), { recursive: true });
+      await page.screenshot({ path: FAILURE_SCREENSHOT }).catch(() => {});
+      console.error(`[e2e] failure screenshot: ${FAILURE_SCREENSHOT}`);
+    }
+    throw error;
+  } finally {
+    await closeApp(app);
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    log(`removed isolated profile: ${dataDir}`);
+  }
+}
+
+main().catch((error) => {
+  console.error('[e2e] FAIL');
+  console.error(error);
+  process.exitCode = 1;
+});
