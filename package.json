@@ -36,6 +36,7 @@
     "test:assets": "node --import tsx --test tests/preset-backgrounds.test.ts",
     "test:categories": "node --import tsx --test tests/categories.test.ts",
     "test:toggle": "node --import tsx --test tests/toggle-switch.test.ts",
+    "test:e2e": "npm run build && node tests/e2e/launcher.e2e.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "installer-graphics": "node scripts/generate-installer-graphics.mjs",
     "build:store-launcher": "node scripts/build-store-launcher.mjs",
