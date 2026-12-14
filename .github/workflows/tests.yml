@@ -100,8 +100,11 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
-      - name: Desktop end-to-end test (packaged)
+      - name: Desktop end-to-end test (packaged, English)
         run: node tests/e2e/launcher.e2e.mjs --packaged
+
+      - name: Desktop end-to-end test (packaged, Spanish)
+        run: node tests/e2e/launcher.e2e.mjs --packaged --lang=es
 
       - name: Upload failure screenshot
         if: failure()

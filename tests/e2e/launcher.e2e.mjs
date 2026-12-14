@@ -19,6 +19,7 @@
  *   node tests/e2e/launcher.e2e.mjs                 # built app, English
  *   node tests/e2e/launcher.e2e.mjs --lang=es       # built app, Spanish
  *   node tests/e2e/launcher.e2e.mjs --packaged      # release/win-unpacked build
+ *   node tests/e2e/launcher.e2e.mjs --packaged --lang=es
  *
  * `npm run test:e2e` builds first. The packaged variant expects an unpacked
  * build already produced by `npx electron-builder --win dir`.
@@ -268,6 +269,49 @@ async function main() {
       'the shortcut must survive a restart exactly once',
     );
     log('shortcut survived a restart');
+
+    // ---- Phase 6: the Cyber Terminal runs a real command and toggles closed ----
+    const terminal = page.locator('[data-cyber-terminal]');
+    // Right after a relaunch the global key listener can miss the very first
+    // press while React finishes mounting. Retry only while the terminal is
+    // absent from the DOM, so a retry can never toggle an open terminal closed.
+    for (let attempt = 1; ; attempt++) {
+      await page.keyboard.press('Control+j');
+      try {
+        await terminal.waitFor({ state: 'visible', timeout: 2500 });
+        break;
+      } catch (error) {
+        if (await terminal.count()) throw error;
+        if (attempt === 5) throw error;
+        log(`terminal did not open on attempt ${attempt}, retrying`);
+      }
+    }
+    assert.equal(
+      await terminal.getByRole('button', { name: 'PowerShell' }).getAttribute('aria-pressed'),
+      'true',
+      'a fresh profile must start the terminal in PowerShell',
+    );
+    // Wait for the shell prompt before typing, or the keystrokes are lost.
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('PS '),
+      null,
+      { timeout: 30000 },
+    );
+    await terminal.locator('.xterm-screen').click();
+    // The concatenation keeps the marker out of the echoed command line, so
+    // finding it in the buffer proves the shell actually produced the output.
+    await page.keyboard.type("Write-Output ('E2E-' + 'TERMINAL-OK')");
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('E2E-TERMINAL-OK'),
+      null,
+      { timeout: 30000 },
+    );
+    log('terminal executed a real command');
+
+    await page.keyboard.press('Control+j');
+    await terminal.waitFor({ state: 'detached', timeout: 15000 });
+    log('terminal toggled closed');
 
     log('PASS');
   } catch (error) {
