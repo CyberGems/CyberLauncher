@@ -95,8 +95,10 @@ jobs:
       - name: Desktop end-to-end test (Spanish)
         run: node tests/e2e/launcher.e2e.mjs --lang=es
 
-      - name: Build unpacked Windows app
-        run: npx electron-builder --win dir --publish never
+      # One packaging pass produces both release/win-unpacked and the NSIS
+      # installer, so the packaged and installed variants share it.
+      - name: Build Windows app and installer
+        run: npx electron-builder --win nsis --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
@@ -105,6 +107,9 @@ jobs:
 
       - name: Desktop end-to-end test (packaged, Spanish)
         run: node tests/e2e/launcher.e2e.mjs --packaged --lang=es
+
+      - name: Desktop end-to-end test (installed)
+        run: node tests/e2e/installed.e2e.mjs --lang=en
 
       - name: Upload failure screenshot
         if: failure()
