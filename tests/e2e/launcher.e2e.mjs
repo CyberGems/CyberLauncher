@@ -15,8 +15,13 @@
  *
  * The temporary profile is removed in a finally block, also when a step fails.
  *
- * Run `npm run test:e2e` (builds first) or `node tests/e2e/launcher.e2e.mjs`
- * when a build already exists.
+ * Usage:
+ *   node tests/e2e/launcher.e2e.mjs                 # built app, English
+ *   node tests/e2e/launcher.e2e.mjs --lang=es       # built app, Spanish
+ *   node tests/e2e/launcher.e2e.mjs --packaged      # release/win-unpacked build
+ *
+ * `npm run test:e2e` builds first. The packaged variant expects an unpacked
+ * build already produced by `npx electron-builder --win dir`.
  */
 import { _electron as electron } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -29,7 +34,26 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const CONFIG_FILE_NAME = 'cyber-launcher-config.json';
 const FAILURE_SCREENSHOT = path.join(repoRoot, 'test-results', 'e2e-failure.png');
 
-const EN = JSON.parse(fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'locales', 'en.json'), 'utf8'));
+// Single source of truth for shipped languages, shared with the app itself.
+const LANGUAGE_REGISTRY = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'languages.json'), 'utf8'),
+);
+const PACKAGED_EXE = path.join(repoRoot, 'release', 'win-unpacked', 'CyberLauncher.exe');
+
+function parseArgs(argv) {
+  const options = { lang: 'en', packaged: false };
+  for (const argument of argv) {
+    if (argument === '--packaged') options.packaged = true;
+    else if (argument.startsWith('--lang=')) options.lang = argument.slice('--lang='.length);
+    else throw new Error(`Unknown argument "${argument}". Use --lang=<code> and/or --packaged.`);
+  }
+  if (!LANGUAGE_REGISTRY.languages.some((entry) => entry.code === options.lang)) {
+    throw new Error(
+      `Unknown language "${options.lang}". Supported: ${LANGUAGE_REGISTRY.languages.map((entry) => entry.code).join(', ')}`,
+    );
+  }
+  return options;
+}
 
 const SEEDED_APP = {
   name: 'E2E Seeded Notepad',
@@ -80,16 +104,27 @@ async function closeApp(app) {
   }
 }
 
-async function dismissCyberBotBubble(page) {
-  const close = page.locator(`button[aria-label="${EN.cyberbot_close_message}"]`).first();
+async function dismissCyberBotBubble(page, locale) {
+  const close = page.locator(`button[aria-label="${locale.cyberbot_close_message}"]`).first();
   if (!(await close.isVisible().catch(() => false))) return;
   await close.click().catch(() => {});
   await close.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
 }
 
 async function main() {
-  for (const relative of ['dist/index.html', 'dist-electron/main.js']) {
-    assert.ok(fs.existsSync(path.join(repoRoot, relative)), `Missing ${relative}. Run "npm run build" first.`);
+  const { lang, packaged } = parseArgs(process.argv.slice(2));
+  const language = LANGUAGE_REGISTRY.languages.find((entry) => entry.code === lang);
+  const locale = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
+  );
+  const variant = `${packaged ? 'packaged' : 'built'} / ${lang}`;
+
+  if (packaged) {
+    assert.ok(fs.existsSync(PACKAGED_EXE), `Missing ${PACKAGED_EXE}. Run "npx electron-builder --win dir" first.`);
+  } else {
+    for (const relative of ['dist/index.html', 'dist-electron/main.js']) {
+      assert.ok(fs.existsSync(path.join(repoRoot, relative)), `Missing ${relative}. Run "npm run build" first.`);
+    }
   }
 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cyberlauncher-e2e-'));
@@ -102,7 +137,9 @@ async function main() {
     // Force the built renderer/main pair and a plain Electron process.
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.VITE_DEV_SERVER_URL;
-    const electronApp = await electron.launch({ args: [repoRoot], env });
+    const electronApp = await electron.launch(
+      packaged ? { executablePath: PACKAGED_EXE, args: [], env } : { args: [repoRoot], env },
+    );
     const firstPage = await electronApp.firstWindow();
     await firstPage.waitForLoadState('domcontentloaded');
     firstPage.on('pageerror', (error) => console.error('[e2e][renderer error]', error));
@@ -110,6 +147,7 @@ async function main() {
   };
 
   try {
+    log(`variant: ${variant}`);
     log(`isolated profile: ${dataDir}`);
 
     // ---- Phase 1: first launch creates the app's own configuration ----
@@ -123,13 +161,17 @@ async function main() {
 
     const onboarding = page.locator('[role="dialog"][aria-labelledby="onboarding-title"]');
     await onboarding.waitFor({ state: 'visible', timeout: 30000 });
-    await dismissCyberBotBubble(page);
-    await onboarding.locator('button[aria-pressed]', { hasText: 'English' }).click();
+    await dismissCyberBotBubble(page, locale);
+    await onboarding.locator('button[aria-pressed]', { hasText: language.nativeName }).click();
     await onboarding.locator('button[type="submit"]').click();
     await onboarding.waitFor({ state: 'hidden', timeout: 15000 });
     log('onboarding completed with real clicks');
 
-    await waitForConfig(configPath, (config) => config.onboardingCompleted === true, 'onboardingCompleted persisted');
+    await waitForConfig(
+      configPath,
+      (config) => config.onboardingCompleted === true && config.language === lang,
+      `onboarding completed and language "${lang}" persisted`,
+    );
     await closeApp(app);
     app = null;
     page = null;
@@ -173,7 +215,7 @@ async function main() {
     const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
     await drawer.waitFor({ state: 'visible', timeout: 15000 });
 
-    const nameInput = drawer.getByPlaceholder(EN.app_name_placeholder);
+    const nameInput = drawer.getByPlaceholder(locale.app_name_placeholder);
     await nameInput.click();
     await page.keyboard.type(ADDED_APP.name);
 
@@ -181,7 +223,7 @@ async function main() {
     await nameInput.click({ button: 'right' });
     const textMenu = page.locator('[data-text-field-context-menu]');
     await textMenu.waitFor({ state: 'visible', timeout: 5000 });
-    await textMenu.locator('[role="menuitem"]').filter({ hasText: EN.text_menu_select_all }).click();
+    await textMenu.locator('[role="menuitem"]').filter({ hasText: locale.text_menu_select_all }).click();
     const selection = await nameInput.evaluate((element) => ({
       start: element.selectionStart,
       end: element.selectionEnd,
@@ -190,11 +232,11 @@ async function main() {
     assert.deepEqual(selection, { start: 0, end: ADDED_APP.name.length, length: ADDED_APP.name.length });
     log('right-click text menu selected the field contents');
 
-    const pathInput = drawer.getByPlaceholder(EN.app_path_placeholder);
+    const pathInput = drawer.getByPlaceholder(locale.app_path_placeholder);
     await pathInput.click();
     await page.keyboard.type(ADDED_APP.path);
 
-    await drawer.getByRole('button', { name: `${EN.app_add_submit} ${EN.key_enter}`, exact: true }).click();
+    await drawer.getByRole('button', { name: `${locale.app_add_submit} ${locale.key_enter}`, exact: true }).click();
     await drawer.waitFor({ state: 'hidden', timeout: 15000 });
     await page.locator('[data-app-card="true"]').filter({ hasText: ADDED_APP.name }).waitFor({ state: 'visible', timeout: 15000 });
     log('shortcut added through the drawer');
