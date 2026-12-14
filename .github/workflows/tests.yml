@@ -86,8 +86,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Desktop end-to-end test
-        run: npm run test:e2e
+      - name: Build app
+        run: npm run build
+
+      - name: Desktop end-to-end test (English)
+        run: node tests/e2e/launcher.e2e.mjs
+
+      - name: Desktop end-to-end test (Spanish)
+        run: node tests/e2e/launcher.e2e.mjs --lang=es
+
+      - name: Build unpacked Windows app
+        run: npx electron-builder --win dir --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Desktop end-to-end test (packaged)
+        run: node tests/e2e/launcher.e2e.mjs --packaged
 
       - name: Upload failure screenshot
         if: failure()
