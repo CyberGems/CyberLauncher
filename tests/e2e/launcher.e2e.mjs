@@ -20,6 +20,7 @@
  *   node tests/e2e/launcher.e2e.mjs --lang=es       # built app, Spanish
  *   node tests/e2e/launcher.e2e.mjs --packaged      # release/win-unpacked build
  *   node tests/e2e/launcher.e2e.mjs --packaged --lang=es
+ *   node tests/e2e/launcher.e2e.mjs --exe=<app.exe>  # any packaged executable
  *
  * `npm run test:e2e` builds first. The packaged variant expects an unpacked
  * build already produced by `npx electron-builder --win dir`.
@@ -42,12 +43,14 @@ const LANGUAGE_REGISTRY = JSON.parse(
 const PACKAGED_EXE = path.join(repoRoot, 'release', 'win-unpacked', 'CyberLauncher.exe');
 
 function parseArgs(argv) {
-  const options = { lang: 'en', packaged: false };
+  const options = { lang: 'en', packaged: false, exe: null };
   for (const argument of argv) {
     if (argument === '--packaged') options.packaged = true;
     else if (argument.startsWith('--lang=')) options.lang = argument.slice('--lang='.length);
-    else throw new Error(`Unknown argument "${argument}". Use --lang=<code> and/or --packaged.`);
+    else if (argument.startsWith('--exe=')) options.exe = argument.slice('--exe='.length);
+    else throw new Error(`Unknown argument "${argument}". Use --lang=<code>, --packaged and/or --exe=<path>.`);
   }
+  if (options.exe) options.packaged = true;
   if (!LANGUAGE_REGISTRY.languages.some((entry) => entry.code === options.lang)) {
     throw new Error(
       `Unknown language "${options.lang}". Supported: ${LANGUAGE_REGISTRY.languages.map((entry) => entry.code).join(', ')}`,
@@ -113,15 +116,16 @@ async function dismissCyberBotBubble(page, locale) {
 }
 
 async function main() {
-  const { lang, packaged } = parseArgs(process.argv.slice(2));
+  const { lang, packaged, exe } = parseArgs(process.argv.slice(2));
   const language = LANGUAGE_REGISTRY.languages.find((entry) => entry.code === lang);
   const locale = JSON.parse(
     fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
   );
-  const variant = `${packaged ? 'packaged' : 'built'} / ${lang}`;
+  const executable = exe ? path.resolve(exe) : PACKAGED_EXE;
+  const variant = `${packaged ? (exe ? 'installed' : 'packaged') : 'built'} / ${lang}`;
 
   if (packaged) {
-    assert.ok(fs.existsSync(PACKAGED_EXE), `Missing ${PACKAGED_EXE}. Run "npx electron-builder --win dir" first.`);
+    assert.ok(fs.existsSync(executable), `Missing ${executable}. Build or install the app first.`);
   } else {
     for (const relative of ['dist/index.html', 'dist-electron/main.js']) {
       assert.ok(fs.existsSync(path.join(repoRoot, relative)), `Missing ${relative}. Run "npm run build" first.`);
@@ -139,7 +143,7 @@ async function main() {
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.VITE_DEV_SERVER_URL;
     const electronApp = await electron.launch(
-      packaged ? { executablePath: PACKAGED_EXE, args: [], env } : { args: [repoRoot], env },
+      packaged ? { executablePath: executable, args: [], env } : { args: [repoRoot], env },
     );
     const firstPage = await electronApp.firstWindow();
     await firstPage.waitForLoadState('domcontentloaded');
@@ -256,7 +260,30 @@ async function main() {
       'the seeded shortcut must still be in the store',
     );
 
-    // ---- Phase 5: relaunch proves it survives a restart ----
+    // ---- Phase 5: change a setting through the Settings panel ----
+    await page.keyboard.press('Control+,');
+    const settings = page.locator('[role="dialog"][aria-labelledby="settings-title"]');
+    await settings.waitFor({ state: 'visible', timeout: 15000 });
+    await dismissCyberBotBubble(page, locale);
+    await settings.getByRole('button', { name: locale.tab_appearance, exact: true }).click();
+    const clockToggle = settings.getByRole('switch', { name: locale.sys_show_header_clock });
+    assert.equal(
+      await clockToggle.getAttribute('aria-checked'),
+      'false',
+      'the header clock must start hidden on a fresh profile',
+    );
+    await clockToggle.click();
+    assert.equal(await clockToggle.getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
+    await settings.waitFor({ state: 'hidden', timeout: 15000 });
+    await page
+      .locator('.launcher-header-tools')
+      .getByRole('button', { name: locale.hud_clock })
+      .waitFor({ state: 'visible', timeout: 15000 });
+    await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
+    log('settings toggle changed, applied and persisted');
+
+    // ---- Phase 6: relaunch proves both survive a restart ----
     await closeApp(app);
     app = null;
     page = null;
@@ -268,9 +295,14 @@ async function main() {
       1,
       'the shortcut must survive a restart exactly once',
     );
-    log('shortcut survived a restart');
+    assert.equal(afterRestart.showHeaderClock, true, 'the setting must survive a restart');
+    await page
+      .locator('.launcher-header-tools')
+      .getByRole('button', { name: locale.hud_clock })
+      .waitFor({ state: 'visible', timeout: 30000 });
+    log('shortcut and setting survived a restart');
 
-    // ---- Phase 6: the Cyber Terminal runs a real command and toggles closed ----
+    // ---- Phase 7: the Cyber Terminal runs a real command and toggles closed ----
     const terminal = page.locator('[data-cyber-terminal]');
     // Right after a relaunch the global key listener can miss the very first
     // press while React finishes mounting. Retry only while the terminal is
