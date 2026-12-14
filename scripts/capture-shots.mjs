@@ -467,7 +467,25 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
       await trayPage.hover('[data-flyout-trigger]').catch(() => {});
     });
+    await trayPage.waitForSelector('#flyoutSuite:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
     await trayPage.waitForTimeout(450);
+    // SUITE-CAPTURES: the flyout must sit aligned with the row that opened
+    // it (clamped inside its slot), never floating at the card edge. Measured
+    // on the same basis the app positions with: its inline top and offsetHeight.
+    const alignment = await trayPage.evaluate(() => {
+      const trigger = document.querySelector('[data-flyout-trigger="suite"]');
+      const flyout = document.getElementById('flyoutSuite');
+      if (!trigger || !flyout || !flyout.parentElement) return null;
+      const slotRect = flyout.parentElement.getBoundingClientRect();
+      const triggerRect = trigger.getBoundingClientRect();
+      const maxTop = Math.max(0, slotRect.height - flyout.offsetHeight);
+      const expected = Math.min(Math.max(triggerRect.top - slotRect.top, 0), maxTop);
+      const actual = flyout.style.top ? parseFloat(flyout.style.top) : null;
+      return { actual, expected };
+    });
+    if (!alignment || alignment.actual === null || Math.abs(alignment.actual - alignment.expected) > 2) {
+      throw new Error(`Capture assertion failed: tray flyout is not aligned with its trigger row (top ${alignment?.actual}px, expected ${alignment?.expected}px).`);
+    }
     await captureFloatWindow(trayPage, outDir, `tray-menu-${lang}.png`, lang, 'tray-menu', manifest);
     await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
     await page.waitForTimeout(300);
