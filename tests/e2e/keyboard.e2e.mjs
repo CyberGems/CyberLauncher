@@ -22,11 +22,11 @@
  *    ArrowDown moves aria-activedescendant to another option, Escape closes.
  *
  * Profile isolation, launch and teardown mirror tests/e2e/launcher.e2e.mjs.
- * Setup between phases seeds the app's own config (alerts off, floating
- * CyberBot off) and dismisses the companion bubble if one appears, exactly
- * as the main E2E does; neither is an asserted flow. Disabling the floating
- * bot is required for determinism: its greeting bubble can steal focus
- * while a modal is open (KB-003 in SUITE-KEYBOARD.md).
+ * Setup between phases seeds the app's own config (alerts off) and
+ * dismisses the companion bubble if one appears, exactly as the main E2E
+ * does; neither is an asserted flow. The floating CyberBot stays enabled:
+ * phase 2 waits for its greeting bubble while the drawer is open and then
+ * types, guarding KB-003 (no focus steal while a modal is open).
  *
  * Global hotkeys (main activation, CyberBot, per-app) are deliberately NOT
  * exercised here: pressing one hides or toggles the window outside the
@@ -224,10 +224,8 @@ async function main() {
     page = null;
 
     // Setup seed (same pattern as launcher.e2e.mjs): keep OS alert bubbles
-    // and the floating CyberBot out of the keyboard interaction surface.
-    // The bot is seeded off because its greeting bubble can take focus
-    // while a modal is open (KB-003); that defect stays open in the suite
-    // standard instead of being hidden here.
+    // out of the keyboard interaction surface. The floating CyberBot stays
+    // enabled on purpose: phase 2 guards KB-003 with it running.
     const afterOnboarding = readConfig(configPath);
     assert.ok(afterOnboarding, 'the app must have written its configuration on first launch');
     fs.writeFileSync(configPath, JSON.stringify({
@@ -235,9 +233,8 @@ async function main() {
       systemAlertsEnabled: false,
       diskAlertsEnabled: false,
       ramAlertsEnabled: false,
-      cyberBotSettings: { ...(afterOnboarding.cyberBotSettings ?? {}), floatingEnabled: false },
     }, null, 2), 'utf8');
-    log('seeded config: alerts off, floating CyberBot off (KB-003 setup)');
+    log('seeded config: alerts off (floating CyberBot left enabled for KB-003)');
 
     // ---- Phase 2: drawer trap, typing reach and focus restore ----
     ({ electronApp: app, firstPage: page } = await launch());
@@ -274,12 +271,34 @@ async function main() {
       await page.keyboard.press('Tab');
     }
     assert.ok(reachedName, 'name field was not reachable by Tab inside the drawer');
+
+    // KB-003 regression: with the floating CyberBot enabled, its greeting
+    // bubble may appear while this drawer is open. Focus and typing must
+    // survive it: no delayed autofocus may steal the name field mid-type.
+    // The bubble is polled for a bounded window; its absence is logged,
+    // not failed, because greeting timing is environment dependent.
+    const greetingClose = page.locator(`button[aria-label="${locale.cyberbot_close_message}"]`).first();
+    const greetingDeadline = Date.now() + 12_000;
+    let greetingSeen = false;
+    while (Date.now() < greetingDeadline) {
+      if (await greetingClose.isVisible().catch(() => false)) { greetingSeen = true; break; }
+      const stillInName = await page.evaluate(
+        (expected) => document.activeElement?.getAttribute?.('placeholder') === expected,
+        locale.app_name_placeholder,
+      );
+      assert.ok(stillInName, 'focus left the drawer name field while waiting for the greeting bubble (KB-003)');
+      await sleep(400);
+    }
+    log(greetingSeen ? 'greeting bubble appeared while the drawer was open; focus stayed in the name field' : 'no greeting bubble observed in the window; focus stayed in the name field');
+
     // Human-paced typing: zero-delay CDP key events can outrun the
     // controlled input's commit and drop characters.
     await page.keyboard.type('Keyboard Pilot App', { delay: 50 });
     const nameInput = drawer.getByPlaceholder(locale.app_name_placeholder);
     assert.equal(await nameInput.inputValue(), 'Keyboard Pilot App');
-    log('typed into the drawer name field reached by Tab alone');
+    await sleep(2_000);
+    await waitForPlaceholderFocus(page, locale.app_name_placeholder, 'drawer name field two seconds after typing (KB-003)');
+    log('typed into the drawer name field reached by Tab alone; focus held after typing');
 
     await page.keyboard.press('Shift+Tab');
     assert.ok((await activeInfo(page, DRAWER)).inside, 'Shift+Tab escaped the drawer');
