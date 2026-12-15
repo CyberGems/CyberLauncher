@@ -9,6 +9,7 @@ import {
   PACKAGED_BG_BY_FILENAME,
   normalizeBgImage,
   normalizeBgType,
+  lightPresetImage,
   toPresetThumbnailUrl,
 } from '../shared/backgrounds';
 
@@ -31,6 +32,22 @@ test('every PRESET_IMAGES entry has a 1920x1080 wallpaper and matching 480x270 t
     assert.equal(thumbMeta.width, 480, `${thumbRel} width should be 480`);
     assert.equal(thumbMeta.height, 270, `${thumbRel} height should be 270`);
   }
+});
+
+test('every preset has a Light twin wallpaper and thumbnail at the published sizes', async () => {
+  for (const preset of PRESET_IMAGES) {
+    const light = lightPresetImage(preset);
+    assert.notEqual(light, preset, `missing Light twin for ${preset}`);
+    const fullMeta = await sharp(path.join(PUBLIC_DIR, light)).metadata();
+    assert.equal(fullMeta.width, 1920, `${light} width should be 1920`);
+    assert.equal(fullMeta.height, 1080, `${light} height should be 1080`);
+    const thumbRel = toPresetThumbnailUrl(light).replace(/^\.\//, '');
+    const thumbMeta = await sharp(path.join(PUBLIC_DIR, thumbRel)).metadata();
+    assert.equal(thumbMeta.width, 480, `${thumbRel} width should be 480`);
+    assert.equal(thumbMeta.height, 270, `${thumbRel} height should be 270`);
+  }
+  assert.equal(lightPresetImage('https://example.com/custom.jpg'), 'https://example.com/custom.jpg');
+  assert.equal(lightPresetImage('C:\\pics\\mine.jpg'), 'C:\\pics\\mine.jpg');
 });
 
 test('legacy solid background type migrates to gradient, unknown values to image', () => {

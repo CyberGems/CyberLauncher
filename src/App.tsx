@@ -13,6 +13,7 @@ import {
   PRESET_IMAGES,
   normalizeBgImage,
   normalizeBgType,
+  lightPresetImage,
   toPackagedAssetUrl,
   toPresetThumbnailUrl,
   toThumbnailUrl,
@@ -4100,20 +4101,21 @@ export default function App() {
   useEffect(() => {
     const loadBg = async () => {
       if (bgType === 'image' && bgImage) {
-        if (bgImage.startsWith('http') || bgImage.startsWith('data:')) {
-          setBgDataUrl(bgImage);
-        } else if (!bgImage.includes(':') && !bgImage.includes('\\')) {
+        const target = surfaceTheme === 'light' ? lightPresetImage(bgImage) : bgImage;
+        if (target.startsWith('http') || target.startsWith('data:')) {
+          setBgDataUrl(target);
+        } else if (!target.includes(':') && !target.includes('\\')) {
           // Packaged relative asset from dist/public — use ./ for file:// / loadFile
-          setBgDataUrl(toPackagedAssetUrl(bgImage));
+          setBgDataUrl(toPackagedAssetUrl(target));
         } else if (isElectron) {
           // Es una ruta física absoluta, pedir a Electron el Base64
-          const dataUrl = await window.electronAPI!.getImageData(bgImage);
+          const dataUrl = await window.electronAPI!.getImageData(target);
           if (dataUrl) setBgDataUrl(dataUrl);
         }
       }
     };
     loadBg();
-  }, [bgImage, bgType]);
+  }, [bgImage, bgType, surfaceTheme]);
 
   // Carga de miniatura del 4to slot personalizado desde el disco
   const [customSlotDataUrl, setCustomSlotDataUrl] = useState('');
@@ -7676,8 +7678,9 @@ export default function App() {
 
   const getBackgroundStyle = () => {
     if (bgType === 'image') {
-      return { 
-        backgroundImage: `url("${bgDataUrl || bgImage}")`, 
+      const activeBgImage = surfaceTheme === 'light' ? lightPresetImage(bgImage) : bgImage;
+      return {
+        backgroundImage: `url("${bgDataUrl || activeBgImage}")`,
         backgroundSize: 'cover', 
         backgroundPosition: 'center'
       };
@@ -11820,11 +11823,10 @@ export default function App() {
                               }`}
                             >
                               <img
-                                src={toPresetThumbnailUrl(img)}
+                                src={toPresetThumbnailUrl(surfaceTheme === 'light' ? lightPresetImage(img) : img)}
                                 alt={`${t('app_bg_image')} ${i + 1}`}
                                 decoding="async"
                                 draggable={false}
-                                style={surfaceTheme === 'light' ? { filter: 'brightness(1.55) saturate(0.55)' } : undefined}
                                 className="w-full h-full object-cover block select-none"
                               />
                               {bgImage === img && <div className="absolute inset-0 bg-blue-500/20 pointer-events-none" />}

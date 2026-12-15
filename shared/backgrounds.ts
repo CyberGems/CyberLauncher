@@ -19,6 +19,16 @@ export const PRESET_IMAGES = [
   'bg_bubbles.png',
 ];
 
+/** Light-surface twin per packaged preset (scripts/generate-background-presets.mjs). */
+export const PRESET_IMAGE_LIGHT: Record<string, string> = {
+  'bg_waves.jpg': 'bg_waves_light.jpg',
+  'bg_default.jpg': 'bg_default_light.jpg',
+  'bg_bubbles.png': 'bg_bubbles_light.png',
+};
+
+/** Packaged preset filename for the Light surface; any other name passes through. */
+export const lightPresetImage = (name: string): string => PRESET_IMAGE_LIGHT[name] ?? name;
+
 /** Filename → packaged relative asset (absolute/dev paths normalize to these). */
 export const PACKAGED_BG_BY_FILENAME: Record<string, string> = {
   'bg_default.jpg': DEFAULT_BG_IMAGE,
