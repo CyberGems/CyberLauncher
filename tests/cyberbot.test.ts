@@ -1727,6 +1727,29 @@ test('approved SVG uses valid lowercase gradient attributes, draws a uniform 1.6
 
   const indexCss = readFileSync('src/index.css', 'utf8');
   assert.ok(indexCss.includes('[data-surface="gray"] .cyberbot-approved-avatar'));
+  assert.ok(indexCss.includes('[data-surface="gray"] .desktop-cyberbot-bubble'));
   assert.ok(indexCss.includes('[data-surface="light"] [class~="bg-[#080d1a]/95"]'));
   assert.ok(indexCss.includes('[data-surface="light"] [class~="bg-[#080d1a]"]'));
+});
+
+test('floating CyberBot syncs surfaceTheme and uses sky-blue #38bdf8 chest equalizer bars', () => {
+  const launcherMarkup = renderToStaticMarkup(React.createElement(CyberBotAvatar, { emotion: 'launcher' }));
+  assert.match(launcherMarkup, /--eq-glow-color:#38bdf8/);
+  assert.match(launcherMarkup, /--eq-peak-glow:#e0f2fe/);
+
+  const svg = readFileSync('src/components/companion/approved/cyberbot-approved.svg', 'utf8');
+  const eqSection = svg.slice(svg.indexOf('id="equalizerBars"'), svg.indexOf('id="keelVariants"'));
+  assert.equal(eqSection.includes('#00f0ff'), false, 'chest equalizer bars should use sky-blue #38bdf8 instead of #00f0ff');
+  assert.ok(eqSection.includes('fill="#38bdf8"'));
+
+  const sharedSource = readFileSync('shared/desktopCyberBot.ts', 'utf8');
+  const windowSource = readFileSync('electron/desktop-cyberbot-window.ts', 'utf8');
+  const preloadSource = readFileSync('public/cyberbot-desktop-preload.cjs', 'utf8');
+  const desktopSource = readFileSync('src/cyberbot-desktop.tsx', 'utf8');
+  const desktopCss = readFileSync('src/cyberbot-desktop.css', 'utf8');
+  assert.ok(sharedSource.includes('surfaceTheme: SurfaceTheme;'));
+  assert.ok(windowSource.includes("'desktop-cyberbot:surface'"));
+  assert.ok(preloadSource.includes("onSurfaceTheme: callback => subscribe('desktop-cyberbot:surface', callback)"));
+  assert.ok(desktopSource.includes('document.documentElement.dataset.surface ='));
+  assert.ok(desktopCss.includes('[data-surface="light"] .desktop-cyberbot-bubble'));
 });

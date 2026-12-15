@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('desktopCyberBot', {
   onExpanded: callback => subscribe('desktop-cyberbot:expanded', callback),
   onPresent: callback => subscribe('desktop-cyberbot:present', callback),
   onLanguage: callback => subscribe('desktop-cyberbot:language', callback),
+  onSurfaceTheme: callback => subscribe('desktop-cyberbot:surface', callback),
   onCatalog: callback => subscribe('desktop-cyberbot:catalog', callback),
   onResetSearch: callback => subscribe('desktop-cyberbot:reset-search', callback),
   onActivity: callback => subscribe('desktop-cyberbot:activity', callback),

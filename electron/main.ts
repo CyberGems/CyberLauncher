@@ -2992,6 +2992,7 @@ function getDesktopCyberBotCatalog(): DesktopCyberBotContext {
     const savedApps = Array.isArray(config?.apps) ? config.apps : getDefaultWindowsApps(language);
     catalog = {
       language,
+      surfaceTheme: normalizeSurfaceTheme(config?.surfaceTheme),
       apps: savedApps.flatMap(shortcut => {
         if (!shortcut || !Number.isSafeInteger(shortcut.id) || typeof shortcut.name !== 'string'
           || typeof shortcut.path !== 'string' || !shortcut.path.trim()) return [];
@@ -3909,7 +3910,8 @@ function setupIpcHandlers() {
   ipcMain.on('desktop-cyberbot:set-catalog', (event, catalog: DesktopCyberBotCatalog) => {
     if (event.sender !== mainWindow?.webContents || !catalog || !Array.isArray(catalog.apps)) return;
       const language = resolveLanguage(catalog.language);
-      desktopCyberBotCatalog = { ...catalog, language };
+      const surfaceTheme = normalizeSurfaceTheme(catalog.surfaceTheme);
+      desktopCyberBotCatalog = { ...catalog, language, surfaceTheme };
       refreshNativeLanguage(language);
       desktopCyberBot?.refreshCatalog();
   });

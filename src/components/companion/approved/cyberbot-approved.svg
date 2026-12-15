@@ -248,48 +248,48 @@
                       <g id="eq-style-ladder">
                         <!-- Variante 1.1: Trapecio Escudo (Estrecho abajo -> Ancho arriba, concordante con las líneas del chasis) [Activo por defecto] -->
                         <g id="ladder-trapezoid">
-                          <rect class="vu-rung-5" x="40.75" y="65.5" width="18.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-4" x="41.5" y="70.0" width="17.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-3" x="42.25" y="74.5" width="15.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-1" x="43.75" y="83.5" width="12.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.45" />
+                          <rect class="vu-rung-5" x="40.75" y="65.5" width="18.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-4" x="41.5" y="70.0" width="17.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-3" x="42.25" y="74.5" width="15.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-1" x="43.75" y="83.5" width="12.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
                         </g>
 
                         <!-- Variante 1.2: Pirámide Foco Láser (Ancho abajo -> Estrecho arriba, torre de plasma) -->
                         <g id="ladder-pyramid" style="display: none;">
-                          <rect class="vu-rung-5" x="45.25" y="65.5" width="9.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-4" x="44.5" y="70.0" width="11.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-3" x="43.75" y="74.5" width="12.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-1" x="42.25" y="83.5" width="15.5" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.45" />
+                          <rect class="vu-rung-5" x="45.25" y="65.5" width="9.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-4" x="44.5" y="70.0" width="11.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-3" x="43.75" y="74.5" width="12.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-1" x="42.25" y="83.5" width="15.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
                         </g>
 
                         <!-- Variante 1.3: Barril Equilibrado (Anterior simétrico) -->
                         <g id="ladder-barrel" style="display: none;">
-                          <rect class="vu-rung-5" x="42.5" y="65.5" width="15.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-4" x="41.5" y="70.0" width="17.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-3" x="41.0" y="74.5" width="18.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-2" x="41.5" y="79.0" width="17.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.16" />
-                          <rect class="vu-rung-1" x="42.5" y="83.5" width="15.0" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.45" />
+                          <rect class="vu-rung-5" x="42.5" y="65.5" width="15.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-4" x="41.5" y="70.0" width="17.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-3" x="41.0" y="74.5" width="18.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-2" x="41.5" y="79.0" width="17.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
+                          <rect class="vu-rung-1" x="42.5" y="83.5" width="15.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
                         </g>
                       </g>
 
                       <!-- 2. STYLE B: COLUMNAS DE ESPECTRO VERTICAL (Barras verticales que crecen de abajo hacia arriba) -->
                       <g id="eq-style-bars" style="display: none;">
-                        <rect id="col-1" class="eq-col-bar" x="42.5" y="68.5" width="2.2" height="18" rx="1.1" fill="#00f0ff" />
-                        <rect id="col-2" class="eq-col-bar" x="46.0" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#00f0ff" />
-                        <rect id="col-3" class="eq-col-bar" x="48.8" y="65.5" width="2.4" height="21" rx="1.2" fill="#00f0ff" />
-                        <rect id="col-4" class="eq-col-bar" x="51.8" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#00f0ff" />
-                        <rect id="col-5" class="eq-col-bar" x="55.3" y="68.5" width="2.2" height="18" rx="1.1" fill="#00f0ff" />
+                        <rect id="col-1" class="eq-col-bar" x="42.5" y="68.5" width="2.2" height="18" rx="1.1" fill="#38bdf8" />
+                        <rect id="col-2" class="eq-col-bar" x="46.0" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#38bdf8" />
+                        <rect id="col-3" class="eq-col-bar" x="48.8" y="65.5" width="2.4" height="21" rx="1.2" fill="#38bdf8" />
+                        <rect id="col-4" class="eq-col-bar" x="51.8" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#38bdf8" />
+                        <rect id="col-5" class="eq-col-bar" x="55.3" y="68.5" width="2.2" height="18" rx="1.1" fill="#38bdf8" />
                       </g>
 
                       <!-- 3. STYLE C: PULSO HORIZONTAL (Versión anterior para comparativa) -->
                       <g id="eq-style-horizontal" style="display: none;">
-                        <rect id="bar-1" x="42.5" y="66.5" width="15" height="2.2" rx="1.1" fill="#00f0ff" opacity="0.25" />
-                        <rect id="bar-2" x="41" y="71" width="18" height="2.2" rx="1.1" fill="#00f0ff" opacity="0.25" />
-                        <rect id="bar-3" x="40.5" y="75.5" width="19" height="2.4" rx="1.2" fill="#00f0ff" opacity="0.75" filter="drop-shadow(0 0 3px #00f0ff)" />
-                        <rect id="bar-4" x="41.5" y="80" width="17" height="2.2" rx="1.1" fill="#00f0ff" opacity="0.25" />
-                        <rect id="bar-5" x="43.5" y="84.5" width="13" height="2.2" rx="1.1" fill="#00f0ff" opacity="0.25" />
+                        <rect id="bar-1" x="42.5" y="66.5" width="15" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
+                        <rect id="bar-2" x="41" y="71" width="18" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
+                        <rect id="bar-3" x="40.5" y="75.5" width="19" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.75" filter="drop-shadow(0 0 3px #38bdf8)" />
+                        <rect id="bar-4" x="41.5" y="80" width="17" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
+                        <rect id="bar-5" x="43.5" y="84.5" width="13" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
                       </g>
                     </g>
                   </g>

@@ -1,5 +1,6 @@
 import type { LanguageCode } from './i18n/languages';
 import type { LauncherApp } from './defaultApps';
+import type { SurfaceTheme } from './surface';
 
 export const DESKTOP_CYBERBOT_LAYOUT = {
   bubbleWidth: 440,
@@ -34,6 +35,7 @@ export type DesktopCyberBotShortcut = Pick<LauncherApp, 'id' | 'name' | 'categor
 
 export interface DesktopCyberBotCatalog {
   language: LanguageCode;
+  surfaceTheme: SurfaceTheme;
   apps: DesktopCyberBotShortcut[];
   favoriteIds: number[];
   enableTooltips: boolean;
@@ -45,7 +47,7 @@ export interface DesktopCyberBotContext extends DesktopCyberBotCatalog {
 }
 
 export type DesktopCyberBotSurface =
-  | { kind: 'avatar'; language: DesktopCyberBotCatalog['language']; expanded: boolean }
+  | { kind: 'avatar'; language: DesktopCyberBotCatalog['language']; surfaceTheme: DesktopCyberBotCatalog['surfaceTheme']; expanded: boolean }
   | { kind: 'bubble'; catalog: DesktopCyberBotContext; placement: DesktopCyberBotBubblePlacement };
 
 /**

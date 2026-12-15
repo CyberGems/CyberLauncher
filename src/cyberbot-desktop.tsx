@@ -28,6 +28,7 @@ declare global {
       onExpanded: (callback: (expanded: boolean) => void) => () => void;
       onPresent: (callback: (present: boolean) => void) => () => void;
       onLanguage: (callback: (language: DesktopCyberBotContext['language']) => void) => () => void;
+      onSurfaceTheme: (callback: (surfaceTheme: DesktopCyberBotContext['surfaceTheme']) => void) => () => void;
       onCatalog: (callback: (catalog: DesktopCyberBotContext) => void) => () => void;
       onResetSearch: (callback: () => void) => () => void;
       onActivity: (callback: () => void) => () => void;
@@ -72,6 +73,7 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
   const [expanded, setExpanded] = useState(context.expanded);
   const [present, setPresent] = useState(false);
   const [language, setLanguage] = useState(context.language);
+  const [surfaceTheme, setSurfaceTheme] = useState(context.surfaceTheme);
   const [sleeping, setSleeping] = useState(false);
   const [held, setHeld] = useState(false);
   const [expression, setExpression] = useState<CyberBotEmotion>('curious');
@@ -103,6 +105,7 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
       }
     });
     const unsubscribeLanguage = api.onLanguage(setLanguage);
+    const unsubscribeSurfaceTheme = api.onSurfaceTheme(setSurfaceTheme);
     const frame = requestAnimationFrame(() => api.avatarReady());
     return () => {
       cancelAnimationFrame(frame);
@@ -110,6 +113,7 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
       unsubscribeActivity();
       unsubscribePresent();
       unsubscribeLanguage();
+      unsubscribeSurfaceTheme();
       cycle.dispose();
       idle.current = null;
     };
@@ -121,7 +125,10 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
     return () => window.clearTimeout(timer);
   }, [present, sleeping, held, expression, expressionPicker]);
 
-  useLayoutEffect(() => { document.documentElement.lang = languageInfo(language).htmlLang; }, [language]);
+  useLayoutEffect(() => {
+    document.documentElement.lang = languageInfo(language).htmlLang;
+    document.documentElement.dataset.surface = surfaceTheme;
+  }, [language, surfaceTheme]);
 
   const startGesture = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || !event.isPrimary) return;
@@ -202,8 +209,9 @@ function DesktopBubbleWindow({ context }: { context: Extract<DesktopCyberBotSurf
 
   useLayoutEffect(() => {
     document.documentElement.lang = languageInfo(catalog.language).htmlLang;
+    document.documentElement.dataset.surface = catalog.surfaceTheme;
     document.body.dataset.tooltipsEnabled = String(catalog.enableTooltips);
-  }, [catalog.language, catalog.enableTooltips]);
+  }, [catalog.language, catalog.surfaceTheme, catalog.enableTooltips]);
 
   useLayoutEffect(() => {
     document.body.dataset.cyberbotBubble = expanded ? 'open' : 'folded';
@@ -313,6 +321,7 @@ if (api) {
   void api.getContext().then(context => {
     if (!context) return;
     document.documentElement.lang = languageInfo(context.kind === 'avatar' ? context.language : context.catalog.language).htmlLang;
+    document.documentElement.dataset.surface = context.kind === 'avatar' ? context.surfaceTheme : context.catalog.surfaceTheme;
     if (context.kind === 'bubble') {
       document.body.setAttribute('data-tooltips-enabled', String(context.catalog.enableTooltips));
       document.body.dataset.cyberbotBubble = 'folded';
