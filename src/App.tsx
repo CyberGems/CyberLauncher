@@ -16,6 +16,7 @@ import {
   toPresetThumbnailUrl,
   toThumbnailUrl,
 } from '../shared/backgrounds';
+import { normalizeSurfaceTheme, type SurfaceTheme } from '../shared/surface';
 import {
   ALL_CATEGORY_ID,
   UNCATEGORIZED_ID,
@@ -3964,6 +3965,9 @@ export default function App() {
     const saved = localStorage.getItem('bgOpacity');
     return saved ? parseInt(saved, 10) : 70;
   });
+  const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
+    return normalizeSurfaceTheme(localStorage.getItem('surfaceTheme'));
+  });
   // (CyberTray state removed)
 
   // Temporarily reveal the launcher background after an appearance setting changes.
@@ -4005,6 +4009,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('bgGradient', bgGradient); }, [bgGradient]);
   useEffect(() => { localStorage.setItem('glassIntensity', glassIntensity.toString()); }, [glassIntensity]);
   useEffect(() => { localStorage.setItem('bgOpacity', bgOpacity.toString()); }, [bgOpacity]);
+  useEffect(() => { localStorage.setItem('surfaceTheme', surfaceTheme); }, [surfaceTheme]);
   useEffect(() => { localStorage.setItem('activationShortcut', activationShortcut); }, [activationShortcut]);
   useEffect(() => { localStorage.setItem('cyberBotShortcut', cyberBotShortcut); }, [cyberBotShortcut]);
   useEffect(() => { 
@@ -4264,6 +4269,7 @@ export default function App() {
           if (source.bgGradient) setBgGradient(source.bgGradient);
           if (source.glassIntensity !== undefined) setGlassIntensity(source.glassIntensity);
           if (source.bgOpacity !== undefined) setBgOpacity(source.bgOpacity);
+          if (source.surfaceTheme !== undefined) setSurfaceTheme(normalizeSurfaceTheme(source.surfaceTheme));
           if (source.startWithWindows !== undefined) setStartWithWindows(source.startWithWindows);
           if (source.startMinimized !== undefined) setStartMinimized(source.startMinimized);
           if (source.hideOnClickDeadSpot !== undefined) setHideOnClickDeadSpot(source.hideOnClickDeadSpot);
@@ -4411,8 +4417,8 @@ export default function App() {
   }, [isConfigLoaded, verifyBrokenAppsOnStartup, apps, t]);
 
   // Guardar automáticamente cada vez que algo cambie
-  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
-  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
+  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
+  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
 
   const forceSaveConfig = useCallback(async () => {
     if (!isElectron || !isConfigLoaded) return;
@@ -4451,7 +4457,7 @@ export default function App() {
         cleanConfig = JSON.parse(JSON.stringify({
           apps: appsClean, categories, favoriteIds, taskbarAppIds,
           bgType, bgImage, customImageUrl, customSlotImage, bgColor,
-          bgGradient, glassIntensity, bgOpacity,
+          bgGradient, glassIntensity, bgOpacity, surfaceTheme,
           startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
           hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen,
           leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
@@ -4484,7 +4490,7 @@ export default function App() {
   }, [
     apps, categories, favoriteIds, taskbarAppIds,
     bgType, bgImage, customImageUrl, customSlotImage, bgColor,
-    bgGradient, glassIntensity, bgOpacity,
+    bgGradient, glassIntensity, bgOpacity, surfaceTheme,
     startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
     hotspotCorners, hotspotDelay,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
@@ -4676,7 +4682,7 @@ export default function App() {
     const stateKeys = [
       'apps', 'categories', 'favoriteIds', 'taskbarAppIds', 'scheduledTasks',
       'bgType', 'bgImage', 'customImageUrl', 'customSlotImage', 'bgColor',
-      'bgGradient', 'glassIntensity', 'bgOpacity',
+      'bgGradient', 'glassIntensity', 'bgOpacity', 'surfaceTheme',
       'startWithWindows', 'startMinimized', 'activationShortcut',
       'hotspotCorners', 'hotspotDelay',
       'leftSidebarWidth', 'leftSidebarCollapsed', 'rightSidebarWidth', 'rightSidebarCollapsed',
@@ -4789,6 +4795,11 @@ export default function App() {
       if (config.bgOpacity !== undefined) {
         setBgOpacity(config.bgOpacity);
         localStorage.setItem('bgOpacity', config.bgOpacity.toString());
+      }
+      if (config.surfaceTheme !== undefined) {
+        const surface = normalizeSurfaceTheme(config.surfaceTheme);
+        setSurfaceTheme(surface);
+        localStorage.setItem('surfaceTheme', surface);
       }
 
       if (config.startWithWindows !== undefined) {
@@ -5400,6 +5411,7 @@ export default function App() {
     setBgGradient(PRESET_GRADIENTS[0]);
     setGlassIntensity(70);
     setBgOpacity(70);
+    setSurfaceTheme('default');
 
     // System, clock & alerts
     setStartWithWindows(false);
@@ -5679,6 +5691,7 @@ export default function App() {
         bgGradient,
         glassIntensity,
         bgOpacity,
+        surfaceTheme,
         startWithWindows,
         startMinimized,
         leftSidebarWidth,
@@ -5738,7 +5751,7 @@ export default function App() {
   }, [
     apps, categories, favoriteIds, taskbarAppIds, launchHistory, viewMode, cardScale,
     onboardingCompleted, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage,
-    bgColor, bgGradient, glassIntensity, bgOpacity, startWithWindows, startMinimized,
+    bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
     hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips,
     showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches,
@@ -5822,6 +5835,7 @@ export default function App() {
       if (s.bgGradient !== undefined) setBgGradient(s.bgGradient);
       if (s.glassIntensity !== undefined) setGlassIntensity(s.glassIntensity);
       if (s.bgOpacity !== undefined) setBgOpacity(s.bgOpacity);
+      if (s.surfaceTheme !== undefined) setSurfaceTheme(normalizeSurfaceTheme(s.surfaceTheme));
       if (s.startWithWindows !== undefined) setStartWithWindows(s.startWithWindows);
       if (s.startMinimized !== undefined) setStartMinimized(s.startMinimized);
       if (s.leftSidebarWidth !== undefined) setLeftSidebarWidth(s.leftSidebarWidth);
