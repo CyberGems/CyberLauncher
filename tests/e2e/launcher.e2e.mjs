@@ -27,6 +27,7 @@
  */
 import { _electron as electron } from '@playwright/test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -97,19 +98,34 @@ async function waitForConfig(configPath, predicate, label, timeoutMs = 20000) {
 async function closeApp(app) {
   if (!app) return;
   const child = app.process();
+  // The window close handler only hides to the tray, so close() can never
+  // resolve on its own; the config is already on disk when this is called.
   try {
-    await Promise.race([app.close(), sleep(20000)]);
+    await Promise.race([app.close(), sleep(5000)]);
   } catch {
-    // The app may already be gone; the kill below is the safety net.
+    // The app may already be gone.
+  }
+  try {
+    // The evaluate reply may never arrive once the app exits; bound it.
+    await Promise.race([app.evaluate(({ app: electronApp }) => electronApp.exit(0)), sleep(5000)]);
+  } catch {
+    // Already closed, or the connection is gone.
   }
   try {
     child?.kill();
   } catch {
     // Already exited.
   }
+  if (child && child.exitCode === null && child.signalCode === null) {
+    // child.kill() can be ignored on Windows; target only this app's tree.
+    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+  }
   // Give the process tree time to release the profile files before deleting it.
   if (child && child.exitCode === null && child.signalCode === null) {
     await Promise.race([new Promise((resolve) => child.once('exit', resolve)), sleep(10000)]);
+    if (child.exitCode === null && child.signalCode === null) {
+      console.error(`[e2e] WARNING: app process ${child.pid} did not exit`);
+    }
   }
 }
 
