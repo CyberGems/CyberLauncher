@@ -704,7 +704,14 @@ test('Informative secondary text keeps slate-400 contrast in Settings and the pa
   assert.ok(paletteSource.includes('placeholder:text-slate-400'));
 
   const css = readFileSync('src/index.css', 'utf8');
-  assert.equal(css.includes('#64748b'), false, 'index.css must not use the slate-500 hex for footer/pill text');
+  // The surface-theme section may use the slate-500 hex where it is AA on
+  // the Light surface (and as the frozen CyberBot palette reset); the ban
+  // targets the Default/base styles that paint footer and pill text.
+  const surfaceStart = css.indexOf('/* Suite surface themes');
+  const surfaceEnd = css.indexOf('.launcher-main {');
+  assert.ok(surfaceStart > 0 && surfaceEnd > surfaceStart, 'surface section markers must exist');
+  const outsideSurface = css.slice(0, surfaceStart) + css.slice(surfaceEnd);
+  assert.equal(outsideSurface.includes('#64748b'), false, 'index.css must not use the slate-500 hex for footer/pill text');
 
   for (const path of ['src/AboutModal.tsx', 'src/CyberTerminal.tsx', 'src/UpdateNotice.tsx']) {
     assert.equal(readFileSync(path, 'utf8').includes('text-slate-500'), false, `${path} must not use slate-500`);

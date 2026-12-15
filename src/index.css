@@ -77,6 +77,375 @@ body,
   color-scheme: dark;
 }
 
+/* Suite surface themes: Default / Gray / Light.
+   The shell (<html>) carries data-surface; Tailwind v4 utilities resolve
+   through --color-* variables, so Gray/Light remap the slate (and, for
+   Gray, cyan accent) palettes wholesale and only the literal alpha/hex
+   utilities need per-class rules. Default repeats the shipped values, so
+   it must not change a pixel. New code should prefer the --color-surface-*
+   / --color-accent tokens over slate/white/black literals. */
+[data-surface="default"] {
+  color-scheme: dark;
+  --color-surface-0: #0a0f18;
+  --color-surface-1: #0d131f;
+  --color-surface-2: #0a101d;
+  --color-surface-3: #080d1a;
+  --color-surface-4: #0d1520;
+  --color-surface-5: #0b1324;
+  --color-accent: #22d3ee;
+  --color-accent-strong: #06b6d4;
+  --color-line: rgb(255 255 255 / 0.1);
+  --cl-glass: #0a0f18;
+}
+
+[data-surface="gray"] {
+  color-scheme: dark;
+  --color-surface-0: #09090b;
+  --color-surface-1: #131316;
+  --color-surface-2: #0e0e10;
+  --color-surface-3: #111113;
+  --color-surface-4: #18181b;
+  --color-surface-5: #141416;
+  --color-accent: #d4d4d8;
+  --color-accent-strong: #a1a1aa;
+  --color-line: rgb(255 255 255 / 0.1);
+  --cl-glass: #131316;
+  /* Slate -> zinc ramp (same lightness roles, neutral hue). */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #09090b;
+  /* Accent neutralization: cyan -> zinc ramp. Branding artwork (logo
+     images, literal #00D8F1 wordmark text) is not token-based and keeps
+     its color in every surface. Semantic emerald/amber/red/blue stay. */
+  --color-cyan-50: #fafafa;
+  --color-cyan-100: #f4f4f5;
+  --color-cyan-200: #e4e4e7;
+  --color-cyan-300: #d4d4d8;
+  --color-cyan-400: #a1a1aa;
+  --color-cyan-500: #71717a;
+  --color-cyan-600: #52525b;
+  --color-cyan-700: #3f3f46;
+  --color-cyan-800: #27272a;
+  --color-cyan-900: #18181b;
+  --color-cyan-950: #09090b;
+}
+
+[data-surface="light"] {
+  color-scheme: light;
+  --color-surface-0: #eef1f6;
+  --color-surface-1: #f7f9fc;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #f7f9fc;
+  --color-surface-4: #ffffff;
+  --color-surface-5: #eef1f6;
+  --color-accent: #0e7490;
+  --color-accent-strong: #155e75;
+  --color-line: rgb(31 41 51 / 0.12);
+  --cl-glass: #f7f9fc;
+  /* Slate ramp inverted by role: text steps darken, panel steps pale. */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #1f2733;
+  --color-slate-200: #2a3644;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #5b6b7f;
+  --color-slate-600: #64748b;
+  --color-slate-700: #b6c2d2;
+  --color-slate-800: #e3e9f1;
+  --color-slate-900: #eef1f6;
+  --color-slate-950: #f7f9fc;
+}
+
+/* Light literal-utility remap. These unlayered rules intentionally beat
+   the layered Tailwind utilities for the alpha/hex cases variables alone
+   cannot express (white-alpha washes, black-alpha panels, solid fills). */
+[data-surface="light"] .text-white,
+[data-surface="light"] .hover\:text-white:hover,
+[data-surface="light"] .focus\:text-white:focus,
+[data-surface="light"] .group:hover .group-hover\:text-white { color: #1f2733; }
+
+[data-surface="light"] .text-cyan-100,
+[data-surface="light"] .text-cyan-200 { color: #155e75; }
+[data-surface="light"] .text-cyan-300,
+[data-surface="light"] .text-cyan-400,
+[data-surface="light"] .hover\:text-cyan-300:hover,
+[data-surface="light"] .hover\:text-cyan-400:hover,
+[data-surface="light"] .group:hover .group-hover\:text-cyan-300,
+[data-surface="light"] .group:hover .group-hover\:text-cyan-400 { color: #0e7490; }
+
+[data-surface="light"] .text-emerald-200 { color: #065f46; }
+[data-surface="light"] .text-emerald-300,
+[data-surface="light"] .text-emerald-400,
+[data-surface="light"] .hover\:text-emerald-300:hover { color: #047857; }
+[data-surface="light"] .text-amber-200,
+[data-surface="light"] .text-amber-300,
+[data-surface="light"] .text-amber-400,
+[data-surface="light"] .hover\:text-amber-300:hover,
+[data-surface="light"] .hover\:text-amber-400:hover { color: #92400e; }
+[data-surface="light"] .text-red-300,
+[data-surface="light"] .text-red-400,
+[data-surface="light"] .text-red-500,
+[data-surface="light"] .hover\:text-red-400:hover,
+[data-surface="light"] .hover\:text-red-300:hover { color: #c81e1e; }
+[data-surface="light"] .text-rose-300,
+[data-surface="light"] .text-rose-400,
+[data-surface="light"] .hover\:text-rose-300:hover { color: #be123c; }
+[data-surface="light"] .text-blue-300,
+[data-surface="light"] .text-blue-400 { color: #1d4ed8; }
+[data-surface="light"] .text-sky-400 { color: #0369a1; }
+[data-surface="light"] .text-purple-300,
+[data-surface="light"] .text-purple-400 { color: #7e22ce; }
+[data-surface="light"] .text-orange-400 { color: #c2410c; }
+[data-surface="light"] .placeholder\:text-slate-400::placeholder,
+[data-surface="light"] .placeholder\:text-slate-500::placeholder,
+[data-surface="light"] .placeholder\:text-slate-600::placeholder { color: #5b6b7f; }
+
+/* White-on-pale guard: text sitting on saturated fills stays white, and
+   dark text chosen for bright cyan/amber fills stays dark. */
+[data-surface="light"] .bg-cyan-500.text-white,
+[data-surface="light"] .bg-cyan-400.text-white,
+[data-surface="light"] .bg-emerald-500.text-white,
+[data-surface="light"] .bg-emerald-400.text-white,
+[data-surface="light"] .bg-red-500.text-white,
+[data-surface="light"] .bg-red-600.text-white,
+[data-surface="light"] .bg-rose-500.text-white,
+[data-surface="light"] .bg-rose-400.text-white,
+[data-surface="light"] .bg-blue-500.text-white,
+[data-surface="light"] .bg-amber-500.text-white { color: #ffffff; }
+[data-surface="light"] .bg-cyan-400.text-slate-950,
+[data-surface="light"] .bg-cyan-500.text-slate-950 { color: #020617; }
+[data-surface="light"] .bg-amber-400.text-slate-950 { color: #451a03; }
+
+[data-surface="light"] .bg-white\/5 { background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] .bg-white\/10 { background-color: rgb(51 65 85 / 0.08); }
+[data-surface="light"] .bg-white\/15 { background-color: rgb(51 65 85 / 0.1); }
+[data-surface="light"] .bg-white\/20 { background-color: rgb(51 65 85 / 0.12); }
+[data-surface="light"] [class~="bg-white/[0.01]"] { background-color: rgb(51 65 85 / 0.02); }
+[data-surface="light"] [class~="bg-white/[0.02]"] { background-color: rgb(51 65 85 / 0.03); }
+[data-surface="light"] [class~="bg-white/[0.03]"] { background-color: rgb(51 65 85 / 0.04); }
+[data-surface="light"] [class~="bg-white/[0.04]"],
+[data-surface="light"] [class~="bg-white/[0.045]"] { background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] [class~="bg-white/[0.06]"] { background-color: rgb(51 65 85 / 0.06); }
+[data-surface="light"] [class~="bg-white/[0.07]"] { background-color: rgb(51 65 85 / 0.07); }
+[data-surface="light"] [class~="bg-white/[0.08]"] { background-color: rgb(51 65 85 / 0.08); }
+[data-surface="light"] [class~="bg-white/[0.11]"] { background-color: rgb(51 65 85 / 0.1); }
+[data-surface="light"] .hover\:bg-white\/5:hover { background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] .hover\:bg-white\/10:hover { background-color: rgb(51 65 85 / 0.08); }
+[data-surface="light"] .hover\:bg-white\/15:hover { background-color: rgb(51 65 85 / 0.1); }
+[data-surface="light"] .hover\:bg-white\/20:hover { background-color: rgb(51 65 85 / 0.12); }
+[data-surface="light"] .hover\:bg-white\/\[0.04\]:hover { background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] .hover\:bg-white\/\[0.07\]:hover { background-color: rgb(51 65 85 / 0.07); }
+[data-surface="light"] .hover\:bg-white\/\[0.08\]:hover { background-color: rgb(51 65 85 / 0.08); }
+[data-surface="light"] .hover\:bg-white\/\[0.01\]:hover { background-color: rgb(51 65 85 / 0.02); }
+[data-surface="light"] .hover\:bg-white\/\[0.06\]:hover { background-color: rgb(51 65 85 / 0.06); }
+[data-surface="light"] .hover\:bg-slate-800\/60:hover { background-color: #e3e9f1; }
+
+[data-surface="light"] .bg-black\/20,
+[data-surface="light"] .bg-black\/25 { background-color: #f7f9fc; }
+[data-surface="light"] .bg-black\/30 { background-color: #f1f4f9; }
+[data-surface="light"] .bg-black\/35,
+[data-surface="light"] .bg-black\/40 { background-color: #eef1f6; }
+[data-surface="light"] .bg-black\/50 { background-color: rgb(71 85 105 / 0.5); }
+[data-surface="light"] .bg-black\/60 { background-color: rgb(71 85 105 / 0.55); }
+[data-surface="light"] .bg-black\/70 { background-color: rgb(51 65 85 / 0.6); }
+[data-surface="light"] .bg-black\/75 { background-color: rgb(51 65 85 / 0.65); }
+[data-surface="light"] .bg-black\/80 { background-color: rgb(51 65 85 / 0.7); }
+/* Dark text chosen for bright fills (resource badges) must not flip pale. */
+[data-surface="light"] .text-slate-900 { color: #0f172a; }
+/* Desktop taskbar bar: pale frosted strip instead of the modal-scrim tone. */
+[data-surface="light"] [data-cyberbot-floor] { background-color: rgb(247 249 252 / 0.85); }
+
+[data-surface="light"] .bg-slate-950 { background-color: #f7f9fc; }
+[data-surface="light"] .bg-slate-950\/60 { background-color: rgb(247 249 252 / 0.92); }
+[data-surface="light"] .bg-slate-950\/70 { background-color: rgb(247 249 252 / 0.94); }
+[data-surface="light"] .bg-slate-950\/80 { background-color: rgb(247 249 252 / 0.96); }
+[data-surface="light"] .bg-slate-950\/90 { background-color: rgb(247 249 252 / 0.97); }
+[data-surface="light"] .bg-slate-900\/90 { background-color: #eef1f6; }
+[data-surface="light"] .bg-slate-900\/40 { background-color: rgb(238 241 246 / 0.6); }
+[data-surface="light"] .bg-slate-400\/80 { background-color: rgb(148 163 184 / 0.8); }
+[data-surface="light"] .via-slate-400 { --tw-gradient-via: #cbd5e1; }
+
+[data-surface="light"] [class~="bg-[#0a0f18]"] { background-color: #eef1f6; }
+[data-surface="light"] [class~="bg-[#0a0f18]/95"] { background-color: #ffffff; }
+[data-surface="light"] [class~="bg-[#0d131f]/95"] { background-color: #f7f9fc; }
+[data-surface="light"] [class~="bg-[#0f172a]"] { background-color: #f1f4f9; }
+[data-surface="light"] [class~="bg-[#0f172a]/95"] { background-color: #ffffff; }
+[data-surface="light"] [class~="bg-[#070b13]"] { background-color: #eef1f6; }
+[data-surface="light"] [class~="bg-[#0c121e]"],
+[data-surface="light"] [class~="bg-[#0c121e]/95"] { background-color: #ffffff; }
+[data-surface="light"] [class~="bg-[#090e18]/95"],
+[data-surface="light"] [class~="bg-[#090e1a]"] { background-color: #f7f9fc; }
+[data-surface="light"] [class~="bg-[#0b1220]"] { background-color: #ffffff; }
+[data-surface="light"] [class~="bg-[#060a13]"] { background-color: #f7f9fc; }
+[data-surface="light"] [class~="bg-[#12161e]"] { background-color: #cbd5e1; }
+[data-surface="light"] [class~="bg-[#5e6672]"] { background-color: #94a3b8; }
+[data-surface="light"] [class~="bg-[#6a7380]"] { background-color: #94a3b8; }
+
+[data-surface="gray"] [class~="bg-[#0a0f18]"] { background-color: #09090b; }
+[data-surface="gray"] [class~="bg-[#0a0f18]/95"] { background-color: #111113; }
+[data-surface="gray"] [class~="bg-[#0d131f]/95"] { background-color: #131316; }
+[data-surface="gray"] [class~="bg-[#0f172a]"] { background-color: #18181b; }
+[data-surface="gray"] [class~="bg-[#0f172a]/95"] { background-color: #141416; }
+[data-surface="gray"] [class~="bg-[#070b13]"] { background-color: #09090b; }
+[data-surface="gray"] [class~="bg-[#0c121e]"],
+[data-surface="gray"] [class~="bg-[#0c121e]/95"] { background-color: #111113; }
+[data-surface="gray"] [class~="bg-[#090e18]/95"],
+[data-surface="gray"] [class~="bg-[#090e1a]"] { background-color: #101012; }
+[data-surface="gray"] [class~="bg-[#0b1220]"] { background-color: #111113; }
+[data-surface="gray"] [class~="bg-[#060a13]"] { background-color: #0c0c0e; }
+[data-surface="gray"] [class~="bg-[#12161e]"] { background-color: #27272a; }
+
+[data-surface="light"] .border-white\/5 { border-color: rgb(100 116 139 / 0.14); }
+[data-surface="light"] .border-white\/10 { border-color: rgb(100 116 139 / 0.18); }
+[data-surface="light"] .border-white\/15 { border-color: rgb(100 116 139 / 0.22); }
+[data-surface="light"] .border-white\/20 { border-color: rgb(100 116 139 / 0.26); }
+[data-surface="light"] .border-white\/25 { border-color: rgb(100 116 139 / 0.3); }
+[data-surface="light"] .border-white\/\[0.06\] { border-color: rgb(100 116 139 / 0.15); }
+[data-surface="light"] .hover\:border-white\/5:hover { border-color: rgb(100 116 139 / 0.14); }
+[data-surface="light"] .hover\:border-white\/10:hover { border-color: rgb(100 116 139 / 0.18); }
+[data-surface="light"] .hover\:border-white\/15:hover { border-color: rgb(100 116 139 / 0.22); }
+[data-surface="light"] .hover\:border-white\/20:hover { border-color: rgb(100 116 139 / 0.26); }
+[data-surface="light"] .hover\:border-white\/25:hover { border-color: rgb(100 116 139 / 0.3); }
+[data-surface="light"] .group:hover .group-hover\:border-white\/15 { border-color: rgb(100 116 139 / 0.22); }
+[data-surface="light"] .border-slate-500 { border-color: rgb(100 116 139 / 0.4); }
+[data-surface="light"] .border-slate-500\/70 { border-color: rgb(100 116 139 / 0.35); }
+[data-surface="light"] .border-slate-700 { border-color: rgb(100 116 139 / 0.35); }
+[data-surface="light"] .border-slate-800 { border-color: rgb(100 116 139 / 0.25); }
+[data-surface="light"] .divide-white\/5 > :not(:last-child) { border-color: rgb(100 116 139 / 0.14); }
+[data-surface="light"] .ring-white\/10 { --tw-ring-color: rgb(100 116 139 / 0.18); }
+
+[data-surface="light"] button:focus-visible,
+[data-surface="light"] a:focus-visible,
+[data-surface="light"] [role="button"]:focus-visible,
+[data-surface="light"] [role="switch"]:focus-visible,
+[data-surface="light"] summary:focus-visible { outline-color: rgb(14 116 144 / 0.85); }
+[data-surface="light"] .focus-visible\:outline-cyan-400:focus-visible { outline-color: #0e7490; }
+[data-surface="light"] .focus-visible\:ring-cyan-400\/60:focus-visible { --tw-ring-color: rgb(14 116 144 / 0.5); }
+[data-surface="light"] .focus\:ring-cyan-500\/40:focus { --tw-ring-color: rgb(14 116 144 / 0.35); }
+[data-surface="gray"] button:focus-visible,
+[data-surface="gray"] a:focus-visible,
+[data-surface="gray"] [role="button"]:focus-visible,
+[data-surface="gray"] [role="switch"]:focus-visible,
+[data-surface="gray"] summary:focus-visible { outline-color: rgb(212 212 216 / 0.7); }
+
+/* Light/Gray overrides for the hand-written blocks above that use literal
+   colors instead of utilities (variables cannot reach them). */
+[data-surface="light"] ::highlight(cyberlauncher-settings-matches) { background: rgb(14 116 144 / 0.18); color: #155e75; }
+[data-surface="light"] .btn-kbd-secondary,
+[data-surface="light"] .btn-kbd.btn-kbd-secondary { background: rgb(51 65 85 / 0.08); border-color: rgb(51 65 85 / 0.18); }
+[data-surface="light"] .btn-kbd-primary,
+[data-surface="light"] .btn-kbd.btn-kbd-primary { background: rgb(14 116 144 / 0.14); border-color: rgb(14 116 144 / 0.4); color: #0e7490; box-shadow: none; }
+[data-surface="light"] .btn-kbd-danger,
+[data-surface="light"] .btn-kbd.btn-kbd-danger { color: #c81e1e; }
+[data-surface="light"] .tooltip-shortcut { color: #0e7490; }
+[data-surface="light"] .cyber-select-listbox { scrollbar-color: rgb(14 116 144 / 0.35) transparent; }
+[data-surface="light"] .cyber-select-listbox::-webkit-scrollbar-thumb { background: rgb(14 116 144 / 0.35); }
+[data-surface="light"] ::picker(select) { color: #1f2733; border-color: rgb(14 116 144 / 0.35); box-shadow: 0 14px 38px rgb(31 41 51 / 0.18), 0 0 20px rgb(14 116 144 / 0.1); }
+[data-surface="light"] option { color: #334155; }
+[data-surface="light"] option:hover { background: rgb(51 65 85 / 0.08); color: #1f2733; }
+[data-surface="light"] option:checked { background: rgb(14 116 144 / 0.15); color: #155e75; }
+[data-surface="light"] .config-brand-footer { background: rgb(255 255 255 / 0.55); color: #475569; border-top-color: rgb(100 116 139 / 0.12); }
+[data-surface="light"] .config-brand-footer:hover { color: #475569; background: rgb(51 65 85 / 0.05); }
+[data-surface="light"] .config-brand-footer:focus-visible { outline-color: rgb(14 116 144 / 0.6); background: rgb(14 116 144 / 0.08); }
+[data-surface="light"] .config-brand-line { color: #475569; }
+[data-surface="light"] .config-brand-footer:hover .config-brand-line { color: #1f2733; }
+[data-surface="light"] .config-brand-version { color: #64748b; }
+[data-surface="light"] .config-brand-copyright { color: #64748b; }
+[data-surface="light"] .settings-card { border-color: rgb(100 116 139 / 0.12); background-color: #f7f9fc; }
+[data-surface="light"] .settings-card:focus-within { border-color: rgb(100 116 139 / 0.25); }
+[data-surface="light"] .settings-action { border-color: rgb(100 116 139 / 0.18); background-color: rgb(51 65 85 / 0.05); color: #334155; }
+[data-surface="light"] .settings-action:hover:not(:disabled) { border-color: rgb(100 116 139 / 0.18); background-color: rgb(51 65 85 / 0.08); color: #1f2733; }
+[data-surface="light"] .settings-option { color: #475569; }
+[data-surface="light"] .settings-option[aria-pressed="true"] { border-color: rgb(14 116 144 / 0.35); background-color: rgb(14 116 144 / 0.12); color: #155e75; }
+[data-surface="light"] .settings-option[aria-pressed="true"]:hover:not(:disabled) { background-color: rgb(14 116 144 / 0.18); }
+[data-surface="light"] .settings-choice-group { border-color: rgb(100 116 139 / 0.12); background-color: #eef1f6; }
+[data-surface="light"] .settings-slider { background-color: #dbe4ef; }
+[data-surface="light"] .settings-field { border-color: rgb(100 116 139 / 0.3); background-color: #ffffff; color: #1f2733; }
+[data-surface="light"] .settings-icon { border-color: rgb(100 116 139 / 0.16); background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] .update-notice-version { color: #155e75; }
+[data-surface="light"] .update-notice-primary { color: #020617; }
+[data-surface="light"] body[data-cl-drag="favorites"] [data-cl-drop="favorites"],
+[data-surface="light"] body[data-cl-drag="taskbar"] [data-cl-drop="taskbar"] { box-shadow: inset 0 0 0 1px rgb(14 116 144 / 0.4); background-color: rgb(14 116 144 / 0.08); }
+
+[data-surface="gray"] .btn-kbd-primary,
+[data-surface="gray"] .btn-kbd.btn-kbd-primary { background: rgb(212 212 216 / 0.15); border-color: rgb(212 212 216 / 0.35); color: #d4d4d8; }
+[data-surface="gray"] .tooltip-shortcut { color: #d4d4d8; }
+[data-surface="gray"] .cyber-select-listbox { scrollbar-color: rgb(212 212 216 / 0.3) transparent; }
+[data-surface="gray"] .cyber-select-listbox::-webkit-scrollbar-thumb { background: rgb(212 212 216 / 0.3); }
+[data-surface="gray"] ::picker(select) { color: #fafafa; border-color: rgb(212 212 216 / 0.3); }
+[data-surface="gray"] option { color: #d4d4d8; }
+[data-surface="gray"] option:checked { background: rgb(212 212 216 / 0.15); color: #e4e4e7; }
+[data-surface="gray"] .config-brand-footer { color: #a1a1aa; }
+[data-surface="gray"] .config-brand-line { color: #a1a1aa; }
+[data-surface="gray"] .config-brand-footer:hover .config-brand-line { color: #e4e4e7; }
+[data-surface="gray"] .config-brand-version,
+[data-surface="gray"] .config-brand-copyright { color: #a1a1aa; }
+[data-surface="gray"] body[data-cl-drag="favorites"] [data-cl-drop="favorites"],
+[data-surface="gray"] body[data-cl-drag="taskbar"] [data-cl-drop="taskbar"] { box-shadow: inset 0 0 0 1px rgb(212 212 216 / 0.3); background-color: rgb(212 212 216 / 0.06); }
+
+/* CyberBot appearance is FROZEN pending a separate decision (see the
+   surface-theme plan): its avatar artwork uses literal colors and needs
+   no rule, but the in-app bubble subtree re-declares the Default palette
+   variables so no surface remap above can recolor it, and the few
+   utilities the Light rules set explicitly are re-asserted inside it. */
+[data-surface="gray"] [class~="bg-[#080d1a]/95"],
+[data-surface="light"] [class~="bg-[#080d1a]/95"],
+[data-surface="gray"] .cyberbot-approved-avatar,
+[data-surface="light"] .cyberbot-approved-avatar {
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-700: #334155;
+  --color-slate-950: #020617;
+  --color-cyan-100: #cffafe;
+  --color-cyan-200: #a5f3fc;
+  --color-cyan-300: #67e8f9;
+  --color-cyan-400: #22d3ee;
+  --color-cyan-500: #06b6d4;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+}
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-white,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-white,
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .hover\:text-white:hover,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .hover\:text-white:hover { color: #ffffff; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-cyan-300,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-cyan-300 { color: #67e8f9; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-cyan-400,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-cyan-400 { color: #22d3ee; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-amber-300,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-amber-300 { color: #fcd34d; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-amber-400,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-amber-400 { color: #fbbf24; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-emerald-300,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-emerald-300 { color: #6ee7b7; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .text-emerald-400,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .text-emerald-400 { color: #34d399; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .hover\:text-slate-200:hover,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .hover\:text-slate-200:hover { color: #e2e8f0; }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .hover\:bg-white\/10:hover,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .hover\:bg-white\/10:hover { background-color: rgb(255 255 255 / 0.1); }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .hover\:bg-cyan-500\/30:hover,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .hover\:bg-cyan-500\/30:hover { background-color: rgb(6 182 212 / 0.3); }
+[data-surface="gray"] [class~="bg-[#080d1a]/95"] .hover\:bg-slate-600\/40:hover,
+[data-surface="light"] [class~="bg-[#080d1a]/95"] .hover\:bg-slate-600\/40:hover { background-color: rgb(71 85 105 / 0.4); }
+
 body {
   overflow: hidden;
   background-color: var(--color-surface-0);
