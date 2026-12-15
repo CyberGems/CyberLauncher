@@ -646,6 +646,105 @@ html, body {
   75%, 100% { opacity: 0; transform: translate(18px, 75px) scale(1); }
 }
 
+/* Suite surface themes, fed by the surfaceTheme IPC state field.
+   Gray neutralizes the accent; Light pales the card, keeps the accent
+   button white-on-dark-cyan, and gives the mini taskbar illustration a
+   light counterpart. */
+html[data-surface="gray"] {
+  color-scheme: dark;
+  --accent: #d4d4d8;
+  --accent-rgb: 212, 212, 216;
+  --accent-glow: rgba(212, 212, 216, 0.2);
+  --border: rgba(212, 212, 216, 0.26);
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
+  --bg-card: linear-gradient(165deg, rgba(24, 24, 27, 0.98) 0%, rgba(15, 15, 17, 0.98) 60%, rgba(9, 9, 11, 0.99) 100%);
+}
+
+html[data-surface="gray"] .btn-primary:hover { background: #a1a1aa; border-color: #a1a1aa; }
+html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:checked + .checkbox-box {
+  background: #71717a;
+  border-color: #d4d4d8;
+  box-shadow: 0 0 10px rgba(212, 212, 216, 0.35);
+}
+html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: #d4d4d8; }
+html[data-surface="gray"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(212, 212, 216, 0.75); }
+
+html[data-surface="light"] {
+  color-scheme: light;
+  --accent: #0e7490;
+  --accent-rgb: 14, 116, 144;
+  --accent-glow: rgba(14, 116, 144, 0.16);
+  --border: rgba(14, 116, 144, 0.3);
+  --border-subtle: rgba(31, 41, 51, 0.1);
+  --text-main: #1f2733;
+  --text-muted: #475569;
+  --text-dim: #5b6b7f;
+  --bg-card: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 249, 252, 0.98) 60%, rgba(238, 241, 246, 0.99) 100%);
+}
+
+html[data-surface="light"] .card {
+  box-shadow:
+    0 10px 24px -2px rgba(31, 41, 51, 0.25),
+    0 3px 8px -1px rgba(31, 41, 51, 0.18),
+    0 0 16px rgba(var(--accent-rgb), 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html[data-surface="light"] .close-btn:hover { color: #1f2733; background: rgba(31, 41, 51, 0.07); }
+
+html[data-surface="light"] .overflow-badge {
+  background: rgba(31, 41, 51, 0.07);
+  border-color: rgba(31, 41, 51, 0.18);
+  color: #1f2733;
+}
+
+html[data-surface="light"] .checkbox-box { background: #ffffff; border-color: rgba(71, 85, 105, 0.55); }
+html[data-surface="light"] .checkbox-shell input[type="checkbox"]:checked + .checkbox-box {
+  background: #0e7490;
+  border-color: #0e7490;
+  box-shadow: 0 0 10px rgba(14, 116, 144, 0.35);
+  color: #ffffff;
+}
+html[data-surface="light"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: #0e7490; }
+html[data-surface="light"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(14, 116, 144, 0.75); }
+
+html[data-surface="light"] .btn-secondary:hover {
+  background: rgba(31, 41, 51, 0.06);
+  border-color: rgba(31, 41, 51, 0.2);
+  color: #1f2733;
+}
+
+html[data-surface="light"] .btn-primary { color: #ffffff; }
+html[data-surface="light"] .btn-primary:hover { background: #155e75; border-color: #155e75; }
+
+html[data-surface="gray"] .btn:focus-visible,
+html[data-surface="light"] .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+html[data-surface="light"] .tail-svg polygon { fill: #edf1f7; }
+html[data-surface="light"] .tail-svg { filter: drop-shadow(0 2px 3px rgba(31, 41, 51, 0.25)); }
+
+/* Light counterpart of the animated mini taskbar illustration. */
+html[data-surface="light"] .tray-pin-anim-stage {
+  background:
+    radial-gradient(120% 95% at 78% 18%, rgba(var(--accent-rgb), 0.12) 0%, transparent 65%),
+    rgba(238, 241, 246, 0.9);
+}
+html[data-surface="light"] .tray-pin-anim-taskbar { background: rgba(226, 232, 240, 0.92); }
+html[data-surface="light"] .tray-pin-anim-chevron { color: rgba(31, 41, 51, 0.75); animation-name: tray-pin-chevron-light; }
+html[data-surface="light"] .tray-pin-anim-flyout {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 8px 20px rgba(31, 41, 51, 0.22);
+}
+
+@keyframes tray-pin-chevron-light {
+  0%, 8% { background-color: transparent; transform: scale(1); }
+  11% { background-color: rgba(31, 41, 51, 0.1); transform: scale(0.92); }
+  14%, 66% { background-color: rgba(31, 41, 51, 0.1); transform: scale(1); }
+  72%, 100% { background-color: transparent; transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tray-pin-anim-chevron,
   .tray-pin-anim-chevron-ripple,

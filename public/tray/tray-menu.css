@@ -692,3 +692,93 @@ html, body {
   }
 }
 
+/* Suite surface themes, fed by the surfaceTheme IPC state field.
+   Gray neutralizes the accent (branding wordmarks keep their sky color);
+   Light pales the card and darkens text/accent for AA. */
+html[data-surface="gray"] {
+  color-scheme: dark;
+  --accent: #d4d4d8;
+  --accent-rgb: 212, 212, 216;
+  --accent-glow: rgba(212, 212, 216, 0.2);
+  --border: rgba(212, 212, 216, 0.22);
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
+  --bg-hover: rgba(212, 212, 216, 0.09);
+  --bg-card: linear-gradient(165deg, rgba(24, 24, 27, 0.97) 0%, rgba(15, 15, 17, 0.98) 60%, rgba(9, 9, 11, 0.99) 100%);
+}
+
+html[data-surface="gray"] .item-shortcut,
+html[data-surface="gray"] .status-dot.idle { color: #d4d4d8; }
+
+html[data-surface="gray"] .item-toggle.on { background: #71717a; }
+html[data-surface="gray"] .item-toggle.on .item-toggle-knob { color: #71717a; }
+
+html[data-surface="light"] {
+  color-scheme: light;
+  --accent: #0e7490;
+  --accent-rgb: 14, 116, 144;
+  --accent-glow: rgba(14, 116, 144, 0.16);
+  --border: rgba(14, 116, 144, 0.28);
+  --border-subtle: rgba(31, 41, 51, 0.1);
+  --text-main: #1f2733;
+  --text-muted: #475569;
+  --text-dim: #5b6b7f;
+  --bg-hover: rgba(14, 116, 144, 0.1);
+  --bg-card: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 249, 252, 0.98) 60%, rgba(238, 241, 246, 0.99) 100%);
+}
+
+html[data-surface="light"] .card {
+  box-shadow:
+    0 10px 24px -2px rgba(31, 41, 51, 0.25),
+    0 3px 8px -1px rgba(31, 41, 51, 0.18),
+    0 0 16px rgba(var(--accent-rgb), 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html[data-surface="light"] .head:hover,
+html[data-surface="light"] .head:focus-visible { background: rgba(31, 41, 51, 0.04); }
+
+html[data-surface="light"] .head-title { color: #475569; }
+html[data-surface="light"] .head-title-accent { color: #0369a1; }
+html[data-surface="light"] .head-ver { color: #64748b; }
+html[data-surface="light"] .head:hover .head-title,
+html[data-surface="light"] .head:focus-visible .head-title { color: #1f2733; }
+html[data-surface="light"] .head:hover .head-title-accent,
+html[data-surface="light"] .head:focus-visible .head-title-accent { color: #155e75; }
+html[data-surface="light"] .head:hover .head-ver,
+html[data-surface="light"] .head:focus-visible .head-ver { color: #475569; }
+
+html[data-surface="light"] .back-btn:hover { color: #155e75; }
+html[data-surface="light"] .suite-brand-name { color: #0369a1; }
+html[data-surface="light"] .suite-brand-mark:hover .suite-brand-name { color: #1f2733; }
+html[data-surface="light"] .status-dot.idle { color: #0284c7; }
+html[data-surface="light"] .submenu-divider { background: rgba(31, 41, 51, 0.08); }
+
+html[data-surface="light"] .item:hover,
+html[data-surface="light"] .item:focus-visible,
+html[data-surface="light"] .item.is-flyout-open { color: #1f2733; }
+html[data-surface="light"] .item:hover .item-name,
+html[data-surface="light"] .item:focus-visible .item-name { color: #1f2733; }
+html[data-surface="light"] .item-danger:hover { color: #991b1b; }
+
+html[data-surface="light"] .item-shortcut {
+  color: #0e7490;
+  background: rgba(31, 41, 51, 0.06);
+  border-color: rgba(31, 41, 51, 0.14);
+}
+
+html[data-surface="light"] .item-toggle { background: #cbd5e1; }
+html[data-surface="light"] .item-toggle:not(.on):hover { background: #b6c2d2; }
+html[data-surface="light"] .item-toggle.on { background: #0e7490; }
+html[data-surface="light"] .item-toggle.on .item-toggle-knob { color: #0e7490; }
+
+/* Tooltip bubbles stay dark in Light (dark chip, light text). */
+html[data-surface="light"] [data-tooltip]::after { color: #f1f5f9; }
+
+html[data-surface="gray"] .item:focus-visible,
+html[data-surface="light"] .item:focus-visible {
+  background: var(--bg-hover);
+  border-color: rgba(var(--accent-rgb), 0.22);
+}
+

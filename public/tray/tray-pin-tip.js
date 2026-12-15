@@ -36,6 +36,7 @@ function updateUI(data) {
   const { labels: t, edge, tailOffset: tailOffsetPx, htmlLang, windowTitle } = data;
   document.documentElement.lang = htmlLang;
   document.title = windowTitle;
+  document.documentElement.dataset.surface = ['default', 'gray', 'light'].includes(data.surfaceTheme) ? data.surfaceTheme : 'default';
 
   titleEl.textContent = t.title;
   const inline = document.createElement('span');

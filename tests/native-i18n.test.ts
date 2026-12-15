@@ -143,7 +143,7 @@ function domHarness() {
     };
     return node;
   };
-  const document = { documentElement: { lang: '' }, title: '', addEventListener() {}, querySelector: () => null,
+  const document = { documentElement: { lang: '', dataset: {} as Record<string, string> }, title: '', addEventListener() {}, querySelector: () => null,
     getElementById: (id: string) => { if (!nodes.has(id)) nodes.set(id, create()); return nodes.get(id); },
     createElement: create, createTextNode: (text: string) => ({ textContent: text }),
   };
@@ -159,9 +159,12 @@ test('public tray menu and pin tip replace their text and metadata on a live loc
       document, window: { trayMenu: api, trayPinTip: api, addEventListener() {} }, console: { log() {} },
       requestAnimationFrame: (fn: () => void) => { fn(); return 1; }, cancelAnimationFrame() {}, setTimeout, clearTimeout,
     });
+    let step = 0;
     for (const { code } of LANGUAGES) {
-      receive({ lang: code, htmlLang: languageInfo(code).htmlLang, windowTitle: 'CyberLauncher', labels: surface === 'tray-menu' ? trayMenuLabels(code) : trayPinLabels(code), recents: [], suiteApps: [], version: 'test', edge: 'bottom', tailOffset: 10, refresh: true });
+      const surfaceTheme = ['default', 'gray', 'light', 'bogus'][step++ % 4];
+      receive({ lang: code, htmlLang: languageInfo(code).htmlLang, windowTitle: 'CyberLauncher', labels: surface === 'tray-menu' ? trayMenuLabels(code) : trayPinLabels(code), recents: [], suiteApps: [], version: 'test', edge: 'bottom', tailOffset: 10, refresh: true, surfaceTheme });
       assert.equal(document.documentElement.lang, languageInfo(code).htmlLang);
+      assert.equal(document.documentElement.dataset.surface, surfaceTheme === 'bogus' ? 'default' : surfaceTheme);
       if (surface === 'tray-menu') assert.equal(nodes.get('head').dataset.tooltip, translations[code].native_menu_about);
       else {
         assert.equal(nodes.get('title').textContent, translations[code].native_pin_title);
