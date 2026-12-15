@@ -55,7 +55,7 @@ import { motion, AnimatePresence, Reorder } from 'motion/react';
 import CommandPalette, { type CommandPaletteItem } from './CommandPalette';
 import {
   Terminal, Globe, Lock, MousePointer2, Star,
-  Search, Grid, List as ListIcon, Plus, Clock, History, Settings,
+  Search, Grid, List as ListIcon, Plus, Clock, History, Settings, Layers,
   Minus, Square, X, ChevronRight, ChevronDown, ChevronLeft, LayoutGrid, Image as ImageIcon,
   Palette, Wallpaper, Droplets, Link, Keyboard, PenBox, Pencil, Trash2,
   Wifi, BatteryMedium, Volume2, Info, Monitor, Upload, Cpu,
@@ -11751,6 +11751,35 @@ export default function App() {
                         />
                       </div>
                     </div>
+                  </div>
+                </div>
+
+                {/* Surface Theme Selector */}
+                <div className="space-y-3">
+                  <h3 id="settings-surface-theme" className="settings-section-title">
+                    <Layers aria-hidden="true" />
+                    {t('app_surface_title')}
+                  </h3>
+                  <p className="text-xs text-slate-400">{t('app_surface_desc')}</p>
+                  <div role="group" aria-labelledby="settings-surface-theme" className="settings-choice-group">
+                    {([
+                      { id: 'default', label: t('app_surface_default'), swatch: '#0a0f18', dot: '#22d3ee' },
+                      { id: 'gray', label: t('app_surface_gray'), swatch: '#27272a', dot: '#d4d4d8' },
+                      { id: 'light', label: t('app_surface_light'), swatch: '#eef1f6', dot: '#0e7490' },
+                    ] as const).map(option => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSurfaceTheme(option.id)}
+                        aria-pressed={surfaceTheme === option.id}
+                        className="settings-option flex-1"
+                      >
+                        <span aria-hidden="true" className="w-4 h-4 rounded-full border border-white/20 shrink-0 relative overflow-hidden" style={{ backgroundColor: option.swatch }}>
+                          <span className="absolute right-[2px] top-[2px] w-1.5 h-1.5 rounded-full" style={{ backgroundColor: option.dot }} />
+                        </span>
+                        {option.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
