@@ -108,7 +108,7 @@ CyberLauncher agiliza el lanzamiento de apps desde cero: **escribe para buscar, 
 | Lanza desde cualquier lugar | Atajo global, esquinas calientes, atajos personalizados por app |
 | Sigue tu flujo de trabajo | Historial de ejecución, lanzamientos programados, ejecutor de comandos de consola |
 | Vigila el equipo | RAM y disco en la barra superior, el HUD del sistema para procesador y tiempo de actividad, HUD de almacenamiento para cada unidad y un centro de energía para apagar, reiniciar, suspender o bloquear |
-| Hazlo tuyo | Imágenes de fondo, degradados, efectos de cristal, opacidad, escala de tarjetas |
+| Hazlo tuyo | Imágenes de fondo, degradados, efectos de cristal, opacidad, escala de tarjetas y superficies Predeterminado/Gris/Claro |
 
 ---
 
@@ -154,7 +154,7 @@ CyberLauncher agiliza el lanzamiento de apps desde cero: **escribe para buscar, 
 - **Copias de seguridad portables**: copias automáticas programables en JSON que incrustan íconos y fondos locales personalizados, con carpeta de destino configurable y retención flexible (3 copias por defecto; opciones de 1, 3, 5 o 7)
 
 ### 🎨 Personalización
-- **Temas**: imágenes de fondo predeterminadas o personalizadas, degradados, colores sólidos, intensidad del cristal y controles de opacidad
+- **Temas**: imágenes de fondo predeterminadas o personalizadas, degradados, colores sólidos, intensidad del cristal y controles de opacidad. Tres superficies de interfaz (Predeterminado, Gris, Claro) se aplican al instante al lanzador y a los menús de bandeja, independientes del acento cian fijo. CyberBot conserva su diseño propio en todas las superficies.
 - **Escala de tarjetas**: ajusta el tamaño de las tarjetas de la cuadrícula para ver más o menos accesos sin desplazarte
 - **Interfaz en seis idiomas y menú contextual**: inglés, español, alemán, francés, italiano y portugués (Brasil), con selector de idioma instantáneo y menú contextual estilizado propio en todos los campos de texto editables
 - **Alcance de la verificación**: pasan las comprobaciones automáticas de catálogos, idioma, respaldos, datos de ventanas nativas e instalador. Auditorías en seis idiomas cubrieron el diseño y las superficies secundarias, incluidos menús de texto, ventanas nativas, respaldos, terminal y actualizaciones. Sigue pendiente la revisión por hablantes nativos. Consulta la [auditoría integrada](docs/i18n-migration-plan.md#stage-8-native-queue-and-secondary-surfaces).

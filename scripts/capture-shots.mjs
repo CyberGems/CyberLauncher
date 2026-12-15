@@ -40,6 +40,10 @@ function parseArgs(argv) {
 export const WEBSITE_PUBLISH = { width: 1920, height: 1043 };
 /** Transparent float windows composite over the app's own canvas token. */
 const WEBSITE_CANVAS_COLOR = '#070b13';
+const WEBSITE_CANVAS_GRAY = '#09090b';
+const WEBSITE_CANVAS_LIGHT = '#eef1f6';
+/** First-paint token per surface; twins assert it so a dark file can never ship under a Light name. */
+const SURFACE_CANVAS = { default: '#0a0f18', gray: WEBSITE_CANVAS_GRAY, light: WEBSITE_CANVAS_LIGHT };
 
 /** Publishes one lossless WebP for a view; sharp is a devDependency. */
 async function exportWebsiteWebp(outDir, webpOut, lang, view, filename, dims = WEBSITE_PUBLISH) {
@@ -85,12 +89,12 @@ async function waitForWindowVisible(app, urlPart, timeoutMs = 10000) {
 }
 
 /** Captures a transparent float window over the app canvas token. */
-async function captureFloatWindow(win, outDir, filename, lang, view, manifest) {
+async function captureFloatWindow(win, outDir, filename, lang, view, manifest, canvas = WEBSITE_CANVAS_COLOR) {
   const alphaPath = path.join(outDir, `.alpha-${view}-${lang}.png`);
   await win.screenshot({ path: alphaPath, omitBackground: true });
   const sharp = (await import('sharp')).default;
   const finalPath = path.join(outDir, filename);
-  await sharp(alphaPath).flatten({ background: WEBSITE_CANVAS_COLOR }).png().toFile(finalPath);
+  await sharp(alphaPath).flatten({ background: canvas }).png().toFile(finalPath);
   fs.rmSync(alphaPath, { force: true });
   const stat = fs.statSync(finalPath);
   manifest.push({ file: filename, lang, view, bytes: stat.size });
@@ -143,6 +147,50 @@ async function assertScene(page, check, what, arg) {
 }
 
 /**
+ * Switches the live surface and waits for the shell attribute (and its
+ * first-paint token) to follow. The config file is patched directly: the
+ * main process only broadcasts reload-config for external file changes
+ * (its own saves are suppressed as self-triggered), so this takes the same
+ * path a second instance changing the surface would. Fails loudly when
+ * the switch is ignored, so a dark frame can never publish under a Light
+ * or Gray name (CyberTray applyLiveSurface pattern).
+ */
+async function applyLiveSurface(page, surface, configPath) {
+  // The watcher drops file events that land while the app itself is saving,
+  // so re-patch a few times instead of trusting a single write.
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    cfg.surfaceTheme = surface;
+    fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
+    try {
+      await page.waitForFunction(
+        (value) => document.documentElement.dataset.surface === value,
+        surface,
+        { timeout: 3000 },
+      );
+      lastError = null;
+      break;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  if (lastError) throw lastError;
+  await assertScene(
+    page,
+    (expected) => {
+      const token = getComputedStyle(document.documentElement).getPropertyValue('--color-surface-0').trim();
+      return token === (expected === 'light' ? '#eef1f6' : expected === 'gray' ? '#09090b' : '#0a0f18')
+        ? { ok: true }
+        : { ok: false, why: `surface token ${token} does not match ${expected}` };
+    },
+    'surface twin',
+    surface,
+  );
+  await page.waitForTimeout(400);
+}
+
+/**
  * Launch history for the throwaway profile: repeated entries rank the
  * most-used panel and recent timestamps fill the most-recent panel, so the
  * featured capture never shows empty placeholder panels.
@@ -174,6 +222,31 @@ function seedHistoryFor(lang) {
     }
   });
   return items;
+}
+
+/** Hero scene contract shared by the Default capture and its surface twins. */
+function launcherSceneCheck(closeLabel) {
+  const categories = document.querySelector('[data-categories-scroll="true"]');
+  const cards = document.querySelectorAll('[data-app-card="true"]').length;
+  const recentsBox = document.querySelector('[class~="group/recents"]');
+  const mostusedBox = document.querySelector('[class~="group/mostused"]');
+  const floor = document.querySelector('[data-cyberbot-floor]');
+  const recents = document.querySelectorAll('[class~="group/recents"] button[data-access-marquee-card="true"]').length;
+  const mostused = document.querySelectorAll('[class~="group/mostused"] button[data-access-marquee-card="true"]').length;
+  if (!categories) return { ok: false, why: 'the categories sidebar is missing' };
+  if (cards < 1) return { ok: false, why: 'no shortcut card is rendered' };
+  if (!recentsBox || !mostusedBox) return { ok: false, why: 'the recents or most-used panel is missing' };
+  if (recents < 1) return { ok: false, why: 'the most-recent panel is empty' };
+  if (mostused < 1) return { ok: false, why: 'the most-used panel is empty' };
+  if (!floor) return { ok: false, why: 'the taskbar floor is missing' };
+  if (recentsBox.getBoundingClientRect().right > window.innerWidth - 4) {
+    return { ok: false, why: 'the right rail is cropped by the window edge' };
+  }
+  const bubbleClose = document.querySelector(`button[aria-label="${closeLabel}"]`);
+  if (bubbleClose && bubbleClose.getClientRects().length > 0) {
+    return { ok: false, why: 'the CyberBot speech bubble overlaps the capture' };
+  }
+  return { ok: true };
 }
 
 async function captureLang(lang, outDir, manifest, webpOut) {
@@ -273,35 +346,24 @@ async function captureLang(lang, outDir, manifest, webpOut) {
 
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
-    await assertScene(
-      page,
-      (closeLabel) => {
-        const categories = document.querySelector('[data-categories-scroll="true"]');
-        const cards = document.querySelectorAll('[data-app-card="true"]').length;
-        const recentsBox = document.querySelector('[class~="group/recents"]');
-        const mostusedBox = document.querySelector('[class~="group/mostused"]');
-        const floor = document.querySelector('[data-cyberbot-floor]');
-        const recents = document.querySelectorAll('[class~="group/recents"] button[data-access-marquee-card="true"]').length;
-        const mostused = document.querySelectorAll('[class~="group/mostused"] button[data-access-marquee-card="true"]').length;
-        if (!categories) return { ok: false, why: 'the categories sidebar is missing' };
-        if (cards < 1) return { ok: false, why: 'no shortcut card is rendered' };
-        if (!recentsBox || !mostusedBox) return { ok: false, why: 'the recents or most-used panel is missing' };
-        if (recents < 1) return { ok: false, why: 'the most-recent panel is empty' };
-        if (mostused < 1) return { ok: false, why: 'the most-used panel is empty' };
-        if (!floor) return { ok: false, why: 'the taskbar floor is missing' };
-        if (recentsBox.getBoundingClientRect().right > window.innerWidth - 4) {
-          return { ok: false, why: 'the right rail is cropped by the window edge' };
-        }
-        const bubbleClose = document.querySelector(`button[aria-label="${closeLabel}"]`);
-        if (bubbleClose && bubbleClose.getClientRects().length > 0) {
-          return { ok: false, why: 'the CyberBot speech bubble overlaps the capture' };
-        }
-        return { ok: true };
-      },
-      'launcher scene',
-      earlyLocale.cyberbot_close_message,
-    );
+    await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
     await capture(page, outDir, `launcher-${lang}.png`, { lang, view: 'launcher' }, manifest);
+
+    // Surface twins of the hero in the same session and scene (the website
+    // featured diagonal splits main/main-light): switch live, re-assert the
+    // scene, capture, then return to Default for every later shot.
+    for (const surface of ['light', 'gray']) {
+      await applyLiveSurface(page, surface, configPath);
+      const twinClose = page.locator(`button[aria-label="${earlyLocale.cyberbot_close_message}"]`).first();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (!(await twinClose.isVisible().catch(() => false))) break;
+        await twinClose.click().catch(() => {});
+        await page.waitForTimeout(300);
+      }
+      await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
+      await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
+    }
+    await applyLiveSurface(page, 'default', configPath);
 
     // 2. Secondary gallery views: Cyber Terminal and the system/storage HUDs,
     // driven through the app's own controls (hotkey and header badges).
@@ -445,58 +507,72 @@ async function captureLang(lang, outDir, manifest, webpOut) {
 
     // 5. Custom tray menu with the Quick Launch flyout open. The window is
     // transparent, so it composites over the canvas like the companion.
-    await app.evaluate(() => globalThis.__cyberLauncherShots?.showTrayMenu());
-    const trayPage = await waitForWindowBy(app, 'tray-menu.html');
-    await trayPage.waitForLoadState('domcontentloaded');
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const released = await trayPage
-        .evaluate(() => !document.querySelector('#stage')?.classList.contains('is-offscreen'))
-        .catch(() => false);
-      if (released) break;
-      await new Promise((r) => setTimeout(r, 500));
-      await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
+    const captureTrayScene = async (view, filename, canvas) => {
+      await app.evaluate(() => globalThis.__cyberLauncherShots?.showTrayMenu());
+      const trayPage = await waitForWindowBy(app, 'tray-menu.html');
+      await trayPage.waitForLoadState('domcontentloaded');
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const released = await trayPage
+          .evaluate(() => !document.querySelector('#stage')?.classList.contains('is-offscreen'))
+          .catch(() => false);
+        if (released) break;
+        await new Promise((r) => setTimeout(r, 500));
+        await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
+      }
+      await trayPage.waitForSelector('#stage:not(.is-offscreen)', { state: 'visible', timeout: 10000 });
+      // The prewarmed window first renders with the default flyout side; wait
+      // for the positioned state (main card left, flyout right) before hover.
+      await trayPage.waitForFunction(
+        () => document.querySelector('#stage')?.dataset.flyoutSide === 'right',
+        null,
+        { timeout: 10000 },
+      );
+      await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
+        await trayPage.hover('[data-flyout-trigger]').catch(() => {});
+      });
+      await trayPage.waitForSelector('#flyoutSuite:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
+      await trayPage.waitForTimeout(450);
+      // SUITE-CAPTURES: the flyout must sit aligned with the row that opened
+      // it (clamped inside its slot), never floating at the card edge. Measured
+      // on the same basis the app positions with: its inline top and offsetHeight.
+      const alignment = await trayPage.evaluate(() => {
+        const trigger = document.querySelector('[data-flyout-trigger="suite"]');
+        const flyout = document.getElementById('flyoutSuite');
+        if (!trigger || !flyout || !flyout.parentElement) return null;
+        const slotRect = flyout.parentElement.getBoundingClientRect();
+        const triggerRect = trigger.getBoundingClientRect();
+        const maxTop = Math.max(0, slotRect.height - flyout.offsetHeight);
+        const expected = Math.min(Math.max(triggerRect.top - slotRect.top, 0), maxTop);
+        const actual = flyout.style.top ? parseFloat(flyout.style.top) : null;
+        return { actual, expected };
+      });
+      if (!alignment || alignment.actual === null || Math.abs(alignment.actual - alignment.expected) > 2) {
+        throw new Error(`Capture assertion failed: tray flyout is not aligned with its trigger row (top ${alignment?.actual}px, expected ${alignment?.expected}px).`);
+      }
+      await captureFloatWindow(trayPage, outDir, filename, lang, view, manifest, canvas);
+      await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
+      await page.waitForTimeout(300);
+    };
+    await captureTrayScene('tray-menu', `tray-menu-${lang}.png`);
+    // Surface twins: switch the live surface first; the tray state payload
+    // carries it on the next show, and each canvas matches its surface.
+    for (const surface of ['light', 'gray']) {
+      await applyLiveSurface(page, surface, configPath);
+      await captureTrayScene(`tray-menu-${surface}`, `tray-menu-${surface}-${lang}.png`, SURFACE_CANVAS[surface]);
     }
-    await trayPage.waitForSelector('#stage:not(.is-offscreen)', { state: 'visible', timeout: 10000 });
-    // The prewarmed window first renders with the default flyout side; wait
-    // for the positioned state (main card left, flyout right) before hover.
-    await trayPage.waitForFunction(
-      () => document.querySelector('#stage')?.dataset.flyoutSide === 'right',
-      null,
-      { timeout: 10000 },
-    );
-    await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
-      await trayPage.hover('[data-flyout-trigger]').catch(() => {});
-    });
-    await trayPage.waitForSelector('#flyoutSuite:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
-    await trayPage.waitForTimeout(450);
-    // SUITE-CAPTURES: the flyout must sit aligned with the row that opened
-    // it (clamped inside its slot), never floating at the card edge. Measured
-    // on the same basis the app positions with: its inline top and offsetHeight.
-    const alignment = await trayPage.evaluate(() => {
-      const trigger = document.querySelector('[data-flyout-trigger="suite"]');
-      const flyout = document.getElementById('flyoutSuite');
-      if (!trigger || !flyout || !flyout.parentElement) return null;
-      const slotRect = flyout.parentElement.getBoundingClientRect();
-      const triggerRect = trigger.getBoundingClientRect();
-      const maxTop = Math.max(0, slotRect.height - flyout.offsetHeight);
-      const expected = Math.min(Math.max(triggerRect.top - slotRect.top, 0), maxTop);
-      const actual = flyout.style.top ? parseFloat(flyout.style.top) : null;
-      return { actual, expected };
-    });
-    if (!alignment || alignment.actual === null || Math.abs(alignment.actual - alignment.expected) > 2) {
-      throw new Error(`Capture assertion failed: tray flyout is not aligned with its trigger row (top ${alignment?.actual}px, expected ${alignment?.expected}px).`);
-    }
-    await captureFloatWindow(trayPage, outDir, `tray-menu-${lang}.png`, lang, 'tray-menu', manifest);
-    await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
-    await page.waitForTimeout(300);
+    await applyLiveSurface(page, 'default', configPath);
 
     if (webpOut) {
       await exportWebsiteWebp(outDir, webpOut, lang, 'main', `launcher-${lang}.png`);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'main-light', `launcher-light-${lang}.png`);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'main-gray', `launcher-gray-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'terminal', `terminal-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'system', `system-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'storage', `storage-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'cyberbot', `cyberbot-${lang}.png`, null);
       await exportWebsiteWebp(outDir, webpOut, lang, 'tray-menu', `tray-menu-${lang}.png`, null);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'tray-menu-light', `tray-menu-light-${lang}.png`, null);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'tray-menu-gray', `tray-menu-gray-${lang}.png`, null);
     }
   } finally {
     if (app) await app.close();
