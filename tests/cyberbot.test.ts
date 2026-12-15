@@ -1706,3 +1706,27 @@ test('floating CyberBot visibility is loaded, saved, and restored by the desktop
   assert.ok(windowSource.includes('requested: rememberedRequested, expanded: false'));
   assert.ok(windowSource.includes('options.onRequestedChange?.(requested)'));
 });
+
+test('approved SVG uses valid lowercase gradient attributes, draws a uniform 1.6px helmet rim, and adapts to Light theme', () => {
+  const svg = readFileSync('src/components/companion/approved/cyberbot-approved.svg', 'utf8');
+  assert.equal(/\bstop(?:Color|Opacity)=/.test(svg), false, 'SVG gradients must use kebab-case stop-color/stop-opacity attributes');
+  assert.ok(svg.includes('stop-color="#1e293b"'));
+  assert.ok(svg.includes('stop-opacity="0.55"'));
+
+  const crestIdx = svg.indexOf('id="crestVariants"');
+  const rimIdx = svg.indexOf('class="cb-helmet-rim"');
+  const earIdx = svg.indexOf('id="earNodeLeft"');
+  assert.ok(crestIdx > 0 && rimIdx > crestIdx && earIdx > rimIdx, 'continuous rim path must render above the forehead crest and below ear nodes');
+  assert.match(svg, /class="cb-helmet-rim"[\s\S]*?stroke-width="1\.6"/);
+  assert.match(svg, /class="helmet-sensor-light"[^>]*y="15\.3"/);
+
+  const integrationCss = readFileSync('src/components/companion/approved/cyberbot-integration.css', 'utf8');
+  assert.ok(integrationCss.includes('[data-surface="light"] .cyberbot-approved-avatar .cb-helm-stop-0 { stop-color: #242f42; }'));
+  assert.ok(integrationCss.includes('[data-surface="light"] .cyberbot-approved-avatar .cb-rim-stop-0 { stop-color: #06b6d4; }'));
+  assert.ok(integrationCss.includes('[data-surface="light"] .cyberbot-approved-avatar [data-part="botAssembly"]'));
+
+  const indexCss = readFileSync('src/index.css', 'utf8');
+  assert.ok(indexCss.includes('[data-surface="gray"] .cyberbot-approved-avatar'));
+  assert.ok(indexCss.includes('[data-surface="light"] [class~="bg-[#080d1a]/95"]'));
+  assert.ok(indexCss.includes('[data-surface="light"] [class~="bg-[#080d1a]"]'));
+});
