@@ -177,6 +177,14 @@ const PRESET_GRADIENTS = [
   'linear-gradient(to bottom right, #141e30, #243b55)',
   'linear-gradient(to bottom right, #0f172a, #3b82f6)',
 ];
+/** Light-surface twins, same index/order as PRESET_GRADIENTS and PRESET_SOLIDS. */
+const PRESET_GRADIENTS_LIGHT = [
+  'linear-gradient(to bottom right, #dcecf1, #c3d9e4, #9fc3d6)',
+  'linear-gradient(to bottom right, #f4f4f5, #cfcfd6)',
+  'linear-gradient(to bottom right, #dfe7f2, #c2d2e6, #9db8d4)',
+  'linear-gradient(to bottom right, #d8e6fc, #a9c8f5)',
+];
+const PRESET_SOLIDS_LIGHT = ['#eef1f6', '#e7e5f2', '#f4f4f5', '#e9edf3', '#e8eef8'];
 
 const CyberIcon = ({ className, style }: { className?: string, style?: React.CSSProperties }) => (
   <div className={`relative ${className} flex items-center justify-center p-0.5`} style={style}>
@@ -7684,8 +7692,14 @@ export default function App() {
         backgroundPosition: 'center'
       };
     }
-    if (bgType === 'solid') return { backgroundColor: bgColor };
-    return { backgroundImage: bgGradient };
+    if (bgType === 'solid') {
+      const lightIndex = PRESET_SOLIDS.indexOf(bgColor);
+      const color = surfaceTheme === 'light' && lightIndex >= 0 ? PRESET_SOLIDS_LIGHT[lightIndex] : bgColor;
+      return { backgroundColor: color };
+    }
+    const lightIndex = PRESET_GRADIENTS.indexOf(bgGradient);
+    const gradient = surfaceTheme === 'light' && lightIndex >= 0 ? PRESET_GRADIENTS_LIGHT[lightIndex] : bgGradient;
+    return { backgroundImage: gradient };
   };
 
   const getGlassStyle = (baseAlpha: number, isBlurry: boolean = false) => {
@@ -7947,7 +7961,9 @@ export default function App() {
         <div 
           className={`absolute inset-0 pointer-events-none z-0 ${isPeeking ? 'transition-none' : 'transition-all duration-300'}`} 
           style={{ 
-            backgroundColor: `rgba(0, 0, 0, ${bgOpacity / 100})`,
+            backgroundColor: surfaceTheme === 'light'
+              ? `rgba(238, 241, 246, ${bgOpacity / 100})`
+              : `rgba(0, 0, 0, ${bgOpacity / 100})`,
             backdropFilter: glassIntensity === 0 ? 'none' : `blur(${((glassIntensity / 100) * 24).toFixed(1)}px)`,
             WebkitBackdropFilter: glassIntensity === 0 ? 'none' : `blur(${((glassIntensity / 100) * 24).toFixed(1)}px)`
           }}
@@ -11795,6 +11811,7 @@ export default function App() {
                                 alt={`${t('app_bg_image')} ${i + 1}`}
                                 decoding="async"
                                 draggable={false}
+                                style={surfaceTheme === 'light' ? { filter: 'brightness(1.55) saturate(0.55)' } : undefined}
                                 className="w-full h-full object-cover block select-none"
                               />
                               {bgImage === img && <div className="absolute inset-0 bg-blue-500/20 pointer-events-none" />}
@@ -11838,6 +11855,7 @@ export default function App() {
                                       decoding="async"
                                       draggable={false}
                                       onError={() => setCustomSlotImgError(true)}
+                                      style={surfaceTheme === 'light' ? { filter: 'brightness(1.55) saturate(0.55)' } : undefined}
                                       className="w-full h-full object-cover block select-none"
                                     />
                                   )}
@@ -12001,7 +12019,7 @@ export default function App() {
                             className={`h-20 rounded-xl border-2 transition-all cursor-pointer ${
                               bgGradient === grad ? 'border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-transparent hover:border-white/20'
                             }`}
-                            style={{ backgroundImage: grad }}
+                            style={{ backgroundImage: surfaceTheme === 'light' ? PRESET_GRADIENTS_LIGHT[i] : grad }}
                           />
                         ))}
                       </div>
@@ -12025,7 +12043,7 @@ export default function App() {
                             className={`w-14 h-14 rounded-xl border-2 transition-all cursor-pointer ${
                               bgColor === color ? 'border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]' : 'border-transparent hover:border-white/20 shadow-inner'
                             }`}
-                            style={{ backgroundColor: color }}
+                            style={{ backgroundColor: surfaceTheme === 'light' ? PRESET_SOLIDS_LIGHT[i] : color }}
                           />
                         ))}
                         <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/20 flex items-center justify-center bg-black/40 hover:bg-black/60 transition-colors cursor-pointer ring-offset-[#0d131f] focus-within:ring-2 focus-within:ring-blue-500">
