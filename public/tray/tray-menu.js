@@ -771,6 +771,7 @@ function initIpc() {
       if (state) {
         document.documentElement.lang = state.htmlLang;
         document.title = state.windowTitle;
+        document.documentElement.dataset.surface = ['default', 'gray', 'light'].includes(state.surfaceTheme) ? state.surfaceTheme : 'default';
         currentState = { ...currentState, ...state };
         if (state.resetView) {
           cancelFlyoutTimers();

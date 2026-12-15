@@ -1136,6 +1136,7 @@ function refreshNativeLanguage(language: LanguageCode) {
     trayPinTipWin.webContents.send('tray-pin-tip-data', {
       refresh: true, lang: language, htmlLang: languageInfo(language).htmlLang,
       windowTitle: 'CyberLauncher', labels: trayPinLabels(language),
+      surfaceTheme: readConfiguredSurfaceTheme(),
     });
   }
   // A resolved speech snapshot cannot be translated safely without its original key.
@@ -1615,6 +1616,7 @@ function buildTrayMenuState(resetView = false) {
     floatingCyberBotShortcut: registeredCyberBotShortcut ? currentCyberBotShortcut : undefined,
     showTrayRecents: showTrayRecentsConfig,
     showSuiteRecommendations: showSuiteRecommendationsConfig,
+    surfaceTheme: readConfiguredSurfaceTheme(),
     recents: trayRecents,
     suiteApps,
     flyoutSide: trayMenuFlyoutSide,
@@ -2162,6 +2164,7 @@ function showTrayPinTip(customAnchor?: any) {
         labels: trayPinLabels(lang),
         edge: geo.edge,
         tailOffset: geo.tailOffset,
+        surfaceTheme: readConfiguredSurfaceTheme(),
       });
     }
   };
