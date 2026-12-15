@@ -1,11 +1,33 @@
 export const DEFAULT_BG_IMAGE = 'bg_waves.jpg';
 
+/**
+ * Background kinds the UI offers. Legacy configs that still say 'solid'
+ * migrate to 'gradient' and the stored solid color is dropped, matching
+ * the suite pattern (CyberTray removed solid backgrounds with its
+ * surface themes).
+ */
+export type BgType = 'image' | 'gradient';
+
+export function normalizeBgType(value: unknown): BgType {
+  return value === 'gradient' || value === 'solid' ? 'gradient' : 'image';
+}
+
 /** Packaged presets only — relative names so they survive install on any PC. */
 export const PRESET_IMAGES = [
   DEFAULT_BG_IMAGE,
   'bg_default.jpg',
   'bg_bubbles.png',
 ];
+
+/** Light-surface twin per packaged preset (scripts/generate-background-presets.mjs). */
+export const PRESET_IMAGE_LIGHT: Record<string, string> = {
+  'bg_waves.jpg': 'bg_waves_light.jpg',
+  'bg_default.jpg': 'bg_default_light.jpg',
+  'bg_bubbles.png': 'bg_bubbles_light.png',
+};
+
+/** Packaged preset filename for the Light surface; any other name passes through. */
+export const lightPresetImage = (name: string): string => PRESET_IMAGE_LIGHT[name] ?? name;
 
 /** Filename → packaged relative asset (absolute/dev paths normalize to these). */
 export const PACKAGED_BG_BY_FILENAME: Record<string, string> = {

@@ -204,6 +204,27 @@ body,
 [data-surface="light"] .text-purple-300,
 [data-surface="light"] .text-purple-400 { color: #7e22ce; }
 [data-surface="light"] .text-orange-400 { color: #c2410c; }
+/* Alpha variants of the tinted text utilities (count badges, meters):
+   the plain-class rules above do not match these class names. */
+[data-surface="light"] .text-cyan-400\/70 { color: rgb(14 116 144 / 0.75); }
+[data-surface="light"] .text-cyan-400\/75 { color: rgb(14 116 144 / 0.8); }
+[data-surface="light"] .text-cyan-400\/80 { color: rgb(14 116 144 / 0.85); }
+[data-surface="light"] .text-cyan-400\/85 { color: rgb(14 116 144 / 0.9); }
+[data-surface="light"] .text-cyan-400\/90 { color: rgb(14 116 144 / 0.92); }
+[data-surface="light"] .text-cyan-300\/85 { color: rgb(14 116 144 / 0.9); }
+[data-surface="light"] .text-cyan-300\/90 { color: rgb(14 116 144 / 0.92); }
+[data-surface="light"] .text-cyan-500\/30 { color: rgb(14 116 144 / 0.45); }
+[data-surface="light"] .text-cyan-500\/50 { color: rgb(14 116 144 / 0.65); }
+[data-surface="light"] .text-emerald-400\/60 { color: rgb(4 120 87 / 0.8); }
+[data-surface="light"] .text-emerald-400\/85 { color: rgb(4 120 87 / 0.9); }
+[data-surface="light"] .text-emerald-400\/90 { color: rgb(4 120 87 / 0.92); }
+[data-surface="light"] .text-amber-400\/70 { color: rgb(146 64 14 / 0.8); }
+[data-surface="light"] .text-amber-400\/80 { color: rgb(146 64 14 / 0.85); }
+[data-surface="light"] .text-amber-400\/90 { color: rgb(146 64 14 / 0.92); }
+[data-surface="light"] .text-amber-300\/80 { color: rgb(146 64 14 / 0.85); }
+[data-surface="light"] .text-red-500\/70 { color: rgb(200 30 30 / 0.8); }
+[data-surface="light"] .text-rose-400\/70 { color: rgb(190 18 60 / 0.85); }
+[data-surface="light"] .text-rose-400\/80 { color: rgb(190 18 60 / 0.88); }
 [data-surface="light"] .placeholder\:text-slate-400::placeholder,
 [data-surface="light"] .placeholder\:text-slate-500::placeholder,
 [data-surface="light"] .placeholder\:text-slate-600::placeholder { color: #5b6b7f; }

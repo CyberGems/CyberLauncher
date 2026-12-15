@@ -42,6 +42,7 @@
     "test:e2e:packaged": "node tests/e2e/launcher.e2e.mjs --packaged",
     "test:e2e:installed": "node tests/e2e/installed.e2e.mjs",
     "icons": "node scripts/generate-icons.mjs",
+    "backgrounds": "node scripts/generate-background-presets.mjs",
     "installer-graphics": "node scripts/generate-installer-graphics.mjs",
     "build:store-launcher": "node scripts/build-store-launcher.mjs",
     "build:cyberbot-dpi": "node scripts/build-cyberbot-dpi.mjs",
