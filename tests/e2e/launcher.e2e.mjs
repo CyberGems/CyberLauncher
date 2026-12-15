@@ -274,6 +274,23 @@ async function main() {
     );
     await clockToggle.click();
     assert.equal(await clockToggle.getAttribute('aria-checked'), 'true');
+
+    const html = page.locator('html');
+    assert.equal(
+      await html.getAttribute('data-surface'),
+      'default',
+      'a fresh profile must start on the default surface theme',
+    );
+    const surfaceGroup = settings.locator('[role="group"][aria-labelledby="settings-surface-theme"]');
+    for (const [theme, label] of [
+      ['gray', locale.app_surface_gray],
+      ['light', locale.app_surface_light],
+    ]) {
+      await surfaceGroup.getByRole('button', { name: label, exact: true }).click();
+      assert.equal(await html.getAttribute('data-surface'), theme, `the ${theme} surface theme must apply immediately`);
+    }
+    log('surface themes applied through the settings panel');
+
     await page.keyboard.press('Escape');
     await settings.waitFor({ state: 'hidden', timeout: 15000 });
     await page
@@ -281,7 +298,8 @@ async function main() {
       .getByRole('button', { name: locale.hud_clock })
       .waitFor({ state: 'visible', timeout: 15000 });
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
-    log('settings toggle changed, applied and persisted');
+    await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
+    log('settings changed, applied and persisted');
 
     // ---- Phase 6: relaunch proves both survive a restart ----
     await closeApp(app);
@@ -296,6 +314,8 @@ async function main() {
       'the shortcut must survive a restart exactly once',
     );
     assert.equal(afterRestart.showHeaderClock, true, 'the setting must survive a restart');
+    assert.equal(afterRestart.surfaceTheme, 'light', 'the surface theme must survive a restart');
+    assert.equal(await page.locator('html').getAttribute('data-surface'), 'light');
     await page
       .locator('.launcher-header-tools')
       .getByRole('button', { name: locale.hud_clock })
