@@ -6,25 +6,18 @@
  * behavior with real key events against the built app on an isolated
  * profile, instead of reading source. Covered flows, all keyboard-only:
  *
- * 1. First launch: Escape completes onboarding and the result persists to
- *    the config. Initial focus placement is a known defect (KB-001 in
- *    SUITE-KEYBOARD.md): focus intermittently sits in the main search
- *    input behind the onboarding modal, and Tab cannot recover it from
- *    there because the search input intercepts Tab to toggle its scope
- *    and the trap ignores default-prevented events. This pilot logs the
- *    initial placement and asserts the Escape completion, which works
- *    from any focus via the capture listener, until KB-001 is fixed by
- *    its own authorized change.
- * 2. Ctrl+N opens the add-app drawer, focus stays trapped inside while
- *    Tabbing to the name field, Escape closes it and focus returns to the
- *    main search input that had focus before the drawer opened.
+ * 1. First launch: focus lands inside the onboarding dialog (KB-001 fix:
+ *    delayed search autofocus must not steal it back behind the modal),
+ *    Escape completes onboarding and the result persists to the config.
+ * 2. Ctrl+N opens the add-app drawer, focus settles inside and stays
+ *    trapped while Tabbing to the name field, Escape closes it and focus
+ *    returns to the main search input that had focus before it opened.
  * 3. Ctrl+, opens Settings, Ctrl+F captures to the settings search,
  *    Ctrl+N is refused while a modal is open (scope guard), the first
- *    Escape only clears the settings query, the second closes Settings.
- *    Focus restore to the main search is a known defect (KB-002 in
- *    SUITE-KEYBOARD.md): focus is currently lost to <body> on close here,
- *    unlike the drawer. This pilot asserts the Ctrl+F recovery path and
- *    accepts a future fix that restores focus directly.
+ *    Escape only clears the settings query, the second closes Settings
+ *    and restores focus directly to the main search (KB-002 fix: the trap
+ *    captures the pre-open element in a layout effect, before the
+ *    settings search autofocuses itself).
  * 4. Ctrl+K opens the command palette with the combobox focused,
  *    ArrowDown moves aria-activedescendant to another option, Escape closes.
  *
@@ -205,13 +198,9 @@ async function main() {
 
     const onboarding = page.locator(ONBOARDING);
     await onboarding.waitFor({ state: 'visible', timeout: 30000 });
-    // KB-001: initial focus placement races between the panel and the
-    // main search input behind the modal, and Tab cannot recover it from
-    // the search input (it intercepts Tab for its scope toggle). Log the
-    // placement as evidence; assert only the Escape completion below,
-    // whose capture listener works from any focus location.
-    const initialFocus = await activeInfo(page, ONBOARDING);
-    log(`onboarding initial focus: ${initialFocus.inside ? 'inside dialog' : `outside dialog (tag=${initialFocus.tag}, placeholder=${initialFocus.placeholder}) - KB-001`}`);
+    // KB-001 regression: delayed search autofocus used to steal initial
+    // focus behind this modal. The trap must own it from the first paint.
+    await waitForFocusInside(page, ONBOARDING, 'onboarding dialog on open (KB-001)');
     await page.keyboard.press('Escape');
     await onboarding.waitFor({ state: 'hidden', timeout: 15000 });
     await waitForConfig(configPath, (config) => config.onboardingCompleted === true, 'onboarding completed via Escape');
@@ -260,32 +249,18 @@ async function main() {
     await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search via Ctrl+F');
 
     const drawer = page.locator(DRAWER);
-    // The drawer trap focuses the panel on open, but the late search
-    // autofocus race behind KB-001 can steal focus back to the main
-    // search shortly after. Require focus to settle inside across three
-    // consecutive polls, and reopen (Escape, then Ctrl+N) if it was
-    // stolen; the trap behaviour under test is unchanged by the retry.
-    let drawerFocusSettled = false;
-    for (let cycle = 0; cycle < 3 && !drawerFocusSettled; cycle += 1) {
-      if (cycle > 0) {
-        await page.keyboard.press('Escape');
-        await drawer.waitFor({ state: 'hidden', timeout: 15000 });
-        await page.keyboard.press('Control+f');
-        await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search before drawer retry');
-      }
-      await page.keyboard.press('Control+n');
-      await drawer.waitFor({ state: 'visible', timeout: 15000 });
-      let consecutiveInside = 0;
-      for (let poll = 0; poll < 20 && consecutiveInside < 3; poll += 1) {
-        const info = await activeInfo(page, DRAWER);
-        consecutiveInside = info.inside ? consecutiveInside + 1 : 0;
-        if (consecutiveInside < 3) await sleep(150);
-      }
-      drawerFocusSettled = consecutiveInside >= 3;
-      if (drawerFocusSettled) log(`focus inside add-app drawer (settled, cycle ${cycle + 1})`);
-      else console.error(`[keyboard-e2e] drawer focus stolen shortly after open (cycle ${cycle + 1}); reopening`);
+    await page.keyboard.press('Control+n');
+    await drawer.waitFor({ state: 'visible', timeout: 15000 });
+    // Focus must settle inside and stay there across consecutive polls:
+    // the KB-001 late-autofocus steal used to break this intermittently.
+    let consecutiveInside = 0;
+    for (let poll = 0; poll < 20 && consecutiveInside < 3; poll += 1) {
+      const info = await activeInfo(page, DRAWER);
+      consecutiveInside = info.inside ? consecutiveInside + 1 : 0;
+      if (consecutiveInside < 3) await sleep(150);
     }
-    assert.ok(drawerFocusSettled, 'focus never settled inside the add-app drawer (KB-001 race)');
+    assert.ok(consecutiveInside >= 3, 'focus never settled inside the add-app drawer (KB-001 race)');
+    log('focus inside add-app drawer (settled)');
 
     // Tab must reach the name field without ever leaving the drawer.
     let reachedName = false;
@@ -347,25 +322,10 @@ async function main() {
 
     await page.keyboard.press('Escape');
     await settings.waitFor({ state: 'hidden', timeout: 15000 });
-    // KB-002: Settings close currently drops focus to <body> instead of
-    // restoring it to the main search (the drawer restores correctly).
-    // Give a future fix a short window to restore directly; otherwise
-    // assert the loss and recover through the documented Ctrl+F path.
-    const restoredDirectly = await page.waitForFunction(
-      (expected) => document.activeElement?.getAttribute?.('placeholder') === expected,
-      locale.search_placeholder,
-      { timeout: 3000 },
-    ).then(() => true).catch(() => false);
-    if (restoredDirectly) {
-      log('second Escape closed Settings and restored focus to the main search');
-    } else {
-      const lostToBody = await page.evaluate(() => document.activeElement === document.body);
-      assert.ok(lostToBody, 'focus after Settings close is neither the main search nor <body>; inspect KB-002 again');
-      console.error('[keyboard-e2e] KB-002 reproduced: focus lost to <body> after Settings close');
-      await page.keyboard.press('Control+f');
-      await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search via Ctrl+F recovery after KB-002');
-      log('second Escape closed Settings; KB-002 focus loss recovered with Ctrl+F');
-    }
+    // KB-002 regression: close must restore focus directly to the main
+    // search that opened Settings, not drop it to <body>.
+    await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search after Settings Escape (KB-002 direct restore)');
+    log('second Escape closed Settings and restored focus to the main search');
 
     // ---- Phase 4: command palette keyboard model ----
     await page.keyboard.press('Control+k');
