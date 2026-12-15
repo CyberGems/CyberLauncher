@@ -8555,11 +8555,7 @@ export default function App() {
                   }
                 }
 
-                if (e.key === 'Tab') {
-                  // While a modal is open, Tab belongs to its focus trap:
-                  // intercepting it here (and preventing default) would
-                  // strand focus in this input behind the overlay.
-                  if (isAnyModalOpen) return;
+                if (e.key === 'Tab' && !isAnyModalOpen) { // modal open: trap owns Tab (KB-001)
                   e.preventDefault();
                   setSearchScope(prev => prev === 'cyber' ? 'system' : 'cyber');
                   return;
