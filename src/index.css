@@ -285,9 +285,9 @@ body,
 [data-surface="light"] [class~="bg-[#090e1a]"] { background-color: #f7f9fc; }
 [data-surface="light"] [class~="bg-[#0b1220]"] { background-color: #ffffff; }
 [data-surface="light"] [class~="bg-[#060a13]"] { background-color: #f7f9fc; }
-[data-surface="light"] [class~="bg-[#12161e]"] { background-color: #cbd5e1; }
-[data-surface="light"] [class~="bg-[#5e6672]"] { background-color: #94a3b8; }
-[data-surface="light"] [class~="bg-[#6a7380]"] { background-color: #94a3b8; }
+[data-surface="light"] [class~="bg-[#5e6672]"] { background-color: #cbd5e1; }
+[data-surface="light"] [class~="bg-[#6a7380]"] { background-color: #b6c2d2; }
+[data-surface="light"] .focus-visible\:ring-offset-\[\#0b101b\]:focus-visible { --tw-ring-offset-color: #f7f9fc; }
 
 [data-surface="gray"] [class~="bg-[#0a0f18]"] { background-color: #09090b; }
 [data-surface="gray"] [class~="bg-[#0a0f18]/95"] { background-color: #111113; }
@@ -301,7 +301,6 @@ body,
 [data-surface="gray"] [class~="bg-[#090e1a]"] { background-color: #101012; }
 [data-surface="gray"] [class~="bg-[#0b1220]"] { background-color: #111113; }
 [data-surface="gray"] [class~="bg-[#060a13]"] { background-color: #0c0c0e; }
-[data-surface="gray"] [class~="bg-[#12161e]"] { background-color: #27272a; }
 
 [data-surface="light"] .border-white\/5 { border-color: rgb(100 116 139 / 0.14); }
 [data-surface="light"] .border-white\/10 { border-color: rgb(100 116 139 / 0.18); }
