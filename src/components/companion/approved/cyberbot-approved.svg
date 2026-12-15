@@ -19,72 +19,72 @@
 
                 <!-- High-Contrast Helm Gradient (Deep Slate & Obsidian) -->
                 <linearGradient id="helmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#1e293b" />
-                  <stop offset="45%" stopColor="#0f172a" />
-                  <stop offset="100%" stopColor="#080e1a" />
+                  <stop class="cb-helm-stop-0" offset="0%" stop-color="#1e293b" />
+                  <stop class="cb-helm-stop-1" offset="45%" stop-color="#0f172a" />
+                  <stop class="cb-helm-stop-2" offset="100%" stop-color="#080e1a" />
                 </linearGradient>
 
                 <!-- Helm Forehead Cobalt Shell (Inspired by Capture 2) -->
                 <linearGradient id="foreheadCobaltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#2563eb" />
-                  <stop offset="60%" stopColor="#1e3a8a" />
-                  <stop offset="100%" stopColor="#0f172a" />
+                  <stop class="cb-forehead-stop-0" offset="0%" stop-color="#2563eb" />
+                  <stop class="cb-forehead-stop-1" offset="60%" stop-color="#1e3a8a" />
+                  <stop class="cb-forehead-stop-2" offset="100%" stop-color="#0f172a" />
                 </linearGradient>
 
                 <!-- Torso Gradient (Cobalt Shadow to Midnight) -->
                 <linearGradient id="torsoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#131e3a" />
-                  <stop offset="55%" stopColor="#0a1024" />
-                  <stop offset="100%" stopColor="#0d172e" />
+                  <stop class="cb-torso-stop-0" offset="0%" stop-color="#131e3a" />
+                  <stop class="cb-torso-stop-1" offset="55%" stop-color="#0a1024" />
+                  <stop class="cb-torso-stop-2" offset="100%" stop-color="#0d172e" />
                 </linearGradient>
 
                 <!-- Pod Outer Shell Gradient -->
                 <linearGradient id="podGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#2563eb" />
-                  <stop offset="40%" stopColor="#1e293b" />
-                  <stop offset="100%" stopColor="#0f172a" />
+                  <stop class="cb-pod-stop-0" offset="0%" stop-color="#2563eb" />
+                  <stop class="cb-pod-stop-1" offset="40%" stop-color="#1e293b" />
+                  <stop class="cb-pod-stop-2" offset="100%" stop-color="#0f172a" />
                 </linearGradient>
 
                 <!-- OLED Glass Screen Gradient -->
                 <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#020617" />
-                  <stop offset="100%" stopColor="#071026" />
+                  <stop class="cb-screen-stop-0" offset="0%" stop-color="#020617" />
+                  <stop class="cb-screen-stop-1" offset="100%" stop-color="#071026" />
                 </linearGradient>
 
                 <!-- High-Contrast Cyan Rim Lighting Gradient (Sharp definition on dark backgrounds) -->
                 <linearGradient id="rimCyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#00f0ff" />
-                  <stop offset="45%" stopColor="#38bdf8" />
-                  <stop offset="85%" stopColor="#00f0ff" />
-                  <stop offset="100%" stopColor="#22d3ee" />
+                  <stop class="cb-rim-stop-0" offset="0%" stop-color="#00f0ff" />
+                  <stop class="cb-rim-stop-1" offset="45%" stop-color="#38bdf8" />
+                  <stop class="cb-rim-stop-2" offset="85%" stop-color="#00f0ff" />
+                  <stop class="cb-rim-stop-3" offset="100%" stop-color="#22d3ee" />
                 </linearGradient>
 
                 <!-- Pure Cyan Core Gradient (No grey, 100% electric cyan plasma) -->
                 <radialGradient id="pureCyanCoreGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#00f0ff" stopOpacity="0.55" />
-                  <stop offset="65%" stopColor="#00f0ff" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#00f0ff" stopOpacity="0" />
+                  <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.55" />
+                  <stop offset="65%" stop-color="#00f0ff" stop-opacity="0.18" />
+                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="0" />
                 </radialGradient>
 
                 <!-- Abyss Singularity Gradient (Deep cosmic void) -->
                 <radialGradient id="abyssCoreGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#020108" stopOpacity="0.96" />
-                  <stop offset="70%" stopColor="#03020e" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#00f0ff" stopOpacity="0.25" />
+                  <stop offset="0%" stop-color="#020108" stop-opacity="0.96" />
+                  <stop offset="70%" stop-color="#03020e" stop-opacity="0.9" />
+                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="0.25" />
                 </radialGradient>
 
                 <!-- Cyan Outer Depth Gradient (Seamless, luminous, zero dark spots) -->
                 <linearGradient id="cyanStrokeDepthGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.82" />
-                  <stop offset="45%" stop-color="#00f0ff" stop-opacity="0.92" />
-                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="1" />
+                  <stop class="cb-halo-stop-0" offset="0%" stop-color="#38bdf8" stop-opacity="0.82" />
+                  <stop class="cb-halo-stop-1" offset="45%" stop-color="#00f0ff" stop-opacity="0.92" />
+                  <stop class="cb-halo-stop-2" offset="100%" stop-color="#00f0ff" stop-opacity="1" />
                 </linearGradient>
 
                 <!-- Cyan Dashed Depth Gradient (Seamless, luminous, zero dark spots) -->
                 <linearGradient id="cyanDashedDepthGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.80" />
-                  <stop offset="45%" stop-color="#00f0ff" stop-opacity="0.92" />
-                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="1" />
+                  <stop class="cb-halo-stop-0" offset="0%" stop-color="#38bdf8" stop-opacity="0.80" />
+                  <stop class="cb-halo-stop-1" offset="45%" stop-color="#00f0ff" stop-opacity="0.92" />
+                  <stop class="cb-halo-stop-2" offset="100%" stop-color="#00f0ff" stop-opacity="1" />
                 </linearGradient>
               </defs>
 
@@ -216,7 +216,7 @@
                 <!-- Main Torso & Equalizer Fuselage Assembly -->
                 <g id="torsoChassisGroup">
                   <!-- Main Torso Chassis (Tapered Keel) -->
-                  <path d="M 29 60
+                  <path class="cb-torso-shell" d="M 29 60
                            C 36 58, 64 58, 71 60
                            C 76 66, 75 76, 70 83
                            C 63 90, 56 94.5, 50 95.5
@@ -225,23 +225,22 @@
                     fill="url(#torsoGrad)"
                     stroke="url(#rimCyanGrad)"
                     stroke-width="1.6"
-                    filter="drop-shadow(0 2px 8px rgba(0, 240, 255, 0.2))"
                   />
 
                   <!-- Torso Armor Facets (Geometric Shoulder Chamfers) -->
-                  <path d="M 31 62 L 39 62 L 40 79 L 33 76 Z" fill="#1e293b" opacity="0.65" />
-                  <path d="M 69 62 L 61 62 L 60 79 L 67 76 Z" fill="#1e293b" opacity="0.65" />
+                  <path class="cb-torso-facet" d="M 31 62 L 39 62 L 40 79 L 33 76 Z" fill="#1e293b" opacity="0.65" />
+                  <path class="cb-torso-facet" d="M 69 62 L 61 62 L 60 79 L 67 76 Z" fill="#1e293b" opacity="0.65" />
 
                   <!-- CHEST EQUALIZER PANEL (Core Feature 1) -->
                   <g id="chestEqualizerGroup">
                     <!-- Beveled Equalizer Frame Cavity -->
-                    <path d="M 40 63.5 Q 50 62.5 60 63.5 L 58 87.5 Q 50 89.5 42 87.5 Z"
+                    <path class="cb-eq-cavity" d="M 40 63.5 Q 50 62.5 60 63.5 L 58 87.5 Q 50 89.5 42 87.5 Z"
                       fill="#030712"
                       stroke="#0284c7"
                       stroke-width="0.9"
                     />
                     <!-- Upper Cavity Accent Line -->
-                    <line x1="43" y1="64" x2="57" y2="64" stroke="#38bdf8" stroke-width="0.8" opacity="0.6" />
+                    <line class="cb-eq-accent-line" x1="43" y1="64" x2="57" y2="64" stroke="#38bdf8" stroke-width="0.8" opacity="0.6" />
 
                     <!-- Dynamic Equalizer Multi-Style Container -->
                     <g id="equalizerBars" class="standby-eq">
@@ -320,7 +319,7 @@
                   </g>
 
                   <!-- Magnetic Neck Collar Gap (Prevents hunchback look!) -->
-                  <rect x="42" y="55" width="16" height="4.5" rx="2" fill="#090d16" stroke="#1e293b" stroke-width="0.8" />
+                  <rect class="cb-neck-collar" x="42" y="55" width="16" height="4.5" rx="2" fill="#090d16" stroke="#1e293b" stroke-width="0.8" />
                   <line id="neckCollarLine" class="neck-collar-line" x1="44" y1="57.2" x2="56" y2="57.2" stroke="#00f0ff" stroke-width="1.3" opacity="0.8" />
                 </g>
 
@@ -329,7 +328,7 @@
                   <!-- Head Turntable (Pivota 180° en el eje Y para revelar el Lado B / Cara Posterior) -->
                   <g id="headTurntable">
                     <!-- Helmet Exterior Shell (Curved Sleek Aerodynamic Dome) -->
-                    <path d="M 28 17
+                    <path class="cb-helm-shell" d="M 28 17
                              C 36 12, 64 12, 72 17
                              C 83 22, 87 31, 86 42
                              C 85 50.5, 78 55.5, 68 56.5
@@ -337,9 +336,7 @@
                              C 22 55.5, 15 50.5, 14 42
                              C 13 31, 17 22, 28 17 Z"
                       fill="url(#helmGrad)"
-                      stroke="url(#rimCyanGrad)"
-                      stroke-width="1.8"
-                      filter="drop-shadow(0 2px 10px rgba(0, 240, 255, 0.22))"
+                      stroke="none"
                     />
 
                     <!-- CREST & FOREHEAD VARIANTS -->
@@ -355,7 +352,7 @@
                           fill="url(#foreheadCobaltGrad)"
                         />
                         <!-- Flush Cyan Sensor Jewel -->
-                        <rect class="helmet-sensor-light" x="44" y="14.5" width="12" height="2.2" rx="1.1" fill="#00f0ff" filter="drop-shadow(0 0 3px #00f0ff)" />
+                        <rect class="helmet-sensor-light" x="44" y="15.3" width="12" height="2.1" rx="1.05" fill="#00f0ff" filter="drop-shadow(0 0 3px #00f0ff)" />
                       </g>
 
                       <!-- 2. Visera Blindada Angular -->
@@ -373,6 +370,21 @@
                       </g>
                     </g>
 
+                    <!-- Continuous Helmet Perimeter Rim (Uniform 1.6px matching torso, painted above crest cowl) -->
+                    <path class="cb-helmet-rim"
+                      d="M 28 17
+                         C 36 12, 64 12, 72 17
+                         C 83 22, 87 31, 86 42
+                         C 85 50.5, 78 55.5, 68 56.5
+                         C 58 57.5, 42 57.5, 32 56.5
+                         C 22 55.5, 15 50.5, 14 42
+                         C 13 31, 17 22, 28 17 Z"
+                      fill="none"
+                      stroke="url(#rimCyanGrad)"
+                      stroke-width="1.6"
+                      stroke-linejoin="round"
+                    />
+
                     <!-- Side Ear Acoustic Sensor Nodes -->
                     <g class="ear-node ear-left" id="earNodeLeft">
                       <path class="ear-capsule" d="M 14 36 C 12 36, 12 44, 14 44 Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="1.2" />
@@ -387,14 +399,14 @@
                     <g id="headFrontFace" class="head-turntable-face head-face-front">
 
                   <!-- OLED Visor Screen (Deep Curved Panoramic Glass) -->
-                  <rect x="22" y="24" width="56" height="28" rx="9"
+                  <rect class="cb-visor-screen" x="22" y="24" width="56" height="28" rx="9"
                     fill="url(#screenGrad)"
                     stroke="#0284c7"
                     stroke-width="1.3"
                   />
 
                   <!-- Inner Glass Specular Glare Arc -->
-                  <path d="M 25 26 L 46 26 L 27 50 L 25 47 Z" fill="#ffffff" opacity="0.06" />
+                  <path class="cb-visor-glare" d="M 25 26 L 46 26 L 27 50 L 25 47 Z" fill="#ffffff" opacity="0.06" />
 
                   <!-- DIGITAL VISOR FACE CONTENT -->
                   <g id="visorFaceContent">

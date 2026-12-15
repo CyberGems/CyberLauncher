@@ -78,3 +78,116 @@
   0%, 100% { opacity: 0.85; }
   35% { opacity: 1; }
 }
+
+/* Base shell depth glow preserved for Default and Gray surfaces; Light overrides below. */
+.cyberbot-approved-avatar .cb-torso-shell {
+  filter: drop-shadow(0 2px 8px rgba(0, 240, 255, 0.2));
+}
+.cyberbot-approved-avatar .cb-helm-shell {
+  filter: drop-shadow(0 2px 10px rgba(0, 240, 255, 0.22));
+}
+
+/* Light surface theme: D2-B Obsidian Slate with crisp teal edge and neutral shadow. */
+[data-surface="light"] .cyberbot-approved-avatar [data-part="botAssembly"] {
+  filter: drop-shadow(0 5px 7px rgba(15, 23, 42, 0.22)) drop-shadow(0 1px 2px rgba(15, 23, 42, 0.12));
+}
+[data-surface="light"] .cyberbot-approved-avatar [data-part="cyberBotV2"]:hover:not(.dragging-active) [data-part="botAssembly"]:not(.dragging-active),
+[data-surface="light"] .cyberbot-approved-avatar.interaction-active [data-part="botAssembly"] {
+  filter: drop-shadow(0 6px 9px rgba(15, 23, 42, 0.24)) drop-shadow(0 0 5px rgba(8, 145, 178, 0.28));
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-torso-shell,
+[data-surface="light"] .cyberbot-approved-avatar .cb-helm-shell {
+  filter: none;
+}
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-helm-stop-0 { stop-color: #242f42; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-helm-stop-1 { stop-color: #141c2b; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-helm-stop-2 { stop-color: #0a101c; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-forehead-stop-0 { stop-color: #2f3f58; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-forehead-stop-1 { stop-color: #1d283b; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-forehead-stop-2 { stop-color: #121a29; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-torso-stop-0 { stop-color: #1b2436; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-torso-stop-1 { stop-color: #0f1624; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-torso-stop-2 { stop-color: #0b111d; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-pod-stop-0 { stop-color: #28354a; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-pod-stop-1 { stop-color: #161f30; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-pod-stop-2 { stop-color: #0d1421; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-screen-stop-0 { stop-color: #030712; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-screen-stop-1 { stop-color: #081226; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-rim-stop-0 { stop-color: #06b6d4; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-rim-stop-1 { stop-color: #0891b2; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-rim-stop-2 { stop-color: #0e7490; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-rim-stop-3 { stop-color: #155e75; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-halo-stop-0 { stop-color: #06b6d4; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-halo-stop-1 { stop-color: #0891b2; }
+[data-surface="light"] .cyberbot-approved-avatar .cb-halo-stop-2 { stop-color: #0e7490; }
+
+[data-surface="light"] .cyberbot-approved-avatar .cb-torso-facet {
+  fill: #2a364c;
+  opacity: 0.72;
+}
+[data-surface="light"] .cyberbot-approved-avatar .pod-shell,
+[data-surface="light"] .cyberbot-approved-avatar .lateral-pod.reactor-pulse-on .pod-shell {
+  animation: none;
+  stroke: #0891b2;
+  stroke-opacity: 1;
+}
+[data-surface="light"] .cyberbot-approved-avatar .pod-chamber {
+  fill: #090d16;
+  opacity: 0.92;
+}
+[data-surface="light"] .cyberbot-approved-avatar .pod-rod {
+  stroke: #22d3ee;
+}
+[data-surface="light"] .cyberbot-approved-avatar .pod-rod-tip {
+  fill: #22d3ee;
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-neck-collar {
+  fill: #151c29;
+  stroke: #283347;
+  stroke-width: 0.9;
+}
+[data-surface="light"] .cyberbot-approved-avatar .neck-collar-line {
+  stroke: #22d3ee;
+  opacity: 0.95;
+}
+[data-surface="light"] .cyberbot-approved-avatar .ear-capsule {
+  fill: #1d293e;
+  stroke: #0891b2;
+}
+[data-surface="light"] .cyberbot-approved-avatar .ear-light {
+  fill: #22d3ee;
+}
+[data-surface="light"] .cyberbot-approved-avatar .helmet-sensor-light {
+  fill: #22d3ee;
+  filter: drop-shadow(0 0 2px rgba(6, 182, 212, 0.55));
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-eq-cavity {
+  fill: #030712;
+  stroke: #0891b2;
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-eq-accent-line {
+  stroke: #22d3ee;
+  opacity: 0.55;
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-visor-screen {
+  stroke: #0891b2;
+  stroke-width: 1.4;
+}
+[data-surface="light"] .cyberbot-approved-avatar .cb-visor-glare {
+  opacity: 0.08;
+}
+[data-surface="light"] .cyberbot-approved-avatar [data-part="haloGroup"] {
+  opacity: 0.84;
+}
+[data-surface="light"] .cyberbot-approved-avatar .material-edge-base {
+  stroke: #0891b2;
+  opacity: 0.06;
+}
+
