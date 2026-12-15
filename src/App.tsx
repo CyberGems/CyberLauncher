@@ -4599,6 +4599,13 @@ export default function App() {
     if (!window.electronAPI.onLauncherHidden) document.addEventListener('visibilitychange', visibility);
     const cleanup = window.electronAPI.onLauncherShown(() => {
       setTimeout(() => {
+        // An open terminal owns the keyboard: focusing the search field would
+        // close it (its onFocus handler) and kill the running shell session.
+        const terminalInput = document.querySelector<HTMLElement>('[data-cyber-terminal] .xterm-helper-textarea');
+        if (terminalInput) {
+          terminalInput.focus();
+          return;
+        }
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
       }, 50);

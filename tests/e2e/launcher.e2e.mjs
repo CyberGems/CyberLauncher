@@ -405,6 +405,20 @@ async function main() {
     );
     log('terminal executed a real command');
 
+    // Regression: restoring the launcher used to focus the search field, whose
+    // onFocus closes the terminal and kills its PTY.
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('index.html'));
+      win?.minimize();
+      win?.restore();
+    });
+    await terminal.waitFor({ state: 'visible', timeout: 5000 });
+    assert.ok(
+      await page.evaluate(() => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('E2E-TERMINAL-OK')),
+      'the terminal output must survive a minimize/restore',
+    );
+    log('terminal survived a minimize/restore');
+
     await page.keyboard.press('Control+j');
     await terminal.waitFor({ state: 'detached', timeout: 15000 });
     log('terminal toggled closed');
