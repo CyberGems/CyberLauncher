@@ -96,15 +96,20 @@ async function waitForConfig(configPath, predicate, label, timeoutMs = 20000) {
 
 async function closeApp(app) {
   if (!app) return;
+  const child = app.process();
   try {
     await Promise.race([app.close(), sleep(20000)]);
   } catch {
     // The app may already be gone; the kill below is the safety net.
   }
   try {
-    app.process()?.kill();
+    child?.kill();
   } catch {
     // Already exited.
+  }
+  // Give the process tree time to release the profile files before deleting it.
+  if (child && child.exitCode === null && child.signalCode === null) {
+    await Promise.race([new Promise((resolve) => child.once('exit', resolve)), sleep(10000)]);
   }
 }
 
@@ -282,12 +287,23 @@ async function main() {
       'a fresh profile must start on the default surface theme',
     );
     const surfaceGroup = settings.locator('[role="group"][aria-labelledby="settings-surface-theme"]');
+    const surfaceToken = () =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--color-surface-0').trim(),
+      );
+    const seenTokens = new Set([await surfaceToken()]);
     for (const [theme, label] of [
       ['gray', locale.app_surface_gray],
       ['light', locale.app_surface_light],
     ]) {
       await surfaceGroup.getByRole('button', { name: label, exact: true }).click();
       assert.equal(await html.getAttribute('data-surface'), theme, `the ${theme} surface theme must apply immediately`);
+      const token = await surfaceToken();
+      assert.ok(
+        token && !seenTokens.has(token),
+        `the ${theme} theme must remap the surface tokens, not only the attribute`,
+      );
+      seenTokens.add(token);
     }
     log('surface themes applied through the settings panel');
 
@@ -343,11 +359,23 @@ async function main() {
       'true',
       'a fresh profile must start the terminal in PowerShell',
     );
-    // Wait for the shell prompt before typing, or the keystrokes are lost.
+    // Wait for the shell to be ready and for its prompt before typing, or the
+    // keystrokes are lost. Fail fast if the shell exits instead of starting.
+    const shellState = await page.waitForFunction(
+      ({ online, closed }) => {
+        const text = document.querySelector('[data-cyber-terminal] [role="status"]')?.textContent ?? '';
+        if (text.includes(online)) return 'online';
+        if (text.includes(closed)) return 'closed';
+        return false;
+      },
+      { online: locale.terminal_status_online, closed: locale.terminal_status_closed },
+      { timeout: 60000 },
+    );
+    assert.equal(await shellState.jsonValue(), 'online', 'the terminal shell must start instead of exiting');
     await page.waitForFunction(
       () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('PS '),
       null,
-      { timeout: 30000 },
+      { timeout: 60000 },
     );
     await terminal.locator('.xterm-screen').click();
     // The concatenation keeps the marker out of the echoed command line, so
@@ -375,8 +403,13 @@ async function main() {
     throw error;
   } finally {
     await closeApp(app);
-    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
-    log(`removed isolated profile: ${dataDir}`);
+    try {
+      fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 40, retryDelay: 500 });
+      log(`removed isolated profile: ${dataDir}`);
+    } catch (cleanupError) {
+      // Never mask the real failure with a cleanup error; report the leak instead.
+      console.error(`[e2e] WARNING: could not remove the isolated profile ${dataDir}:`, cleanupError.message);
+    }
   }
 }
 

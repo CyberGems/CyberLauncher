@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { createConfigPersistence } from '../electron/config-persistence';
 import { writeFileAtomic, writeFileAtomicSync } from '../shared/atomicFile';
+import { normalizeSurfaceTheme } from '../shared/surface';
 
 const original = {
   apps: [{ id: 1, name: 'Custom 日本語', path: 'C:\\Custom\\tool.exe', category: 'Mi categoría' }],
@@ -165,6 +166,22 @@ test('standalone synchronous backup writes also retry sharing violations without
   writeFileAtomicSync(file, JSON.stringify({ ...original, revision: 3 }));
   assert.equal(read().revision, 3);
   assert.equal(attempts, 2);
+});
+
+test('a legacy config without surfaceTheme keeps its data and normalizes to the default theme', async t => {
+  const { store, read } = fixture(t);
+  assert.equal(read().surfaceTheme, undefined);
+  const legacy = await store.read();
+  assert.ok(legacy);
+  assert.equal(normalizeSurfaceTheme(legacy.surfaceTheme), 'default');
+  assert.deepEqual(legacy.apps, original.apps);
+  assert.deepEqual(legacy.categories, original.categories);
+  assert.equal(legacy.language, 'it');
+  assert.deepEqual(legacy.customSetting, { keep: true });
+  await store.save({ ...legacy, surfaceTheme: normalizeSurfaceTheme(legacy.surfaceTheme) });
+  assert.equal(read().surfaceTheme, 'default');
+  assert.deepEqual(read().apps, original.apps);
+  assert.deepEqual(read().customSetting, { keep: true });
 });
 
 test('watcher suppression covers queued work and ends only after the final write settles', async t => {
