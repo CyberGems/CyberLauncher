@@ -2050,6 +2050,15 @@ export default function App() {
     return saved !== null ? saved === 'true' : true;
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // True when a modal dialog currently owns focus. Delayed autofocus of
+  // the main search must not steal focus back behind an open modal: the
+  // search input sits behind the overlay, and once focused there the
+  // dialog trap can no longer recover it with Tab (KB-001).
+  const modalOwnsFocus = () => {
+    const modal = document.querySelector('[role="dialog"][aria-modal="true"]');
+    const active = document.activeElement;
+    return !!modal && !!active && modal.contains(active);
+  };
   const launcherHeaderRef = useRef<HTMLElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -4606,6 +4615,7 @@ export default function App() {
           terminalInput.focus();
           return;
         }
+        if (modalOwnsFocus()) return;
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
       }, 50);
@@ -6127,7 +6137,7 @@ export default function App() {
   useEffect(() => {
     setSearchQuery('');
     setTimeout(() => {
-      searchInputRef.current?.focus();
+      if (!modalOwnsFocus()) searchInputRef.current?.focus();
     }, 100);
 
     // Fetch monitors
@@ -7361,7 +7371,9 @@ export default function App() {
         }
       }
 
-      if (e.code === 'KeyF' && (e.ctrlKey || e.metaKey)) {
+      // With a modal open, Ctrl+F belongs to that surface (Settings
+      // captures it for its own search); never pull focus behind it.
+      if (e.code === 'KeyF' && (e.ctrlKey || e.metaKey) && !isAnyModalOpen) {
         e.preventDefault();
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
@@ -8544,6 +8556,10 @@ export default function App() {
                 }
 
                 if (e.key === 'Tab') {
+                  // While a modal is open, Tab belongs to its focus trap:
+                  // intercepting it here (and preventing default) would
+                  // strand focus in this input behind the overlay.
+                  if (isAnyModalOpen) return;
                   e.preventDefault();
                   setSearchScope(prev => prev === 'cyber' ? 'system' : 'cyber');
                   return;

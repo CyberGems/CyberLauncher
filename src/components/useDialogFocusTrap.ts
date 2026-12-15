@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), ' +
@@ -10,21 +10,45 @@ const FOCUSABLE_SELECTOR =
  * restores the previously focused element on close. Panels should carry
  * tabIndex={-1} so they can receive the initial focus; when one does not,
  * the attribute is set here so focus() still lands on the panel.
+ *
+ * Capture and restore deliberately run in different phases:
+ * - Capture runs in a layout effect, before any passive effect, including
+ *   child autofocus effects (for example the settings search field
+ *   focusing itself on mount). It therefore still sees the element that
+ *   opened the dialog; capturing in a passive effect could already see an
+ *   element inside the dialog, which is gone by close time and would
+ *   leave focus on <body> instead of restoring it.
+ * - Restore runs in a passive cleanup, after exit-animation handling.
+ *   Panels mounted through AnimatePresence briefly refocus the exiting
+ *   panel while the exit starts; restoring in a layout cleanup would run
+ *   first and lose that race, then the unmount would drop focus to <body>.
  */
 export function useDialogFocusTrap(
   ref: RefObject<HTMLElement | null>,
   active: boolean,
   onEscape?: () => void,
 ): void {
-  useEffect(() => {
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
     if (!active) return;
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
 
-    const previousFocus = document.activeElement;
-    if (!dialog.contains(document.activeElement)) dialog.focus();
+    if (!dialog.contains(document.activeElement)) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+      dialog.focus();
+    }
+  }, [active, ref]);
+
+  useEffect(() => {
+    if (!active) return;
     return () => {
+      const previousFocus = previousFocusRef.current;
+      previousFocusRef.current = null;
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
         previousFocus.focus();
       }
