@@ -6201,7 +6201,7 @@ export default function App() {
   useEffect(() => {
     if (!isConfigLoaded || !window.electronAPI?.setDesktopCyberBotCatalog) return;
     window.electronAPI.setDesktopCyberBotCatalog({
-      language, favoriteIds, enableTooltips,
+      language, surfaceTheme, favoriteIds, enableTooltips,
       rememberPosition: cyberBot.rememberFloatingPosition,
       apps: apps.flatMap(shortcut => {
         if (!shortcut.path?.trim()) return [];
@@ -6212,7 +6212,7 @@ export default function App() {
         }];
       }),
     });
-  }, [isConfigLoaded, apps, favoriteIds, language, enableTooltips, getAppCategoryLabel, cyberBot.rememberFloatingPosition]);
+  }, [isConfigLoaded, apps, favoriteIds, language, surfaceTheme, enableTooltips, getAppCategoryLabel, cyberBot.rememberFloatingPosition]);
 
   const editableCategoryOptions = useMemo<CustomSelectOption[]>(() => {
     const locale = intlLocale;

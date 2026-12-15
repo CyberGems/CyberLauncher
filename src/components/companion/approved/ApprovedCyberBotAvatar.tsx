@@ -76,7 +76,7 @@ export default function ApprovedCyberBotAvatar({
     const equalizer = part('equalizerBars');
     equalizer?.classList.toggle('speaking-eq', speaking && face !== 'sleeping');
     equalizer?.classList.toggle('standby-eq', !speaking || face === 'sleeping');
-    equalizer?.querySelectorAll('rect').forEach(rect => rect.setAttribute('fill', face === 'alert' || face === 'storage' ? '#f59e0b' : '#00f0ff'));
+    equalizer?.querySelectorAll('rect').forEach(rect => rect.setAttribute('fill', face === 'alert' || face === 'storage' ? '#f59e0b' : '#38bdf8'));
   }, [face, speaking, canFloat, markup]);
 
   useLayoutEffect(() => {
@@ -217,7 +217,7 @@ export default function ApprovedCyberBotAvatar({
     data-cyberbot-face={face} data-cyberbot-speaking={speaking} data-cyberbot-traveling={isTraveling} data-cyberbot-presence={portalPhase}
     data-cyberbot-hover={hoverReaction ?? 'none'} data-cyberbot-return={returnReaction ?? 'none'}
     className={classes} style={{ width: size, height: size * 1.15,
-      '--eq-glow-color': face === 'alert' || face === 'storage' ? '#f59e0b' : '#00f0ff',
-      '--eq-peak-glow': face === 'alert' || face === 'storage' ? '#fef3c7' : '#cffafe',
+      '--eq-glow-color': face === 'alert' || face === 'storage' ? '#f59e0b' : '#38bdf8',
+      '--eq-peak-glow': face === 'alert' || face === 'storage' ? '#fef3c7' : '#e0f2fe',
     } as React.CSSProperties} dangerouslySetInnerHTML={innerHTML} />;
 }

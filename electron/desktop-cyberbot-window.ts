@@ -218,6 +218,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     if (avatarShown) {
       session.avatarWindow.webContents.send('desktop-cyberbot:present', true);
       session.avatarWindow.webContents.send('desktop-cyberbot:expanded', session.expanded);
+      session.avatarWindow.webContents.send('desktop-cyberbot:surface', session.catalog.surfaceTheme);
       session.avatarWindow.webContents.send('desktop-cyberbot:language', session.catalog.language);
       session.bubbleWindow.webContents.send('desktop-cyberbot:catalog', session.catalog);
     }
@@ -262,7 +263,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     const session = getSession(event);
     if (!session) return null;
     if (event.sender === session.avatarWindow.webContents) {
-      return { kind: 'avatar', language: session.catalog.language, expanded: session.expanded };
+      return { kind: 'avatar', language: session.catalog.language, surfaceTheme: session.catalog.surfaceTheme, expanded: session.expanded };
     }
     return { kind: 'bubble', catalog: session.catalog, placement: session.placement };
   });
@@ -517,6 +518,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
   const refreshCatalog = () => {
     if (!active) return;
     active.catalog = options.getCatalog();
+    active.avatarWindow.webContents.send('desktop-cyberbot:surface', active.catalog.surfaceTheme);
     active.avatarWindow.webContents.send('desktop-cyberbot:language', active.catalog.language);
     active.bubbleWindow.webContents.send('desktop-cyberbot:catalog', active.catalog);
   };
