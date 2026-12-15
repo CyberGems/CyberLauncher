@@ -211,5 +211,12 @@ execFileSync(process.execPath, ['scripts/check-docs.mjs'], { stdio: 'inherit' })
 // Packaging consumers use native Node ESM interop, without the TypeScript loader.
 execFileSync(process.execPath, ['--test', 'tests/dependency-compatibility.test.mjs', 'tests/squirrel-temp.test.mjs', 'tests/update-dependencies.test.mjs', 'tests/packaging-proxy.test.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['--import', 'tsx', '--test', 'tests/hotspot-gesture.test.ts', 'tests/windows-hotspot-cursor.test.ts', 'tests/indexer-settings.test.tsx', 'tests/accessible-names.test.ts', 'tests/uwp-icon.test.ts', 'tests/config-persistence.test.ts', 'tests/dev-server-url.test.ts', 'tests/workspace-i18n.test.ts', 'tests/native-i18n.test.ts', 'tests/history-quiet-i18n.test.ts', 'tests/settings-search.test.tsx'], { stdio: 'inherit' });
+// Static layer of the Keyboard Everywhere pilot: the documented local
+// shortcut inventory must still exist at its dispatch sites, and no local
+// chord may take a second modifier beyond the justified exemptions. The
+// runtime half (real key events against the built app) is `npm run
+// test:keyboard`; it stays out of smoke because it builds and launches
+// Electron, and smoke must remain fast and deterministic.
+execFileSync(process.execPath, ['--import', 'tsx', '--test', 'tests/keyboard-inventory.test.ts'], { stdio: 'inherit' });
 // Render the production companion artwork and exercise its deterministic idle timers.
 execFileSync(process.execPath, ['--import', './scripts/cyberbot-test-assets.mjs', '--import', 'tsx', '--test', 'tests/cyberbot.test.ts'], { stdio: 'inherit' });
