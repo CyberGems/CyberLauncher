@@ -7,7 +7,16 @@
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="stylesheet" href="/assets/fonts/outfit.css" />
     <title>CyberLauncher</title>
-    <!-- Critical paint: keep shell dark before CSS/JS bundle (avoids white flash on boot) -->
+    <!-- Surface first paint: mirror the persisted surfaceTheme before CSS/JS loads -->
+    <script>
+      try {
+        var __surface = localStorage.getItem('surfaceTheme');
+        document.documentElement.dataset.surface = (__surface === 'gray' || __surface === 'light') ? __surface : 'default';
+      } catch (e) {
+        document.documentElement.dataset.surface = 'default';
+      }
+    </script>
+    <!-- Critical paint: keep shell in the active surface before CSS/JS bundle (avoids white/dark flash on boot) -->
     <style>
       html, body, #root {
         margin: 0;
@@ -19,6 +28,13 @@
       body {
         overflow: hidden;
         background-color: #0a0f18;
+      }
+      html[data-surface="gray"], html[data-surface="gray"] body, html[data-surface="gray"] #root {
+        background-color: #09090b;
+      }
+      html[data-surface="light"], html[data-surface="light"] body, html[data-surface="light"] #root {
+        background-color: #eef1f6;
+        color-scheme: light;
       }
     </style>
   </head>

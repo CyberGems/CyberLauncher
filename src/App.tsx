@@ -4010,6 +4010,8 @@ export default function App() {
   useEffect(() => { localStorage.setItem('glassIntensity', glassIntensity.toString()); }, [glassIntensity]);
   useEffect(() => { localStorage.setItem('bgOpacity', bgOpacity.toString()); }, [bgOpacity]);
   useEffect(() => { localStorage.setItem('surfaceTheme', surfaceTheme); }, [surfaceTheme]);
+  // Carrier on <html> (not the root div) so body portals inherit the surface palette.
+  useEffect(() => { document.documentElement.dataset.surface = surfaceTheme; }, [surfaceTheme]);
   useEffect(() => { localStorage.setItem('activationShortcut', activationShortcut); }, [activationShortcut]);
   useEffect(() => { localStorage.setItem('cyberBotShortcut', cyberBotShortcut); }, [cyberBotShortcut]);
   useEffect(() => { 
@@ -7694,7 +7696,7 @@ export default function App() {
       : baseAlpha * 1.5; // Make more solid if no image
     
     return {
-      backgroundColor: `rgba(10, 15, 24, ${alpha})`,
+      backgroundColor: `color-mix(in srgb, var(--cl-glass) ${(alpha * 100).toFixed(4)}%, transparent)`,
       transition: isPeeking ? 'none' : 'background-color 0.25s ease, backdrop-filter 0.25s ease',
       ...(isBlurry && bgType === 'image' ? { 
         backdropFilter: glassIntensity === 0 ? 'none' : `blur(${((glassIntensity / 100) * 24).toFixed(1)}px)`,
@@ -7900,7 +7902,7 @@ export default function App() {
     <div 
       ref={rootRef}
       className="fixed inset-0 flex w-full h-full text-slate-300 font-sans overflow-hidden selection:bg-blue-500/30"
-      style={{ backgroundColor: '#0a0f18', ...getBackgroundStyle() }}
+      style={{ backgroundColor: 'var(--color-surface-0)', ...getBackgroundStyle() }}
       onDragOver={handleSystemDragOver}
       onDragLeave={handleSystemDragLeave}
       onDrop={handleSystemDrop}

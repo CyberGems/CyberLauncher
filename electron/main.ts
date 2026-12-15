@@ -2,6 +2,7 @@ import { translate } from '../shared/i18n/translate';
 import { nativeTrayLabels, trayMenuLabels, trayPinLabels, suiteDescriptions, desktopToastLocale } from '../shared/i18n/native';
 import { normalizeWorkspaceConfig, resolveWorkspaceLanguage, workspaceSettings } from '../shared/i18n/workspace';
 import { resolveLanguage, languageInfo, type LanguageCode } from '../shared/i18n/languages';
+import { normalizeSurfaceTheme, type SurfaceTheme } from '../shared/surface';
 import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
@@ -870,7 +871,7 @@ function createWindow() {
     alwaysOnTop: false,
     resizable: true,
     skipTaskbar: !showTaskbarIcon,
-    backgroundColor: '#0a0f18',
+    backgroundColor: SURFACE_PAINT_BACKGROUND[readConfiguredSurfaceTheme()],
     show: false,
     icon: getAppIcon(),
     webPreferences: {
@@ -888,7 +889,7 @@ function createWindow() {
   lastLoggedBackgroundThrottling = null;
   displayDiagnostics.write('window-created', displayWindowState());
 
-  try { mainWindow.setBackgroundColor('#0a0f18'); } catch { /* ignore */ }
+  try { mainWindow.setBackgroundColor(SURFACE_PAINT_BACKGROUND[readConfiguredSurfaceTheme()]); } catch { /* ignore */ }
 
   mainWindow.setResizable(true);
   // Position on target monitor WITHOUT maximize before first show —
@@ -902,10 +903,11 @@ function createWindow() {
   mainWindow.on('move', saveWindowState);
   mainWindow.on('resize', saveWindowState);
 
-  // Early paint: force dark document chrome as soon as DOM exists
+  // Early paint: force the configured surface document chrome as soon as DOM exists
   mainWindow.webContents.on('dom-ready', () => {
+    const surface = readConfiguredSurfaceTheme();
     mainWindow?.webContents.insertCSS(
-      'html,body,#root{margin:0;width:100%;height:100%;background-color:#0a0f18!important;color-scheme:dark;overflow:hidden}'
+      `html,body,#root{margin:0;width:100%;height:100%;background-color:${SURFACE_PAINT_BACKGROUND[surface]}!important;color-scheme:${surface === 'light' ? 'light' : 'dark'};overflow:hidden}`
     ).catch(() => {});
   });
 
@@ -1569,6 +1571,22 @@ function loadTrayConfig() {
     trayRecents = loadPersistedTrayRecents();
   }
 }
+
+function readConfiguredSurfaceTheme(): SurfaceTheme {
+  try {
+    if (fs.existsSync(CONFIG_FILE)) {
+      const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf-8')) as { surfaceTheme?: unknown };
+      return normalizeSurfaceTheme(cfg.surfaceTheme);
+    }
+  } catch { /* fall through to default */ }
+  return 'default';
+}
+
+const SURFACE_PAINT_BACKGROUND: Record<SurfaceTheme, string> = {
+  default: '#0a0f18',
+  gray: '#09090b',
+  light: '#eef1f6',
+};
 
 function isLauncherWindowVisible(): boolean {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
