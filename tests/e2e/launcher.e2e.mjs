@@ -417,7 +417,16 @@ async function main() {
       await page.evaluate(() => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('E2E-TERMINAL-OK')),
       'the terminal output must survive a minimize/restore',
     );
-    log('terminal survived a minimize/restore');
+    // Type without clicking again: the restore must have returned focus to the
+    // terminal input, and the shell session must still be alive.
+    await page.keyboard.type("Write-Output ('STILL-' + 'ALIVE')");
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('STILL-ALIVE'),
+      null,
+      { timeout: 30000 },
+    );
+    log('terminal survived a minimize/restore and still accepts input');
 
     await page.keyboard.press('Control+j');
     await terminal.waitFor({ state: 'detached', timeout: 15000 });
