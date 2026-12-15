@@ -8,6 +8,7 @@ import {
   PRESET_IMAGES,
   PACKAGED_BG_BY_FILENAME,
   normalizeBgImage,
+  normalizeBgType,
   toPresetThumbnailUrl,
 } from '../shared/backgrounds';
 
@@ -29,6 +30,15 @@ test('every PRESET_IMAGES entry has a 1920x1080 wallpaper and matching 480x270 t
     const thumbMeta = await sharp(thumbPath).metadata();
     assert.equal(thumbMeta.width, 480, `${thumbRel} width should be 480`);
     assert.equal(thumbMeta.height, 270, `${thumbRel} height should be 270`);
+  }
+});
+
+test('legacy solid background type migrates to gradient, unknown values to image', () => {
+  assert.equal(normalizeBgType('image'), 'image');
+  assert.equal(normalizeBgType('gradient'), 'gradient');
+  assert.equal(normalizeBgType('solid'), 'gradient');
+  for (const bogus of [undefined, null, '', 'sepia', 0, {}]) {
+    assert.equal(normalizeBgType(bogus), 'image', `expected image for ${JSON.stringify(bogus)}`);
   }
 });
 

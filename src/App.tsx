@@ -12,6 +12,7 @@ import {
   DEFAULT_BG_IMAGE,
   PRESET_IMAGES,
   normalizeBgImage,
+  normalizeBgType,
   toPackagedAssetUrl,
   toPresetThumbnailUrl,
   toThumbnailUrl,
@@ -57,7 +58,7 @@ import {
   Terminal, Globe, Lock, MousePointer2, Star,
   Search, Grid, List as ListIcon, Plus, Clock, History, Settings, Layers,
   Minus, Square, X, ChevronRight, ChevronDown, ChevronLeft, LayoutGrid, Image as ImageIcon,
-  Palette, Wallpaper, Droplets, Link, Keyboard, PenBox, Pencil, Trash2,
+  Palette, Wallpaper, Link, Keyboard, PenBox, Pencil, Trash2,
   Wifi, BatteryMedium, Volume2, Info, Monitor, Upload, Cpu,
   HardDrive, Minimize2, Shrink, Download, Power, FileJson, Package, Hexagon,
   FolderOpen, FolderPlus, Eye, EyeOff, Pin, Play, Pause, Timer, SlidersHorizontal, TerminalSquare,
@@ -170,21 +171,19 @@ const DEFAULT_SETUP_CATEGORY_IDS = new Set(INITIAL_CATEGORIES.map(category => ca
 
 const APPEARANCE_PREVIEW_IDLE_MS = 3000;
 
-const PRESET_SOLIDS = ['#0a0f18', '#1a1a2e', '#000000', '#111827', '#0f172a'];
 const PRESET_GRADIENTS = [
   'linear-gradient(to bottom right, #0f2027, #203a43, #2c5364)',
   'linear-gradient(to bottom right, #000000, #434343)',
   'linear-gradient(to bottom right, #141e30, #243b55)',
   'linear-gradient(to bottom right, #0f172a, #3b82f6)',
 ];
-/** Light-surface twins, same index/order as PRESET_GRADIENTS and PRESET_SOLIDS. */
+/** Light-surface twins, same index/order as PRESET_GRADIENTS. */
 const PRESET_GRADIENTS_LIGHT = [
   'linear-gradient(to bottom right, #dcecf1, #c3d9e4, #9fc3d6)',
   'linear-gradient(to bottom right, #f4f4f5, #cfcfd6)',
   'linear-gradient(to bottom right, #dfe7f2, #c2d2e6, #9db8d4)',
   'linear-gradient(to bottom right, #d8e6fc, #a9c8f5)',
 ];
-const PRESET_SOLIDS_LIGHT = ['#eef1f6', '#e7e5f2', '#f4f4f5', '#e9edf3', '#e8eef8'];
 
 const CyberIcon = ({ className, style }: { className?: string, style?: React.CSSProperties }) => (
   <div className={`relative ${className} flex items-center justify-center p-0.5`} style={style}>
@@ -3907,8 +3906,8 @@ export default function App() {
     void window.electronAPI.getConsoleCwd().then(cwd => { if (cwd) setConsoleCwd(cwd); }).catch(console.error);
   }, []);
 
-  const [bgType, setBgType] = useState<'image' | 'solid' | 'gradient'>(() => {
-    return (localStorage.getItem('bgType') as any) || 'image';
+  const [bgType, setBgType] = useState<'image' | 'gradient'>(() => {
+    return normalizeBgType(localStorage.getItem('bgType'));
   });
   const [bgImage, setBgImage] = useState(() => {
     return normalizeBgImage(localStorage.getItem('bgImage'));
@@ -3963,7 +3962,6 @@ export default function App() {
   const [showTrayRecents, setShowTrayRecents] = useState(() => localStorage.getItem('showTrayRecents') !== 'false');
   const [showSuiteRecommendations, setShowSuiteRecommendations] = useState(() => localStorage.getItem('showSuiteRecommendations') !== 'false');
   const [sidebarStatsCollapsed, setSidebarStatsCollapsed] = useState(() => localStorage.getItem('sidebarStatsCollapsed') === 'true');
-  const [bgColor, setBgColor] = useState(() => localStorage.getItem('bgColor') || PRESET_SOLIDS[0]);
   const [bgGradient, setBgGradient] = useState(() => localStorage.getItem('bgGradient') || PRESET_GRADIENTS[0]);
   const [glassIntensity, setGlassIntensity] = useState(() => {
     const saved = localStorage.getItem('glassIntensity');
@@ -4009,7 +4007,6 @@ export default function App() {
   useEffect(() => { localStorage.setItem('bgImage', bgImage); }, [bgImage]);
   useEffect(() => { localStorage.setItem('customImageUrl', customImageUrl); }, [customImageUrl]);
   useEffect(() => { localStorage.setItem('customSlotImage', customSlotImage); }, [customSlotImage]);
-  useEffect(() => { localStorage.setItem('bgColor', bgColor); }, [bgColor]);
   useEffect(() => { localStorage.setItem('resetOnLaunch', resetOnLaunch.toString()); }, [resetOnLaunch]);
   useEffect(() => { localStorage.setItem('startWithWindows', startWithWindows.toString()); }, [startWithWindows]);
   useEffect(() => { localStorage.setItem('startMinimized', startMinimized.toString()); }, [startMinimized]);
@@ -4265,7 +4262,7 @@ export default function App() {
             }
           }
           // Datos de UI pueden variar entre versiones sin problema
-          if (source.bgType) setBgType(source.bgType);
+          if (source.bgType !== undefined) setBgType(normalizeBgType(source.bgType));
           if (source.bgImage) setBgImage(normalizeBgImage(source.bgImage));
           if (source.customImageUrl !== undefined) setCustomImageUrl(source.customImageUrl);
           if (source.customSlotImage !== undefined) {
@@ -4275,7 +4272,6 @@ export default function App() {
             const normalized = normalizeBgImage(source.bgImage);
             if (!PRESET_IMAGES.includes(normalized)) setCustomSlotImage(normalized);
           }
-          if (source.bgColor) setBgColor(source.bgColor);
           if (source.bgGradient) setBgGradient(source.bgGradient);
           if (source.glassIntensity !== undefined) setGlassIntensity(source.glassIntensity);
           if (source.bgOpacity !== undefined) setBgOpacity(source.bgOpacity);
@@ -4427,8 +4423,8 @@ export default function App() {
   }, [isConfigLoaded, verifyBrokenAppsOnStartup, apps, t]);
 
   // Guardar automáticamente cada vez que algo cambie
-  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
-  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
+  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
+  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
 
   const forceSaveConfig = useCallback(async () => {
     if (!isElectron || !isConfigLoaded) return;
@@ -4466,7 +4462,7 @@ export default function App() {
         const appsClean = sanitizeAppsForSave(apps);
         cleanConfig = JSON.parse(JSON.stringify({
           apps: appsClean, categories, favoriteIds, taskbarAppIds,
-          bgType, bgImage, customImageUrl, customSlotImage, bgColor,
+          bgType, bgImage, customImageUrl, customSlotImage,
           bgGradient, glassIntensity, bgOpacity, surfaceTheme,
           startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
           hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen,
@@ -4499,7 +4495,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     apps, categories, favoriteIds, taskbarAppIds,
-    bgType, bgImage, customImageUrl, customSlotImage, bgColor,
+    bgType, bgImage, customImageUrl, customSlotImage,
     bgGradient, glassIntensity, bgOpacity, surfaceTheme,
     startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
     hotspotCorners, hotspotDelay,
@@ -4691,7 +4687,7 @@ export default function App() {
 
     const stateKeys = [
       'apps', 'categories', 'favoriteIds', 'taskbarAppIds', 'scheduledTasks',
-      'bgType', 'bgImage', 'customImageUrl', 'customSlotImage', 'bgColor',
+      'bgType', 'bgImage', 'customImageUrl', 'customSlotImage',
       'bgGradient', 'glassIntensity', 'bgOpacity', 'surfaceTheme',
       'startWithWindows', 'startMinimized', 'activationShortcut',
       'hotspotCorners', 'hotspotDelay',
@@ -4763,9 +4759,10 @@ export default function App() {
         setTaskbarAppIds(config.taskbarAppIds);
         localStorage.setItem('taskbarAppIds', JSON.stringify(config.taskbarAppIds));
       }
-      if (config.bgType) {
-        setBgType(config.bgType);
-        localStorage.setItem('bgType', config.bgType);
+      if (config.bgType !== undefined) {
+        const cleanBgType = normalizeBgType(config.bgType);
+        setBgType(cleanBgType);
+        localStorage.setItem('bgType', cleanBgType);
       }
       if (config.bgImage) {
         const cleanBgImage = normalizeBgImage(config.bgImage);
@@ -4789,10 +4786,6 @@ export default function App() {
           setCustomSlotImage(cleanBgImage);
           localStorage.setItem('customSlotImage', cleanBgImage);
         }
-      }
-      if (config.bgColor) {
-        setBgColor(config.bgColor);
-        localStorage.setItem('bgColor', config.bgColor);
       }
       if (config.bgGradient) {
         setBgGradient(config.bgGradient);
@@ -5417,7 +5410,6 @@ export default function App() {
     setBgImage(DEFAULT_BG_IMAGE);
     setCustomImageUrl('');
     setCustomSlotImage('');
-    setBgColor(PRESET_SOLIDS[0]);
     setBgGradient(PRESET_GRADIENTS[0]);
     setGlassIntensity(70);
     setBgOpacity(70);
@@ -5697,7 +5689,6 @@ export default function App() {
         bgImage,
         customImageUrl,
         customSlotImage,
-        bgColor,
         bgGradient,
         glassIntensity,
         bgOpacity,
@@ -5761,7 +5752,7 @@ export default function App() {
   }, [
     apps, categories, favoriteIds, taskbarAppIds, launchHistory, viewMode, cardScale,
     onboardingCompleted, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage,
-    bgColor, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized,
+    bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
     hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips,
     showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches,
@@ -5829,7 +5820,7 @@ export default function App() {
         try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch {}
       }
 
-      if (s.bgType !== undefined) setBgType(s.bgType);
+      if (s.bgType !== undefined) setBgType(normalizeBgType(s.bgType));
       if (s.bgImage !== undefined) setBgImage(normalizeBgImage(s.bgImage));
       if (s.customImageUrl !== undefined) setCustomImageUrl(s.customImageUrl);
       if (s.customSlotImage !== undefined) {
@@ -5841,7 +5832,6 @@ export default function App() {
         const normalized = normalizeBgImage(s.bgImage);
         if (!PRESET_IMAGES.includes(normalized)) setCustomSlotImage(normalized);
       }
-      if (s.bgColor !== undefined) setBgColor(s.bgColor);
       if (s.bgGradient !== undefined) setBgGradient(s.bgGradient);
       if (s.glassIntensity !== undefined) setGlassIntensity(s.glassIntensity);
       if (s.bgOpacity !== undefined) setBgOpacity(s.bgOpacity);
@@ -7692,22 +7682,17 @@ export default function App() {
         backgroundPosition: 'center'
       };
     }
-    if (bgType === 'solid') {
-      const lightIndex = PRESET_SOLIDS.indexOf(bgColor);
-      const color = surfaceTheme === 'light' && lightIndex >= 0 ? PRESET_SOLIDS_LIGHT[lightIndex] : bgColor;
-      return { backgroundColor: color };
-    }
     const lightIndex = PRESET_GRADIENTS.indexOf(bgGradient);
     const gradient = surfaceTheme === 'light' && lightIndex >= 0 ? PRESET_GRADIENTS_LIGHT[lightIndex] : bgGradient;
     return { backgroundImage: gradient };
   };
 
   const getGlassStyle = (baseAlpha: number, isBlurry: boolean = false) => {
-    // Adjust opacity based on 'glassIntensity' slider when an image is used, 
-    // or keep it more solid if solid/gradient is used to maintain contrast.
+    // Adjust opacity based on 'glassIntensity' slider when an image is used,
+    // or keep it more solid if a gradient is used to maintain contrast.
     const alpha = bgType === 'image' 
       ? Math.max(0.1, baseAlpha * (glassIntensity / 100)) 
-      : baseAlpha * 1.5; // Make more solid if no image
+      : baseAlpha * 1.5; // Make more solid without an image
     
     return {
       backgroundColor: `color-mix(in srgb, var(--cl-glass) ${(alpha * 100).toFixed(4)}%, transparent)`,
@@ -11792,8 +11777,7 @@ export default function App() {
                   <div role="group" aria-labelledby="settings-background-type" className="settings-choice-group flex-wrap">
                     {[
                       { id: 'image', icon: ImageIcon, label: t('app_bg_image') },
-                      { id: 'gradient', icon: Palette, label: t('app_bg_gradient') },
-                      { id: 'solid', icon: Droplets, label: t('app_bg_solid') }
+                      { id: 'gradient', icon: Palette, label: t('app_bg_gradient') }
                     ].map(type => (
                       <button
                         key={type.id}
@@ -12055,45 +12039,6 @@ export default function App() {
                     </div>
                   )}
 
-                  {bgType === 'solid' && (
-                    <div className="space-y-3">
-                      <h3 className="settings-section-title">
-                        <Droplets aria-hidden="true" />
-                        {t('appearance_solid_colors')}
-                      </h3>
-                      <div className="flex flex-wrap gap-3">
-                        {PRESET_SOLIDS.map((color, i) => (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              setBgColor(color);
-                              triggerPeek();
-                            }}
-                            className={`w-14 h-14 rounded-xl border-2 transition-all cursor-pointer ${
-                              bgColor === color ? 'border-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]' : 'border-transparent hover:border-white/20 shadow-inner'
-                            }`}
-                            style={{ backgroundColor: surfaceTheme === 'light' ? PRESET_SOLIDS_LIGHT[i] : color }}
-                          />
-                        ))}
-                        <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/20 flex items-center justify-center bg-black/40 hover:bg-black/60 transition-colors cursor-pointer ring-offset-[#0d131f] focus-within:ring-2 focus-within:ring-blue-500">
-                          <input 
-                            type="color" 
-                            value={bgColor}
-                            onInput={(e) => {
-                              setBgColor(e.currentTarget.value);
-                              triggerPeek();
-                            }}
-                            onChange={(e) => {
-                              setBgColor(e.target.value);
-                              triggerPeek();
-                            }}
-                            className="absolute inset-[-10px] w-20 h-20 opacity-0 cursor-pointer"
-                          />
-                          <Palette className="w-5 h-5 text-slate-400 pointer-events-none" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 </section>)}

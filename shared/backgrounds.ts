@@ -1,5 +1,17 @@
 export const DEFAULT_BG_IMAGE = 'bg_waves.jpg';
 
+/**
+ * Background kinds the UI offers. Legacy configs that still say 'solid'
+ * migrate to 'gradient' and the stored solid color is dropped, matching
+ * the suite pattern (CyberTray removed solid backgrounds with its
+ * surface themes).
+ */
+export type BgType = 'image' | 'gradient';
+
+export function normalizeBgType(value: unknown): BgType {
+  return value === 'gradient' || value === 'solid' ? 'gradient' : 'image';
+}
+
 /** Packaged presets only — relative names so they survive install on any PC. */
 export const PRESET_IMAGES = [
   DEFAULT_BG_IMAGE,
