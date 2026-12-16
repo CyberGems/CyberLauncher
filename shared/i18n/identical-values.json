@@ -119,6 +119,10 @@
     "native_monitor": {
       "value": "Monitor {number}",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
+    },
+    "app_tint_coral": {
+      "value": "Coral",
+      "reason": "Accepted identical spelling for a technical term or cognate in Español"
     }
   },
   "de": {
@@ -678,6 +682,10 @@
     },
     "native_monitor": {
       "value": "Monitor {number}",
+      "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
+    },
+    "app_tint_coral": {
+      "value": "Coral",
       "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
     }
   }

@@ -94,6 +94,7 @@ test('Appearance tab places the Surface Theme preview cards at the top with inta
 test('accent tints keep cyan first, include silver, fall back to cyan, and write all CSS tokens', () => {
   assert.equal(ACCENT_TINT_IDS[0], 'cyan', 'Cyan must remain first in the tint list');
   assert.equal(DEFAULT_ACCENT_TINT, 'cyan');
+  assert.ok(ACCENT_TINT_IDS.includes('coral'), 'Coral must be included');
   assert.ok(ACCENT_TINT_IDS.includes('silver'), 'Silver must be included for pure monochrome Gray');
   assert.equal(ACCENT_TINTS.length, ACCENT_TINT_IDS.length);
 
@@ -101,7 +102,7 @@ test('accent tints keep cyan first, include silver, fall back to cyan, and write
     assert.equal(isAccentTint(id), true);
     assert.equal(normalizeAccentTint(id), id);
   }
-  for (const bogus of [undefined, null, '', 'CYAN', 'pink', 'purple', 0, true, {}, []]) {
+  for (const bogus of [undefined, null, '', 'teal', 'CYAN', 'pink', 'purple', 0, true, {}, []]) {
     assert.equal(isAccentTint(bogus), false);
     assert.equal(normalizeAccentTint(bogus), 'cyan');
   }
