@@ -11644,7 +11644,60 @@ export default function App() {
                 </section>)}
 
                 {(settingsSearching || settingsTab === 'appearance') && (<section data-settings-search-tab="appearance" hidden={settingsTab !== 'appearance'} className="space-y-6">
-                <div className="space-y-4">
+                {/* Surface Theme Selector */}
+                <div className="space-y-3">
+                  <h3 id="settings-surface-theme" className="settings-section-title">
+                    <Layers aria-hidden="true" />
+                    {t('app_surface_title')}
+                  </h3>
+                  <p className="text-xs text-slate-400">{t('app_surface_desc')}</p>
+                  <div role="group" aria-labelledby="settings-surface-theme" className="surface-theme-grid">
+                    {([
+                      { id: 'default', label: t('app_surface_default') },
+                      { id: 'gray', label: t('app_surface_gray') },
+                      { id: 'light', label: t('app_surface_light') },
+                    ] as const).map(option => {
+                      const active = surfaceTheme === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => setSurfaceTheme(option.id)}
+                          aria-pressed={active}
+                          className="surface-theme-card"
+                        >
+                          <span aria-hidden="true" className={`surface-theme-preview surface-theme-preview--${option.id}`}>
+                            <span className="surface-theme-preview-rail">
+                              <span className="surface-theme-preview-line surface-theme-preview-line--accent" />
+                              <span className="surface-theme-preview-line" />
+                              <span className="surface-theme-preview-line" />
+                            </span>
+                            <span className="surface-theme-preview-main">
+                              <span className="surface-theme-preview-search" />
+                              <span className="surface-theme-preview-tiles">
+                                <span className="surface-theme-preview-tile" />
+                                <span className="surface-theme-preview-tile" />
+                                <span className="surface-theme-preview-tile" />
+                                <span className="surface-theme-preview-tile" />
+                              </span>
+                            </span>
+                            <span className="surface-theme-preview-side">
+                              <span className="surface-theme-preview-line" />
+                              <span className="surface-theme-preview-line" />
+                              <span className="surface-theme-preview-bot" />
+                            </span>
+                          </span>
+                          <span className="surface-theme-card-footer">
+                            <span className="surface-theme-card-label">{option.label}</span>
+                            {active && <Check className="surface-theme-card-check" aria-hidden="true" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-4 settings-section-divider">
                   {/* Scale Selection */}
                   <div className="space-y-3">
                     <h3 className="settings-section-title">
@@ -11761,37 +11814,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Surface Theme Selector */}
-                <div className="space-y-3">
-                  <h3 id="settings-surface-theme" className="settings-section-title">
-                    <Layers aria-hidden="true" />
-                    {t('app_surface_title')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('app_surface_desc')}</p>
-                  <div role="group" aria-labelledby="settings-surface-theme" className="settings-choice-group">
-                    {([
-                      { id: 'default', label: t('app_surface_default'), swatch: '#0a0f18', dot: '#22d3ee' },
-                      { id: 'gray', label: t('app_surface_gray'), swatch: '#27272a', dot: '#d4d4d8' },
-                      { id: 'light', label: t('app_surface_light'), swatch: '#eef1f6', dot: '#0e7490' },
-                    ] as const).map(option => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => setSurfaceTheme(option.id)}
-                        aria-pressed={surfaceTheme === option.id}
-                        className="settings-option flex-1"
-                      >
-                        <span aria-hidden="true" className="w-4 h-4 rounded-full border border-white/20 shrink-0 relative overflow-hidden" style={{ backgroundColor: option.swatch }}>
-                          <span className="absolute right-[2px] top-[2px] w-1.5 h-1.5 rounded-full" style={{ backgroundColor: option.dot }} />
-                        </span>
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Background Type Selector */}
-                <div className="space-y-3">
+                <div className="space-y-3 settings-section-divider">
                   <h3 id="settings-background-type" className="settings-section-title">
                     <Wallpaper aria-hidden="true" />
                     {t('app_bg_type')}

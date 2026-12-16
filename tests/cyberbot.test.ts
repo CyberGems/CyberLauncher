@@ -1707,10 +1707,13 @@ test('floating CyberBot visibility is loaded, saved, and restored by the desktop
   assert.ok(windowSource.includes('options.onRequestedChange?.(requested)'));
 });
 
-test('approved SVG uses valid lowercase gradient attributes, draws a uniform 1.6px helmet rim, and adapts to Light theme', () => {
+test('approved SVG uses valid lowercase gradient attributes, preserves the matte-black dark base shell, draws a uniform 1.6px helmet rim, and adapts to Light theme', () => {
   const svg = readFileSync('src/components/companion/approved/cyberbot-approved.svg', 'utf8');
   assert.equal(/\bstop(?:Color|Opacity)=/.test(svg), false, 'SVG gradients must use kebab-case stop-color/stop-opacity attributes');
-  assert.ok(svg.includes('stop-color="#1e293b"'));
+  for (const stopClass of ['cb-helm-stop-0', 'cb-forehead-stop-0', 'cb-torso-stop-0', 'cb-pod-stop-0', 'cb-screen-stop-0', 'cb-rim-stop-0']) {
+    assert.ok(svg.includes(`class="${stopClass}"`), `Missing gradient stop class ${stopClass}`);
+    assert.match(svg, new RegExp(`class="${stopClass}"[^>]*stop-color="#000000"`), `${stopClass} must keep the original dark base stop-color="#000000"`);
+  }
   assert.ok(svg.includes('stop-opacity="0.55"'));
 
   const crestIdx = svg.indexOf('id="crestVariants"');

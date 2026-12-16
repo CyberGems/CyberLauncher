@@ -19,44 +19,44 @@
 
                 <!-- High-Contrast Helm Gradient (Deep Slate & Obsidian) -->
                 <linearGradient id="helmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-helm-stop-0" offset="0%" stop-color="#1e293b" />
-                  <stop class="cb-helm-stop-1" offset="45%" stop-color="#0f172a" />
-                  <stop class="cb-helm-stop-2" offset="100%" stop-color="#080e1a" />
+                  <stop class="cb-helm-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-helm-stop-1" offset="45%" stop-color="#000000" />
+                  <stop class="cb-helm-stop-2" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- Helm Forehead Cobalt Shell (Inspired by Capture 2) -->
                 <linearGradient id="foreheadCobaltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-forehead-stop-0" offset="0%" stop-color="#2563eb" />
-                  <stop class="cb-forehead-stop-1" offset="60%" stop-color="#1e3a8a" />
-                  <stop class="cb-forehead-stop-2" offset="100%" stop-color="#0f172a" />
+                  <stop class="cb-forehead-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-forehead-stop-1" offset="60%" stop-color="#000000" />
+                  <stop class="cb-forehead-stop-2" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- Torso Gradient (Cobalt Shadow to Midnight) -->
                 <linearGradient id="torsoGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-torso-stop-0" offset="0%" stop-color="#131e3a" />
-                  <stop class="cb-torso-stop-1" offset="55%" stop-color="#0a1024" />
-                  <stop class="cb-torso-stop-2" offset="100%" stop-color="#0d172e" />
+                  <stop class="cb-torso-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-torso-stop-1" offset="55%" stop-color="#000000" />
+                  <stop class="cb-torso-stop-2" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- Pod Outer Shell Gradient -->
                 <linearGradient id="podGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-pod-stop-0" offset="0%" stop-color="#2563eb" />
-                  <stop class="cb-pod-stop-1" offset="40%" stop-color="#1e293b" />
-                  <stop class="cb-pod-stop-2" offset="100%" stop-color="#0f172a" />
+                  <stop class="cb-pod-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-pod-stop-1" offset="40%" stop-color="#000000" />
+                  <stop class="cb-pod-stop-2" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- OLED Glass Screen Gradient -->
                 <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-screen-stop-0" offset="0%" stop-color="#020617" />
-                  <stop class="cb-screen-stop-1" offset="100%" stop-color="#071026" />
+                  <stop class="cb-screen-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-screen-stop-1" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- High-Contrast Cyan Rim Lighting Gradient (Sharp definition on dark backgrounds) -->
                 <linearGradient id="rimCyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop class="cb-rim-stop-0" offset="0%" stop-color="#00f0ff" />
-                  <stop class="cb-rim-stop-1" offset="45%" stop-color="#38bdf8" />
-                  <stop class="cb-rim-stop-2" offset="85%" stop-color="#00f0ff" />
-                  <stop class="cb-rim-stop-3" offset="100%" stop-color="#22d3ee" />
+                  <stop class="cb-rim-stop-0" offset="0%" stop-color="#000000" />
+                  <stop class="cb-rim-stop-1" offset="45%" stop-color="#000000" />
+                  <stop class="cb-rim-stop-2" offset="85%" stop-color="#000000" />
+                  <stop class="cb-rim-stop-3" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
                 <!-- Pure Cyan Core Gradient (No grey, 100% electric cyan plasma) -->
