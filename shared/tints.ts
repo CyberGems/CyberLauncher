@@ -9,7 +9,7 @@ import type { SurfaceTheme } from './surface';
  */
 export const ACCENT_TINT_IDS = [
   'cyan',
-  'teal',
+  'coral',
   'blue',
   'violet',
   'green',
@@ -79,15 +79,15 @@ export const ACCENT_TINTS: readonly AccentTint[] = [
     light: face('#0e7490', '#155e75', '#ffffff'),
   },
   {
-    id: 'teal',
+    id: 'coral',
     scale: {
-      50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4',
-      400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
-      800: '#115e59', 900: '#134e4a', 950: '#042f2e',
+      50: '#fff5f2', 100: '#ffe5dc', 200: '#ffcab8', 300: '#ffa488',
+      400: '#fb7b54', 500: '#ea5c32', 600: '#d4481f', 700: '#c2411b',
+      800: '#9e3415', 900: '#7f2c14', 950: '#451407',
     },
-    default: face('#2dd4bf', '#14b8a6', '#042f2e'),
-    gray: face('#2dd4bf', '#14b8a6', '#042f2e'),
-    light: face('#0f766e', '#115e59', '#ffffff'),
+    default: face('#fb7b54', '#f26b42', '#020617'),
+    gray: face('#fb7b54', '#f26b42', '#09090b'),
+    light: face('#c2411b', '#9e3415', '#ffffff'),
   },
   {
     id: 'blue',

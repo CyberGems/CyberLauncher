@@ -30,7 +30,7 @@ import {
 
 const ACCENT_TINT_LABEL_KEYS = {
   cyan: 'app_tint_cyan',
-  teal: 'app_tint_teal',
+  coral: 'app_tint_coral',
   blue: 'app_tint_blue',
   violet: 'app_tint_violet',
   green: 'app_tint_green',
