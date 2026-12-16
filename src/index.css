@@ -387,6 +387,12 @@ body,
 [data-surface="light"] .settings-option[aria-pressed="true"] { border-color: rgb(14 116 144 / 0.35); background-color: rgb(14 116 144 / 0.12); color: #155e75; }
 [data-surface="light"] .settings-option[aria-pressed="true"]:hover:not(:disabled) { background-color: rgb(14 116 144 / 0.18); }
 [data-surface="light"] .settings-choice-group { border-color: rgb(100 116 139 / 0.12); background-color: #eef1f6; }
+[data-surface="light"] .surface-theme-card { border-color: rgb(100 116 139 / 0.16); background-color: #f7f9fc; color: #475569; }
+[data-surface="light"] .surface-theme-card:hover:not(:disabled) { border-color: rgb(100 116 139 / 0.34); background-color: #ffffff; color: #1f2733; }
+[data-surface="light"] .surface-theme-card[aria-pressed="true"] { border-color: #0e7490; background-color: rgb(14 116 144 / 0.09); color: #155e75; box-shadow: 0 0 0 1px rgb(14 116 144 / 0.25); }
+[data-surface="light"] .surface-theme-card[aria-pressed="true"]:hover:not(:disabled) { background-color: rgb(14 116 144 / 0.14); }
+[data-surface="light"] .surface-theme-card:focus-visible { outline-color: rgb(14 116 144 / 0.7); }
+[data-surface="light"] .surface-theme-card-check { color: #0e7490; }
 [data-surface="light"] .settings-slider { background-color: #dbe4ef; }
 [data-surface="light"] .settings-field { border-color: rgb(100 116 139 / 0.3); background-color: #ffffff; color: #1f2733; }
 [data-surface="light"] .settings-icon { border-color: rgb(100 116 139 / 0.16); background-color: rgb(51 65 85 / 0.05); }
@@ -410,6 +416,12 @@ body,
 [data-surface="gray"] .config-brand-copyright { color: #a1a1aa; }
 [data-surface="gray"] body[data-cl-drag="favorites"] [data-cl-drop="favorites"],
 [data-surface="gray"] body[data-cl-drag="taskbar"] [data-cl-drop="taskbar"] { box-shadow: inset 0 0 0 1px rgb(212 212 216 / 0.3); background-color: rgb(212 212 216 / 0.06); }
+[data-surface="gray"] .surface-theme-card { border-color: rgb(255 255 255 / 0.08); background-color: #131316; color: #a1a1aa; }
+[data-surface="gray"] .surface-theme-card:hover:not(:disabled) { border-color: rgb(255 255 255 / 0.18); background-color: #18181b; color: #f4f4f5; }
+[data-surface="gray"] .surface-theme-card[aria-pressed="true"] { border-color: rgb(212 212 216 / 0.6); background-color: rgb(212 212 216 / 0.1); color: #fafafa; box-shadow: 0 0 0 1px rgb(212 212 216 / 0.22); }
+[data-surface="gray"] .surface-theme-card[aria-pressed="true"]:hover:not(:disabled) { background-color: rgb(212 212 216 / 0.14); }
+[data-surface="gray"] .surface-theme-card:focus-visible { outline-color: rgb(212 212 216 / 0.7); }
+[data-surface="gray"] .surface-theme-card-check { color: #d4d4d8; }
 
 /* Gray keeps the Default dark CyberBot avatar and speech bubble palette;
    Light adapts CyberBot (via cyberbot-integration.css) and its in-app
@@ -1108,6 +1120,222 @@ button[disabled] .btn-kbd {
 
 .settings-choice-group {
   @apply flex gap-1 rounded-xl border border-white/5 bg-black/40 p-1;
+}
+
+.surface-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.surface-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background-color: rgb(0 0 0 / 0.3);
+  color: #94a3b8;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.surface-theme-card:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 0.18);
+  background-color: rgb(255 255 255 / 0.06);
+  color: #f1f5f9;
+}
+
+.surface-theme-card[aria-pressed="true"] {
+  border-color: rgb(34 211 238 / 0.65);
+  background-color: rgb(6 182 212 / 0.12);
+  color: #cffafe;
+  box-shadow: 0 0 0 1px rgb(34 211 238 / 0.25);
+}
+
+.surface-theme-card[aria-pressed="true"]:hover:not(:disabled) {
+  background-color: rgb(6 182 212 / 0.17);
+}
+
+.surface-theme-card:focus-visible {
+  outline: 2px solid rgb(34 211 238 / 0.7);
+  outline-offset: 2px;
+}
+
+.surface-theme-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0 0.125rem;
+}
+
+.surface-theme-card-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.surface-theme-card-check {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: #22d3ee;
+}
+
+/* Fixed swatch palette per theme so previews always depict their target
+   surface regardless of the active theme. */
+.surface-theme-preview {
+  display: grid;
+  grid-template-columns: 0.26fr 1fr 0.34fr;
+  width: 100%;
+  height: 3.375rem;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.surface-theme-preview-rail,
+.surface-theme-preview-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem;
+}
+
+.surface-theme-preview-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  padding: 0.375rem;
+}
+
+.surface-theme-preview-line {
+  display: block;
+  height: 0.25rem;
+  border-radius: 9999px;
+}
+
+.surface-theme-preview-search {
+  display: block;
+  width: 78%;
+  height: 0.3125rem;
+  border-radius: 9999px;
+}
+
+.surface-theme-preview-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.surface-theme-preview-tile {
+  display: block;
+  border-radius: 0.25rem;
+}
+
+.surface-theme-preview-bot {
+  display: block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-top: auto;
+  margin-left: auto;
+  border-radius: 9999px;
+}
+
+.surface-theme-preview--default {
+  background: #0a0f18;
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+.surface-theme-preview--default .surface-theme-preview-rail {
+  background: #080d1a;
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+}
+.surface-theme-preview--default .surface-theme-preview-main {
+  background: linear-gradient(135deg, #0d1628 0%, #090f1c 100%);
+}
+.surface-theme-preview--default .surface-theme-preview-side {
+  background: #0b1324;
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+.surface-theme-preview--default .surface-theme-preview-line { background: rgb(148 163 184 / 0.35); }
+.surface-theme-preview--default .surface-theme-preview-line--accent { background: #22d3ee; }
+.surface-theme-preview--default .surface-theme-preview-search {
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(34 211 238 / 0.3);
+}
+.surface-theme-preview--default .surface-theme-preview-tile {
+  background: #0f172a;
+  border: 1px solid rgb(255 255 255 / 0.09);
+}
+.surface-theme-preview--default .surface-theme-preview-bot {
+  background: #22d3ee;
+  box-shadow: 0 0 6px rgb(34 211 238 / 0.6);
+}
+
+.surface-theme-preview--gray {
+  background: #09090b;
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+.surface-theme-preview--gray .surface-theme-preview-rail {
+  background: #111113;
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+}
+.surface-theme-preview--gray .surface-theme-preview-main {
+  background: linear-gradient(135deg, #1b1b1f 0%, #101012 100%);
+}
+.surface-theme-preview--gray .surface-theme-preview-side {
+  background: #141416;
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+.surface-theme-preview--gray .surface-theme-preview-line { background: rgb(161 161 170 / 0.32); }
+.surface-theme-preview--gray .surface-theme-preview-line--accent { background: #d4d4d8; }
+.surface-theme-preview--gray .surface-theme-preview-search {
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid rgb(212 212 216 / 0.25);
+}
+.surface-theme-preview--gray .surface-theme-preview-tile {
+  background: #18181b;
+  border: 1px solid rgb(255 255 255 / 0.09);
+}
+.surface-theme-preview--gray .surface-theme-preview-bot {
+  background: #d4d4d8;
+}
+
+.surface-theme-preview--light {
+  background: #eef1f6;
+  border: 1px solid rgb(15 23 42 / 0.14);
+}
+.surface-theme-preview--light .surface-theme-preview-rail {
+  background: #f7f9fc;
+  border-right: 1px solid rgb(15 23 42 / 0.1);
+}
+.surface-theme-preview--light .surface-theme-preview-main {
+  background: linear-gradient(135deg, #ffffff 0%, #e5ebf3 100%);
+}
+.surface-theme-preview--light .surface-theme-preview-side {
+  background: #f7f9fc;
+  border-left: 1px solid rgb(15 23 42 / 0.1);
+}
+.surface-theme-preview--light .surface-theme-preview-line { background: rgb(71 85 105 / 0.28); }
+.surface-theme-preview--light .surface-theme-preview-line--accent { background: #0e7490; }
+.surface-theme-preview--light .surface-theme-preview-search {
+  background: #ffffff;
+  border: 1px solid rgb(14 116 144 / 0.28);
+}
+.surface-theme-preview--light .surface-theme-preview-tile {
+  background: #ffffff;
+  border: 1px solid rgb(15 23 42 / 0.1);
+}
+.surface-theme-preview--light .surface-theme-preview-bot {
+  background: #0e7490;
 }
 
 .settings-slider {
