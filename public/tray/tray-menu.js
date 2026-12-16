@@ -772,6 +772,14 @@ function initIpc() {
         document.documentElement.lang = state.htmlLang;
         document.title = state.windowTitle;
         document.documentElement.dataset.surface = ['default', 'gray', 'light'].includes(state.surfaceTheme) ? state.surfaceTheme : 'default';
+        if (state.accentTint) document.documentElement.dataset.tint = state.accentTint;
+        if (state.accentPalette) {
+          const rootStyle = document.documentElement.style;
+          rootStyle.setProperty('--accent', state.accentPalette.accent);
+          rootStyle.setProperty('--accent-strong', state.accentPalette.accentStrong);
+          rootStyle.setProperty('--accent-rgb', state.accentPalette.rgbComma);
+          rootStyle.setProperty('--accent-on', state.accentPalette.onAccent);
+        }
         currentState = { ...currentState, ...state };
         if (state.resetView) {
           cancelFlyoutTimers();

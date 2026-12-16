@@ -1,14 +1,16 @@
 :root {
   color-scheme: dark;
   --accent: #22d3ee;
+  --accent-strong: #06b6d4;
   --accent-rgb: 34, 211, 238;
-  --accent-glow: rgba(34, 211, 238, 0.2);
-  --border: rgba(34, 211, 238, 0.22);
+  --accent-on: #020617;
+  --accent-glow: rgba(var(--accent-rgb), 0.2);
+  --border: rgba(var(--accent-rgb), 0.22);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
-  --bg-hover: rgba(34, 211, 238, 0.09);
+  --bg-hover: rgba(var(--accent-rgb), 0.09);
   --bg-card: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(10, 15, 26, 0.98) 60%, rgba(6, 10, 19, 0.99) 100%);
 }
 
@@ -510,7 +512,7 @@ html, body {
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--accent);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 1.5px 5px;
@@ -535,7 +537,7 @@ html, body {
 }
 
 .item-toggle.on {
-  background: #06b6d4;
+  background: var(--accent-strong);
 }
 
 .item-toggle-knob {
@@ -559,7 +561,7 @@ html, body {
 .item-toggle.on .item-toggle-knob {
   transform: translateX(20px);
   background: #fff;
-  color: #06b6d4;
+  color: var(--accent-strong);
 }
 
 .item-toggle.on .item-toggle-knob::after {
@@ -692,39 +694,36 @@ html, body {
   }
 }
 
-/* Suite surface themes, fed by the surfaceTheme IPC state field.
-   Gray neutralizes the accent (branding wordmarks keep their sky color);
-   Light pales the card and darkens text/accent for AA. */
+/* Suite surface themes, fed by the surfaceTheme & accentPalette IPC state fields.
+   Gray keeps the active accent tint (default cyan or user choice including Silver);
+   Light pales the card and uses Light-calibrated accent tokens for AA. */
 html[data-surface="gray"] {
   color-scheme: dark;
-  --accent: #d4d4d8;
-  --accent-rgb: 212, 212, 216;
-  --accent-glow: rgba(212, 212, 216, 0.2);
-  --border: rgba(212, 212, 216, 0.22);
   --text-main: #fafafa;
   --text-muted: #a1a1aa;
   --text-dim: #71717a;
-  --bg-hover: rgba(212, 212, 216, 0.09);
   --bg-card: linear-gradient(165deg, rgba(24, 24, 27, 0.97) 0%, rgba(15, 15, 17, 0.98) 60%, rgba(9, 9, 11, 0.99) 100%);
 }
 
 html[data-surface="gray"] .item-shortcut,
-html[data-surface="gray"] .status-dot.idle { color: #d4d4d8; }
+html[data-surface="gray"] .status-dot.idle { color: var(--accent); }
 
-html[data-surface="gray"] .item-toggle.on { background: #71717a; }
-html[data-surface="gray"] .item-toggle.on .item-toggle-knob { color: #71717a; }
+html[data-surface="gray"] .item-toggle.on { background: var(--accent-strong); }
+html[data-surface="gray"] .item-toggle.on .item-toggle-knob { color: var(--accent-strong); }
 
 html[data-surface="light"] {
   color-scheme: light;
   --accent: #0e7490;
+  --accent-strong: #155e75;
   --accent-rgb: 14, 116, 144;
-  --accent-glow: rgba(14, 116, 144, 0.16);
-  --border: rgba(14, 116, 144, 0.28);
+  --accent-on: #ffffff;
+  --accent-glow: rgba(var(--accent-rgb), 0.16);
+  --border: rgba(var(--accent-rgb), 0.28);
   --border-subtle: rgba(31, 41, 51, 0.1);
   --text-main: #1f2733;
   --text-muted: #475569;
   --text-dim: #5b6b7f;
-  --bg-hover: rgba(14, 116, 144, 0.1);
+  --bg-hover: rgba(var(--accent-rgb), 0.1);
   --bg-card: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 249, 252, 0.98) 60%, rgba(238, 241, 246, 0.99) 100%);
 }
 
@@ -749,10 +748,10 @@ html[data-surface="light"] .head:focus-visible .head-title-accent { color: #155e
 html[data-surface="light"] .head:hover .head-ver,
 html[data-surface="light"] .head:focus-visible .head-ver { color: #475569; }
 
-html[data-surface="light"] .back-btn:hover { color: #155e75; }
+html[data-surface="light"] .back-btn:hover { color: var(--accent-strong); }
 html[data-surface="light"] .suite-brand-name { color: #0369a1; }
 html[data-surface="light"] .suite-brand-mark:hover .suite-brand-name { color: #1f2733; }
-html[data-surface="light"] .status-dot.idle { color: #0284c7; }
+html[data-surface="light"] .status-dot.idle { color: var(--accent); }
 html[data-surface="light"] .submenu-divider { background: rgba(31, 41, 51, 0.08); }
 
 html[data-surface="light"] .item:hover,
@@ -763,15 +762,15 @@ html[data-surface="light"] .item:focus-visible .item-name { color: #1f2733; }
 html[data-surface="light"] .item-danger:hover { color: #991b1b; }
 
 html[data-surface="light"] .item-shortcut {
-  color: #0e7490;
+  color: var(--accent);
   background: rgba(31, 41, 51, 0.06);
   border-color: rgba(31, 41, 51, 0.14);
 }
 
 html[data-surface="light"] .item-toggle { background: #cbd5e1; }
 html[data-surface="light"] .item-toggle:not(.on):hover { background: #b6c2d2; }
-html[data-surface="light"] .item-toggle.on { background: #0e7490; }
-html[data-surface="light"] .item-toggle.on .item-toggle-knob { color: #0e7490; }
+html[data-surface="light"] .item-toggle.on { background: var(--accent); }
+html[data-surface="light"] .item-toggle.on .item-toggle-knob { color: var(--accent); }
 
 /* Tooltip bubbles stay dark in Light (dark chip, light text). */
 html[data-surface="light"] [data-tooltip]::after { color: #f1f5f9; }

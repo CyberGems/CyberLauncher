@@ -9,7 +9,31 @@ import {
   isSurfaceTheme,
   normalizeSurfaceTheme,
 } from '../shared/surface';
+import {
+  ACCENT_TINT_IDS,
+  DEFAULT_ACCENT_TINT,
+  ACCENT_TINTS,
+  accentTintVars,
+  applyAccentTint,
+  isAccentTint,
+  normalizeAccentTint,
+} from '../shared/tints';
 import { createConfigPersistence } from '../electron/config-persistence';
+
+function relativeLuminance(hex: string): number {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
 
 test('normalizeSurfaceTheme keeps the three shipped values and falls back to default', () => {
   assert.deepEqual([...SURFACE_THEMES], ['default', 'gray', 'light']);
@@ -65,4 +89,127 @@ test('Appearance tab places the Surface Theme preview cards at the top with inta
   }
   assert.ok(indexCss.includes('[data-surface="gray"] .surface-theme-card'));
   assert.ok(indexCss.includes('[data-surface="light"] .surface-theme-card'));
+});
+
+test('accent tints keep cyan first, include silver, fall back to cyan, and write all CSS tokens', () => {
+  assert.equal(ACCENT_TINT_IDS[0], 'cyan', 'Cyan must remain first in the tint list');
+  assert.equal(DEFAULT_ACCENT_TINT, 'cyan');
+  assert.ok(ACCENT_TINT_IDS.includes('silver'), 'Silver must be included for pure monochrome Gray');
+  assert.equal(ACCENT_TINTS.length, ACCENT_TINT_IDS.length);
+
+  for (const id of ACCENT_TINT_IDS) {
+    assert.equal(isAccentTint(id), true);
+    assert.equal(normalizeAccentTint(id), id);
+  }
+  for (const bogus of [undefined, null, '', 'CYAN', 'pink', 'purple', 0, true, {}, []]) {
+    assert.equal(isAccentTint(bogus), false);
+    assert.equal(normalizeAccentTint(bogus), 'cyan');
+  }
+
+  const assigned = new Map<string, string>();
+  const mockRoot = {
+    dataset: {} as Record<string, string | undefined>,
+    style: {
+      setProperty(name: string, value: string) {
+        assigned.set(name, value);
+      },
+    },
+  };
+  const applied = applyAccentTint(mockRoot, 'violet', 'gray');
+  assert.equal(applied, 'violet');
+  assert.equal(mockRoot.dataset.tint, 'violet');
+
+  const expectedVars = accentTintVars('violet', 'gray');
+  for (const [key, val] of Object.entries(expectedVars)) {
+    assert.equal(assigned.get(key), val, `Expected ${key} to match accentTintVars`);
+  }
+  for (const requiredKey of [
+    '--color-accent',
+    '--color-accent-strong',
+    '--color-accent-rgb',
+    '--color-accent-on',
+    '--color-cyan-50',
+    '--color-cyan-400',
+    '--color-cyan-950',
+  ]) {
+    assert.ok(assigned.has(requiredKey), `Missing CSS variable ${requiredKey}`);
+  }
+});
+
+test('every accent tint satisfies WCAG 2.1 AA >= 4.5:1 across Default, Gray, and Light panels and onAccent ink', () => {
+  const panelBackgrounds: Record<'default' | 'gray' | 'light', readonly string[]> = {
+    default: ['#0d131f', '#151e2e'],
+    gray: ['#18181b', '#27272a'],
+    light: ['#ffffff', '#eef1f6'],
+  };
+
+  for (const tint of ACCENT_TINTS) {
+    for (const surface of SURFACE_THEMES) {
+      const face = tint[surface];
+      for (const bg of panelBackgrounds[surface]) {
+        const accentContrast = contrastRatio(face.accent, bg);
+        const strongContrast = contrastRatio(face.accentStrong, bg);
+        assert.ok(
+          accentContrast >= 4.5,
+          `${tint.id}/${surface} accent ${face.accent} vs ${bg} = ${accentContrast.toFixed(2)} (< 4.5)`
+        );
+        assert.ok(
+          strongContrast >= 4.5,
+          `${tint.id}/${surface} accentStrong ${face.accentStrong} vs ${bg} = ${strongContrast.toFixed(2)} (< 4.5)`
+        );
+      }
+      const onContrast = contrastRatio(face.onAccent, face.accent);
+      assert.ok(
+        onContrast >= 4.5,
+        `${tint.id}/${surface} onAccent ${face.onAccent} on ${face.accent} = ${onContrast.toFixed(2)} (< 4.5)`
+      );
+    }
+  }
+});
+
+test('accentTint survives the config-file persistence round trip and normalizes bogus values', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-tint-test-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'config.json');
+  fs.writeFileSync(file, JSON.stringify({ apps: [], surfaceTheme: 'gray' }));
+  const store = createConfigPersistence(file);
+
+  await store.save({ accentTint: 'violet' });
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(saved.accentTint, 'violet');
+  assert.equal(saved.surfaceTheme, 'gray');
+  assert.equal(normalizeAccentTint(saved.accentTint), 'violet');
+
+  await store.save({ accentTint: 'neon-pink' });
+  const reopened = await createConfigPersistence(file).read();
+  assert.equal(reopened?.accentTint, 'neon-pink');
+  assert.equal(normalizeAccentTint(reopened?.accentTint), 'cyan');
+});
+
+test('Appearance tab places Accent Tint right after Surface Theme, keeps it enabled on Gray, and Gray CSS does not hardcode zinc cyan tokens', () => {
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const tabStart = appSource.indexOf('data-settings-search-tab="appearance"');
+  assert.ok(tabStart > 0);
+  const appearanceSection = appSource.slice(tabStart, appSource.indexOf('</section>', tabStart));
+
+  const themeIdx = appearanceSection.indexOf('id="settings-surface-theme"');
+  const tintIdx = appearanceSection.indexOf('id="settings-accent-tint"');
+  const scaleIdx = appearanceSection.indexOf("t('general_scale')");
+  assert.ok(
+    themeIdx > 0 && tintIdx > themeIdx && scaleIdx > tintIdx,
+    'Accent Tint must sit right after Surface Theme and before Scale in Appearance'
+  );
+
+  const tintBlock = appearanceSection.slice(tintIdx, scaleIdx);
+  assert.match(tintBlock, /role="radiogroup"\s+aria-labelledby="settings-accent-tint"/);
+  assert.match(tintBlock, /ACCENT_TINT_IDS\.map/);
+  assert.doesNotMatch(tintBlock, /disabled\s*=|surfaceTheme\s*===\s*'gray'/, 'Accent Tint must never disable on Gray');
+
+  const indexCss = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const grayStart = indexCss.indexOf('[data-surface="gray"] {');
+  const grayEnd = indexCss.indexOf('}', grayStart);
+  assert.ok(grayStart > 0 && grayEnd > grayStart);
+  const grayVarsBlock = indexCss.slice(grayStart, grayEnd);
+  assert.ok(!grayVarsBlock.includes('--color-cyan-400'), 'Gray surface rule must not hardcode --color-cyan-400');
+  assert.ok(!grayVarsBlock.includes('--color-cyan-500'), 'Gray surface rule must not hardcode --color-cyan-500');
 });

@@ -37,6 +37,14 @@ function updateUI(data) {
   document.documentElement.lang = htmlLang;
   document.title = windowTitle;
   document.documentElement.dataset.surface = ['default', 'gray', 'light'].includes(data.surfaceTheme) ? data.surfaceTheme : 'default';
+  if (data.accentTint) document.documentElement.dataset.tint = data.accentTint;
+  if (data.accentPalette) {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--accent', data.accentPalette.accent);
+    rootStyle.setProperty('--accent-strong', data.accentPalette.accentStrong);
+    rootStyle.setProperty('--accent-rgb', data.accentPalette.rgbComma);
+    rootStyle.setProperty('--accent-on', data.accentPalette.onAccent);
+  }
 
   titleEl.textContent = t.title;
   const inline = document.createElement('span');

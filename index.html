@@ -7,13 +7,16 @@
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="stylesheet" href="/assets/fonts/outfit.css" />
     <title>CyberLauncher</title>
-    <!-- Surface first paint: mirror the persisted surfaceTheme before CSS/JS loads -->
+    <!-- Surface + tint first paint: mirror persisted values before CSS/JS loads -->
     <script>
       try {
         var __surface = localStorage.getItem('surfaceTheme');
         document.documentElement.dataset.surface = (__surface === 'gray' || __surface === 'light') ? __surface : 'default';
+        var __tint = localStorage.getItem('accentTint');
+        document.documentElement.dataset.tint = (__tint === 'cyan' || __tint === 'teal' || __tint === 'blue' || __tint === 'violet' || __tint === 'green' || __tint === 'amber' || __tint === 'rose' || __tint === 'silver') ? __tint : 'cyan';
       } catch (e) {
         document.documentElement.dataset.surface = 'default';
+        document.documentElement.dataset.tint = 'cyan';
       }
     </script>
     <!-- Critical paint: keep shell in the active surface before CSS/JS bundle (avoids white/dark flash on boot) -->

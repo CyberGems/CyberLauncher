@@ -3,6 +3,11 @@ import { nativeTrayLabels, trayMenuLabels, trayPinLabels, suiteDescriptions, des
 import { normalizeWorkspaceConfig, resolveWorkspaceLanguage, workspaceSettings } from '../shared/i18n/workspace';
 import { resolveLanguage, languageInfo, type LanguageCode } from '../shared/i18n/languages';
 import { normalizeSurfaceTheme, type SurfaceTheme } from '../shared/surface';
+import {
+  accentTintForSurface,
+  normalizeAccentTint,
+  type AccentTintId,
+} from '../shared/tints';
 import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
@@ -1133,10 +1138,14 @@ function refreshNativeLanguage(language: LanguageCode) {
   updateSystemAlertsConfig({ language });
   updateCustomTrayMenuState();
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
+    const surfaceTheme = readConfiguredSurfaceTheme();
+    const accentTint = readConfiguredAccentTint();
     trayPinTipWin.webContents.send('tray-pin-tip-data', {
       refresh: true, lang: language, htmlLang: languageInfo(language).htmlLang,
       windowTitle: 'CyberLauncher', labels: trayPinLabels(language),
-      surfaceTheme: readConfiguredSurfaceTheme(),
+      surfaceTheme,
+      accentTint,
+      accentPalette: accentTintForSurface(accentTint, surfaceTheme),
     });
   }
   // A resolved speech snapshot cannot be translated safely without its original key.
@@ -1583,6 +1592,16 @@ function readConfiguredSurfaceTheme(): SurfaceTheme {
   return 'default';
 }
 
+function readConfiguredAccentTint(): AccentTintId {
+  try {
+    if (fs.existsSync(CONFIG_FILE)) {
+      const cfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf-8')) as { accentTint?: unknown };
+      return normalizeAccentTint(cfg.accentTint);
+    }
+  } catch { /* fall through to default */ }
+  return 'cyan';
+}
+
 const SURFACE_PAINT_BACKGROUND: Record<SurfaceTheme, string> = {
   default: '#0a0f18',
   gray: '#09090b',
@@ -1602,6 +1621,8 @@ function buildTrayMenuState(resetView = false) {
   const lang = getTrayLanguage();
   const isVisible = isLauncherWindowVisible();
   const suiteApps = getSuiteAppsList(lang);
+  const surfaceTheme = readConfiguredSurfaceTheme();
+  const accentTint = readConfiguredAccentTint();
 
   return {
     version: app.getVersion(),
@@ -1616,7 +1637,9 @@ function buildTrayMenuState(resetView = false) {
     floatingCyberBotShortcut: registeredCyberBotShortcut ? currentCyberBotShortcut : undefined,
     showTrayRecents: showTrayRecentsConfig,
     showSuiteRecommendations: showSuiteRecommendationsConfig,
-    surfaceTheme: readConfiguredSurfaceTheme(),
+    surfaceTheme,
+    accentTint,
+    accentPalette: accentTintForSurface(accentTint, surfaceTheme),
     recents: trayRecents,
     suiteApps,
     flyoutSide: trayMenuFlyoutSide,
@@ -2156,6 +2179,8 @@ function showTrayPinTip(customAnchor?: any) {
   // Reveal only after the renderer acknowledges its localized layout.
   const sendData = () => {
     const lang = getTrayLanguage();
+    const surfaceTheme = readConfiguredSurfaceTheme();
+    const accentTint = readConfiguredAccentTint();
     if (w && !w.isDestroyed()) {
       w.webContents.send('tray-pin-tip-data', {
         lang,
@@ -2164,7 +2189,9 @@ function showTrayPinTip(customAnchor?: any) {
         labels: trayPinLabels(lang),
         edge: geo.edge,
         tailOffset: geo.tailOffset,
-        surfaceTheme: readConfiguredSurfaceTheme(),
+        surfaceTheme,
+        accentTint,
+        accentPalette: accentTintForSurface(accentTint, surfaceTheme),
       });
     }
   };

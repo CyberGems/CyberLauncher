@@ -1,9 +1,11 @@
 :root {
   color-scheme: dark;
   --accent: #22d3ee;
+  --accent-strong: #06b6d4;
   --accent-rgb: 34, 211, 238;
-  --accent-glow: rgba(34, 211, 238, 0.2);
-  --border: rgba(34, 211, 238, 0.26);
+  --accent-on: #041017;
+  --accent-glow: rgba(var(--accent-rgb), 0.2);
+  --border: rgba(var(--accent-rgb), 0.26);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -212,7 +214,7 @@ html, body {
   border-radius: 5px;
   border: 1px solid rgba(100, 116, 139, 0.7);
   background: #090e1a;
-  color: #051018;
+  color: var(--accent-on);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -220,17 +222,17 @@ html, body {
 }
 
 .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box {
-  border-color: rgba(34, 211, 238, 0.75);
+  border-color: rgba(var(--accent-rgb), 0.75);
 }
 
 .checkbox-shell input[type="checkbox"]:checked + .checkbox-box {
-  background: #06b6d4;
-  border-color: #22d3ee;
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.45);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.4);
 }
 
 .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box {
-  outline: 2px solid #22d3ee;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -290,14 +292,14 @@ html, body {
 .btn-primary {
   background: var(--accent);
   border: 1px solid var(--accent);
-  color: #041017;
+  color: var(--accent-on);
   font-weight: 700;
   box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.25);
 }
 
 .btn-primary:hover {
-  background: #38bdf8;
-  border-color: #38bdf8;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   box-shadow: 0 0 16px rgba(var(--accent-rgb), 0.45);
 }
 
@@ -646,37 +648,34 @@ html, body {
   75%, 100% { opacity: 0; transform: translate(18px, 75px) scale(1); }
 }
 
-/* Suite surface themes, fed by the surfaceTheme IPC state field.
-   Gray neutralizes the accent; Light pales the card, keeps the accent
-   button white-on-dark-cyan, and gives the mini taskbar illustration a
-   light counterpart. */
+/* Suite surface themes, fed by surfaceTheme & accentPalette IPC fields.
+   Gray keeps the active accent tint; Light pales the card, uses Light-calibrated
+   accent tokens for AA, and switches the mini taskbar to a light counterpart. */
 html[data-surface="gray"] {
   color-scheme: dark;
-  --accent: #d4d4d8;
-  --accent-rgb: 212, 212, 216;
-  --accent-glow: rgba(212, 212, 216, 0.2);
-  --border: rgba(212, 212, 216, 0.26);
   --text-main: #fafafa;
   --text-muted: #a1a1aa;
   --text-dim: #71717a;
   --bg-card: linear-gradient(165deg, rgba(24, 24, 27, 0.98) 0%, rgba(15, 15, 17, 0.98) 60%, rgba(9, 9, 11, 0.99) 100%);
 }
 
-html[data-surface="gray"] .btn-primary:hover { background: #a1a1aa; border-color: #a1a1aa; }
+html[data-surface="gray"] .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:checked + .checkbox-box {
-  background: #71717a;
-  border-color: #d4d4d8;
-  box-shadow: 0 0 10px rgba(212, 212, 216, 0.35);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.35);
 }
-html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: #d4d4d8; }
-html[data-surface="gray"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(212, 212, 216, 0.75); }
+html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: var(--accent); }
+html[data-surface="gray"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(var(--accent-rgb), 0.75); }
 
 html[data-surface="light"] {
   color-scheme: light;
   --accent: #0e7490;
+  --accent-strong: #155e75;
   --accent-rgb: 14, 116, 144;
-  --accent-glow: rgba(14, 116, 144, 0.16);
-  --border: rgba(14, 116, 144, 0.3);
+  --accent-on: #ffffff;
+  --accent-glow: rgba(var(--accent-rgb), 0.16);
+  --border: rgba(var(--accent-rgb), 0.3);
   --border-subtle: rgba(31, 41, 51, 0.1);
   --text-main: #1f2733;
   --text-muted: #475569;
@@ -700,15 +699,15 @@ html[data-surface="light"] .overflow-badge {
   color: #1f2733;
 }
 
-html[data-surface="light"] .checkbox-box { background: #ffffff; border-color: rgba(71, 85, 105, 0.55); }
+html[data-surface="light"] .checkbox-box { background: #ffffff; border-color: rgba(71, 85, 105, 0.55); color: var(--accent-on); }
 html[data-surface="light"] .checkbox-shell input[type="checkbox"]:checked + .checkbox-box {
-  background: #0e7490;
-  border-color: #0e7490;
-  box-shadow: 0 0 10px rgba(14, 116, 144, 0.35);
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.35);
+  color: var(--accent-on);
 }
-html[data-surface="light"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: #0e7490; }
-html[data-surface="light"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(14, 116, 144, 0.75); }
+html[data-surface="light"] .checkbox-shell input[type="checkbox"]:focus-visible + .checkbox-box { outline-color: var(--accent); }
+html[data-surface="light"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(var(--accent-rgb), 0.75); }
 
 html[data-surface="light"] .btn-secondary:hover {
   background: rgba(31, 41, 51, 0.06);
@@ -716,8 +715,8 @@ html[data-surface="light"] .btn-secondary:hover {
   color: #1f2733;
 }
 
-html[data-surface="light"] .btn-primary { color: #ffffff; }
-html[data-surface="light"] .btn-primary:hover { background: #155e75; border-color: #155e75; }
+html[data-surface="light"] .btn-primary { color: var(--accent-on); }
+html[data-surface="light"] .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 
 html[data-surface="gray"] .btn:focus-visible,
 html[data-surface="light"] .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

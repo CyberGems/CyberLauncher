@@ -20,6 +20,25 @@ import {
 } from '../shared/backgrounds';
 import { normalizeSurfaceTheme, type SurfaceTheme } from '../shared/surface';
 import {
+  ACCENT_TINT_IDS,
+  DEFAULT_ACCENT_TINT,
+  accentTintForSurface,
+  applyAccentTint,
+  normalizeAccentTint,
+  type AccentTintId,
+} from '../shared/tints';
+
+const ACCENT_TINT_LABEL_KEYS = {
+  cyan: 'app_tint_cyan',
+  teal: 'app_tint_teal',
+  blue: 'app_tint_blue',
+  violet: 'app_tint_violet',
+  green: 'app_tint_green',
+  amber: 'app_tint_amber',
+  rose: 'app_tint_rose',
+  silver: 'app_tint_silver',
+} as const satisfies Record<AccentTintId, string>;
+import {
   ALL_CATEGORY_ID,
   UNCATEGORIZED_ID,
   getDefaultCategories,
@@ -3993,6 +4012,9 @@ export default function App() {
   const [surfaceTheme, setSurfaceTheme] = useState<SurfaceTheme>(() => {
     return normalizeSurfaceTheme(localStorage.getItem('surfaceTheme'));
   });
+  const [accentTint, setAccentTint] = useState<AccentTintId>(() => {
+    return normalizeAccentTint(localStorage.getItem('accentTint'));
+  });
   // (CyberTray state removed)
 
   // Temporarily reveal the launcher background after an appearance setting changes.
@@ -4034,8 +4056,12 @@ export default function App() {
   useEffect(() => { localStorage.setItem('glassIntensity', glassIntensity.toString()); }, [glassIntensity]);
   useEffect(() => { localStorage.setItem('bgOpacity', bgOpacity.toString()); }, [bgOpacity]);
   useEffect(() => { localStorage.setItem('surfaceTheme', surfaceTheme); }, [surfaceTheme]);
-  // Carrier on <html> (not the root div) so body portals inherit the surface palette.
-  useEffect(() => { document.documentElement.dataset.surface = surfaceTheme; }, [surfaceTheme]);
+  useEffect(() => { localStorage.setItem('accentTint', accentTint); }, [accentTint]);
+  // Carrier on <html> (not the root div) so body portals inherit both surface & tint tokens.
+  useEffect(() => {
+    document.documentElement.dataset.surface = surfaceTheme;
+    applyAccentTint(document.documentElement, accentTint, surfaceTheme);
+  }, [surfaceTheme, accentTint]);
   useEffect(() => { localStorage.setItem('activationShortcut', activationShortcut); }, [activationShortcut]);
   useEffect(() => { localStorage.setItem('cyberBotShortcut', cyberBotShortcut); }, [cyberBotShortcut]);
   useEffect(() => { 
@@ -4296,6 +4322,7 @@ export default function App() {
           if (source.glassIntensity !== undefined) setGlassIntensity(source.glassIntensity);
           if (source.bgOpacity !== undefined) setBgOpacity(source.bgOpacity);
           if (source.surfaceTheme !== undefined) setSurfaceTheme(normalizeSurfaceTheme(source.surfaceTheme));
+          if (source.accentTint !== undefined) setAccentTint(normalizeAccentTint(source.accentTint));
           if (source.startWithWindows !== undefined) setStartWithWindows(source.startWithWindows);
           if (source.startMinimized !== undefined) setStartMinimized(source.startMinimized);
           if (source.hideOnClickDeadSpot !== undefined) setHideOnClickDeadSpot(source.hideOnClickDeadSpot);
@@ -4443,8 +4470,8 @@ export default function App() {
   }, [isConfigLoaded, verifyBrokenAppsOnStartup, apps, t]);
 
   // Guardar automáticamente cada vez que algo cambie
-  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
-  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
+  const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
+  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
 
   const forceSaveConfig = useCallback(async () => {
     if (!isElectron || !isConfigLoaded) return;
@@ -4483,7 +4510,7 @@ export default function App() {
         cleanConfig = JSON.parse(JSON.stringify({
           apps: appsClean, categories, favoriteIds, taskbarAppIds,
           bgType, bgImage, customImageUrl, customSlotImage,
-          bgGradient, glassIntensity, bgOpacity, surfaceTheme,
+          bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint,
           startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
           hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen,
           leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
@@ -4516,7 +4543,7 @@ export default function App() {
   }, [
     apps, categories, favoriteIds, taskbarAppIds,
     bgType, bgImage, customImageUrl, customSlotImage,
-    bgGradient, glassIntensity, bgOpacity, surfaceTheme,
+    bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint,
     startWithWindows, startMinimized, activationShortcut, cyberBotShortcut,
     hotspotCorners, hotspotDelay,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
@@ -4716,7 +4743,7 @@ export default function App() {
     const stateKeys = [
       'apps', 'categories', 'favoriteIds', 'taskbarAppIds', 'scheduledTasks',
       'bgType', 'bgImage', 'customImageUrl', 'customSlotImage',
-      'bgGradient', 'glassIntensity', 'bgOpacity', 'surfaceTheme',
+      'bgGradient', 'glassIntensity', 'bgOpacity', 'surfaceTheme', 'accentTint',
       'startWithWindows', 'startMinimized', 'activationShortcut',
       'hotspotCorners', 'hotspotDelay',
       'leftSidebarWidth', 'leftSidebarCollapsed', 'rightSidebarWidth', 'rightSidebarCollapsed',
@@ -4831,6 +4858,11 @@ export default function App() {
         const surface = normalizeSurfaceTheme(config.surfaceTheme);
         setSurfaceTheme(surface);
         localStorage.setItem('surfaceTheme', surface);
+      }
+      if (config.accentTint !== undefined) {
+        const tint = normalizeAccentTint(config.accentTint);
+        setAccentTint(tint);
+        localStorage.setItem('accentTint', tint);
       }
 
       if (config.startWithWindows !== undefined) {
@@ -5442,6 +5474,7 @@ export default function App() {
     setGlassIntensity(70);
     setBgOpacity(70);
     setSurfaceTheme('default');
+    setAccentTint(DEFAULT_ACCENT_TINT);
 
     // System, clock & alerts
     setStartWithWindows(false);
@@ -5721,6 +5754,7 @@ export default function App() {
         glassIntensity,
         bgOpacity,
         surfaceTheme,
+        accentTint,
         startWithWindows,
         startMinimized,
         leftSidebarWidth,
@@ -5780,7 +5814,7 @@ export default function App() {
   }, [
     apps, categories, favoriteIds, taskbarAppIds, launchHistory, viewMode, cardScale,
     onboardingCompleted, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage,
-    bgGradient, glassIntensity, bgOpacity, surfaceTheme, startWithWindows, startMinimized,
+    bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
     hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips,
     showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches,
@@ -5864,6 +5898,7 @@ export default function App() {
       if (s.glassIntensity !== undefined) setGlassIntensity(s.glassIntensity);
       if (s.bgOpacity !== undefined) setBgOpacity(s.bgOpacity);
       if (s.surfaceTheme !== undefined) setSurfaceTheme(normalizeSurfaceTheme(s.surfaceTheme));
+      if (s.accentTint !== undefined) setAccentTint(normalizeAccentTint(s.accentTint));
       if (s.startWithWindows !== undefined) setStartWithWindows(s.startWithWindows);
       if (s.startMinimized !== undefined) setStartMinimized(s.startMinimized);
       if (s.leftSidebarWidth !== undefined) setLeftSidebarWidth(s.leftSidebarWidth);
@@ -11667,6 +11702,11 @@ export default function App() {
                       { id: 'light', label: t('app_surface_light') },
                     ] as const).map(option => {
                       const active = surfaceTheme === option.id;
+                      const previewFace = accentTintForSurface(accentTint, option.id);
+                      const previewStyle = {
+                        '--preview-accent': previewFace.accent,
+                        '--preview-accent-rgb': previewFace.rgb,
+                      } as React.CSSProperties;
                       return (
                         <button
                           key={option.id}
@@ -11675,7 +11715,7 @@ export default function App() {
                           aria-pressed={active}
                           className="surface-theme-card"
                         >
-                          <span aria-hidden="true" className={`surface-theme-preview surface-theme-preview--${option.id}`}>
+                          <span aria-hidden="true" style={previewStyle} className={`surface-theme-preview surface-theme-preview--${option.id}`}>
                             <span className="surface-theme-preview-rail">
                               <span className="surface-theme-preview-line surface-theme-preview-line--accent" />
                               <span className="surface-theme-preview-line" />
@@ -11700,6 +11740,59 @@ export default function App() {
                             <span className="surface-theme-card-label">{option.label}</span>
                             {active && <Check className="surface-theme-card-check" aria-hidden="true" />}
                           </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Accent Tint Selector (kept active across all surface themes) */}
+                <div className="space-y-3 settings-section-divider">
+                  <h3 id="settings-accent-tint" className="settings-section-title">
+                    <Palette aria-hidden="true" />
+                    {t('app_tint_title')}
+                  </h3>
+                  <p className="text-xs text-slate-400">{t('app_tint_desc')}</p>
+                  <div
+                    role="radiogroup"
+                    aria-labelledby="settings-accent-tint"
+                    className="accent-tint-grid"
+                    onKeyDown={e => {
+                      let nextIdx: number | null = null;
+                      const currentIdx = ACCENT_TINT_IDS.indexOf(accentTint);
+                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (currentIdx + 1) % ACCENT_TINT_IDS.length;
+                      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (currentIdx - 1 + ACCENT_TINT_IDS.length) % ACCENT_TINT_IDS.length;
+                      else if (e.key === 'Home') nextIdx = 0;
+                      else if (e.key === 'End') nextIdx = ACCENT_TINT_IDS.length - 1;
+                      if (nextIdx === null) return;
+                      e.preventDefault();
+                      const nextId = ACCENT_TINT_IDS[nextIdx];
+                      setAccentTint(nextId);
+                      const buttons = e.currentTarget.querySelectorAll('[role="radio"]');
+                      (buttons[nextIdx] as HTMLElement | undefined)?.focus();
+                    }}
+                  >
+                    {ACCENT_TINT_IDS.map(tintId => {
+                      const checked = accentTint === tintId;
+                      const swatchFace = accentTintForSurface(tintId, surfaceTheme);
+                      const swatchStyle = {
+                        '--swatch-color': swatchFace.accent,
+                        '--swatch-rgb': swatchFace.rgb,
+                      } as React.CSSProperties;
+                      return (
+                        <button
+                          key={tintId}
+                          type="button"
+                          role="radio"
+                          aria-checked={checked}
+                          tabIndex={checked ? 0 : -1}
+                          style={swatchStyle}
+                          onClick={() => setAccentTint(tintId)}
+                          className="accent-tint-option"
+                        >
+                          <span aria-hidden="true" className="accent-tint-swatch" />
+                          <span className="accent-tint-label">{t(ACCENT_TINT_LABEL_KEYS[tintId])}</span>
+                          {checked && <Check className="accent-tint-check" aria-hidden="true" />}
                         </button>
                       );
                     })}
