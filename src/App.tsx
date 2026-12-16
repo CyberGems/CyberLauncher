@@ -105,6 +105,7 @@ import {
   DEFAULT_TASKBAR_APP_IDS,
   DEFAULT_FAVORITE_APP_IDS,
   getDefaultWindowsApps,
+  localizeLaunchHistoryNames,
   localizeStockAppNames,
   type LauncherApp,
 } from '../shared/defaultApps';
@@ -1796,6 +1797,14 @@ export default function App() {
     setLanguage(next.language);
     setCategories(next.categories);
     setApps(next.apps);
+    // History entries store the app name at launch time. Re-resolve the ones
+    // that still point at a known app so Recents, the tray and CyberBot do not
+    // keep the previous language.
+    setLaunchHistory(prev => {
+      const localized = localizeLaunchHistoryNames(prev, next.apps);
+      try { localStorage.setItem('cyber_launch_history', JSON.stringify(localized)); } catch {}
+      return localized;
+    });
   }, [apps, categories]);
 
   const [selectedMonitor, setSelectedMonitor] = useState(() => localStorage.getItem('selectedMonitor') || '');
