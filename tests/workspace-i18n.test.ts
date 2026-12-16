@@ -14,7 +14,7 @@ import {
   resolveCategoryStorageValue, resolveStockCategoryId,
   updateCategoryName,
 } from '../shared/categories';
-import { getDefaultWindowsApps, localizeStockAppNames } from '../shared/defaultApps';
+import { getDefaultWindowsApps, localizeLaunchHistoryNames, localizeStockAppNames } from '../shared/defaultApps';
 
 for (const [index, onboardingLanguage] of LANGUAGE_CODES.entries()) {
   test(`onboarding in ${onboardingLanguage} translates untouched categories but preserves explicit stock-alias renames`, () => {
@@ -230,6 +230,25 @@ test('starter names localize only for their own stock ID and original destinatio
   assert.equal(en[0].name, 'Calculator');
   assert.deepEqual(localizeStockAppNames(en, 'es'), stock);
   for (const code of LANGUAGE_CODES) assert.deepEqual(localizeStockAppNames(getDefaultWindowsApps(code), code), getDefaultWindowsApps(code));
+});
+
+test('launch history names follow the workspace language for known apps', () => {
+  const appsEn = getDefaultWindowsApps('en');
+  const appsEs = getDefaultWindowsApps('es');
+  const history = [
+    { id: '1', name: appsEn[0].name, path: appsEn[0].path! },
+    { id: '2', name: 'Custom shortcut', path: 'C:\\Custom\\thing.exe' },
+    { id: '3', name: 'Old name', path: appsEn[1].path! },
+  ];
+  const localized = localizeLaunchHistoryNames(history, appsEs);
+  assert.equal(localized[0].name, appsEs[0].name);
+  assert.equal(localized[1].name, 'Custom shortcut');
+  assert.equal(localized[2].name, appsEs[1].name);
+  // Path comparison ignores case and slash direction.
+  const upperPath = appsEn[0].path!.toUpperCase().replace(/\\/g, '/');
+  assert.equal(localizeLaunchHistoryNames([{ name: 'x', path: upperPath }], appsEs)[0].name, appsEs[0].name);
+  // An entry that no longer matches a known app keeps its stored name.
+  assert.deepEqual(localizeLaunchHistoryNames(history, []), history);
 });
 
 test('intentionally empty apps, favorites and taskbar stay empty on browser restart', () => {

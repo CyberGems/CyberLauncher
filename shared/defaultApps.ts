@@ -170,3 +170,24 @@ export function localizeStockAppNames<T extends { id: number; name: string }>(
     return app.name === target.name ? app : { ...app, name: target.name };
   });
 }
+
+/**
+ * Re-resolves launch-history names for entries that still point at a known app.
+ * History stores the name at launch time, so a language switch would otherwise
+ * leave Recents, the tray and CyberBot showing the previous language.
+ */
+export function localizeLaunchHistoryNames<T extends { name: string; path?: string }>(
+  historyList: T[],
+  appsList: Array<{ name: string; path?: string }>
+): T[] {
+  const normalize = (value?: string) => (value || '').trim().toLowerCase().replace(/\\/g, '/');
+  const namesByPath = new Map<string, string>();
+  for (const app of appsList) {
+    const path = normalize(app.path);
+    if (path) namesByPath.set(path, app.name);
+  }
+  return historyList.map((item) => {
+    const name = namesByPath.get(normalize(item.path));
+    return name && name !== item.name ? { ...item, name } : item;
+  });
+}
