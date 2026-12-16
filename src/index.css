@@ -495,6 +495,14 @@ body,
 [data-surface="light"] .bg-cyan-950\/60,
 [data-surface="light"] .bg-cyan-950\/70 { background-color: rgb(var(--color-accent-rgb) / 0.12); }
 
+/* Keep app brand wordmark ("Launcher") in fixed CyberGems cyan regardless of UI tint. */
+.brand-wordmark-accent {
+  color: #22d3ee;
+}
+[data-surface="light"] .brand-wordmark-accent {
+  color: #0e7490;
+}
+
 body {
   overflow: hidden;
   background-color: var(--color-surface-0);

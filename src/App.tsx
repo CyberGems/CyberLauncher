@@ -8076,7 +8076,7 @@ export default function App() {
                   )}
                 </span>
                 <span className="font-brand font-bold text-[14px] tracking-wide text-white truncate leading-none">
-                  Cyber<span className="text-cyan-400">Launcher</span>
+                  Cyber<span className="brand-wordmark-accent">Launcher</span>
                 </span>
               </button>
             </Tooltip>

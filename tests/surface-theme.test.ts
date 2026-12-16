@@ -213,3 +213,22 @@ test('Appearance tab places Accent Tint right after Surface Theme, keeps it enab
   assert.ok(!grayVarsBlock.includes('--color-cyan-400'), 'Gray surface rule must not hardcode --color-cyan-400');
   assert.ok(!grayVarsBlock.includes('--color-cyan-500'), 'Gray surface rule must not hardcode --color-cyan-500');
 });
+
+test('CyberLauncher wordmark stays fixed brand cyan instead of inheriting UI accent tint', () => {
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const aboutSource = fs.readFileSync(new URL('../src/AboutModal.tsx', import.meta.url), 'utf8');
+  const indexCss = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+
+  assert.ok(appSource.includes('Cyber<span className="brand-wordmark-accent">Launcher</span>'),
+    'Sidebar brand wordmark in App.tsx must use brand-wordmark-accent');
+  assert.ok(!appSource.includes('Cyber<span className="text-cyan-400">Launcher</span>'),
+    'Sidebar brand wordmark must not rely on dynamic text-cyan-400');
+
+  assert.ok(aboutSource.includes('Cyber<span className="brand-wordmark-accent">Launcher</span>'),
+    'AboutModal brand wordmark must use brand-wordmark-accent');
+  assert.ok(!aboutSource.includes('Cyber<span className="text-cyan-400">Launcher</span>'),
+    'AboutModal brand wordmark must not rely on dynamic text-cyan-400');
+
+  assert.match(indexCss, /\.brand-wordmark-accent\s*\{[^}]*color:\s*#22d3ee/i);
+  assert.match(indexCss, /\[data-surface="light"\]\s+\.brand-wordmark-accent\s*\{[^}]*color:\s*#0e7490/i);
+});
