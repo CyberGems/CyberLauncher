@@ -293,6 +293,10 @@
     "native_toast_system": {
       "value": "SYSTEM",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
+    },
+    "app_tint_cyan": {
+      "value": "Cyan",
+      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     }
   },
   "fr": {
@@ -418,6 +422,18 @@
     },
     "native_images": {
       "value": "Images",
+      "reason": "Accepted identical spelling for a technical term or cognate in Français"
+    },
+    "app_tint_cyan": {
+      "value": "Cyan",
+      "reason": "Accepted identical spelling for a technical term or cognate in Français"
+    },
+    "app_tint_violet": {
+      "value": "Violet",
+      "reason": "Accepted identical spelling for a technical term or cognate in Français"
+    },
+    "app_tint_rose": {
+      "value": "Rose",
       "reason": "Accepted identical spelling for a technical term or cognate in Français"
     }
   },
