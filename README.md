@@ -154,7 +154,7 @@ CyberLauncher streamlines app launching from the ground up: **type to search, ho
 - **Portable Auto-Backups**: Automated recurring JSON backups that embed custom local icons and wallpapers, with custom destination folder and flexible retention policies (default: 3; options: 1, 3, 5, or 7 copies)
 
 ### 🎨 Customization
-- **Theming**: Preset or custom background images, gradients, glass intensity, and opacity controls. Three interface surfaces (Default, Gray, Light) apply instantly to the launcher and the tray menus and stay independent from the fixed cyan accent. CyberBot keeps its own design in every surface.
+- **Theming**: Preset or custom background images, gradients, glass intensity, and opacity controls. Three interface surfaces (Default, Gray, Light) apply instantly to the launcher and the tray menus, with a customizable accent tint that stays independent from the surface. CyberBot keeps its own design in every surface.
 - **Card Scale**: Adjust grid card size to view more or fewer shortcuts without scrolling
 - **Six-language UI & Text Menu**: English, Spanish, German, French, Italian, and Portuguese (Brazil), with an instant language switcher and custom themed right-click context menus across all editable text fields
 - **Verification scope**: Automated catalog, locale, backup, native-window payload and installer checks pass. Six-locale audits covered layout and secondary surfaces, including text-field menus, native windows, backups, terminal and updates. Native-speaker review remains pending. See the [integrated audit](docs/i18n-migration-plan.md#stage-8-native-queue-and-secondary-surfaces).
