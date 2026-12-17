@@ -537,8 +537,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.16);
-  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  /* No tile or accent border behind the dragged icon: it read as a badge
+     that fought with the icon itself (same fix as the CyberSnap tip). */
   opacity: 0;
   z-index: 4;
   animation: tray-pin-drag-icon 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
