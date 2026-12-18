@@ -1312,6 +1312,17 @@ function triggerOpenAbout(checkUpdates = false) {
   setTimeout(send, 80);
 }
 
+function triggerOpenShortcuts() {
+  showMainWindow();
+  const send = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('open-shortcuts');
+    }
+  };
+  send();
+  setTimeout(send, 80);
+}
+
 function resolveOpenTaskbarSettingsExe(): string | null {
   const candidates = [
     // Packaged extraResources (outside asar — required to spawn)
@@ -1458,6 +1469,14 @@ function getTrayMenuTemplate(): Electron.MenuItemConstructorOptions[] {
           click: () => { openTaskbarIconSettings(); },
         },
         { type: 'separator' },
+        {
+          label: t.keyboardShortcuts,
+          ...(iconHelp ? { icon: iconHelp } : {}),
+          click: () => {
+            pendingTrayAction = null;
+            triggerOpenShortcuts();
+          },
+        },
         {
           label: t.help,
           ...(iconHelp ? { icon: iconHelp } : {}),
@@ -2541,6 +2560,12 @@ ipcMain.on('tray-menu-action', (_event, action, payload) => {
 
   if (action === 'about-modal') {
     triggerOpenAbout(false);
+    applyRendererThrottling();
+    return;
+  }
+
+  if (action === 'open-shortcuts') {
+    triggerOpenShortcuts();
     applyRendererThrottling();
     return;
   }

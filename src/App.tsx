@@ -100,6 +100,7 @@ import { TextFieldContextMenu } from './components/TextFieldContextMenu';
 import { SettingsSearch } from './components/SettingsSearch';
 import { OnboardingModal } from './components/OnboardingModal';
 import { MissingShortcutModal } from './components/MissingShortcutModal';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { OverflowMarquee } from './components/OverflowMarquee';
 import { useLauncherVisibility } from './useLauncherVisibility';
 import { CYBERBOT_NAME_MAX_LENGTH, isCyberBotNamePromptDue, normalizeCyberBotName } from './components/companion/cyberBotName';
@@ -2087,6 +2088,18 @@ export default function App() {
     const active = document.activeElement;
     return !!modal && !!active && modal.contains(active);
   };
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const shortcutsOpenerRef = useRef<HTMLElement | null>(null);
+  const shortcutsSheetChord = ['Ctrl', '/'].join('+');
+  const openShortcutsSheet = useCallback((opener?: HTMLElement | null) => {
+    const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+    // The Help submenu item unmounts when the menu closes, so callers may
+    // name a persistent opener such as the More options button.
+    shortcutsOpenerRef.current = opener ?? active ?? searchInputRef.current;
+    setIsShortcutsOpen(true);
+  }, []);
   const launcherHeaderRef = useRef<HTMLElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const gridContainerRef = useRef<HTMLDivElement>(null);
@@ -3881,8 +3894,13 @@ export default function App() {
         setIsAboutOpen(true);
       }));
     }
+    if (window.electronAPI.onOpenShortcuts) {
+      unsubs.push(window.electronAPI.onOpenShortcuts(() => {
+        openShortcutsSheet(searchInputRef.current);
+      }));
+    }
     return () => unsubs.forEach((u) => u());
-  }, []);
+  }, [openShortcutsSheet]);
 
   // Synchronize dynamic custom app shortcuts with Electron main process
   useEffect(() => {
@@ -6416,7 +6434,7 @@ export default function App() {
   const animateAppCards = filteredApps.length <= 48;
 
   const isFavoritesVisible = !searchQuery && activeCategory === 'all' && favorites.length > 0 && !isFavoritesCollapsed;
-  const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
+  const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || isShortcutsOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
 
   // While any modal or blocking overlay is open, block hide-on-blur (separate from native dialogs).
   useEffect(() => {
@@ -7355,6 +7373,19 @@ export default function App() {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isRecordingShortcut || isStoreImporterOpen) return;
+      // Local shortcut (one modifier): open or close the keyboard shortcuts sheet.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash')) {
+        if (isShortcutsOpen) {
+          e.preventDefault();
+          setIsShortcutsOpen(false);
+          return;
+        }
+        if (!isAnyModalOpen && !isTerminalOpen) {
+          e.preventDefault();
+          openShortcutsSheet();
+          return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyJ' && !isAnyModalOpen) {
         e.preventDefault();
         if (isTerminalOpen) closeTerminal();
@@ -7669,6 +7700,8 @@ export default function App() {
           } else setIsSettingsOpen(false);
         } else if (isAboutOpen) {
           setIsAboutOpen(false);
+        } else if (isShortcutsOpen) {
+          setIsShortcutsOpen(false);
         } else if (editingApp) {
           setEditingApp(null);
         } else if (isAddingApp) {
@@ -7732,10 +7765,11 @@ export default function App() {
       if (altNumpadTimerRef.current) clearTimeout(altNumpadTimerRef.current);
     };
   }, [
-    isCommandPaletteOpen, isSettingsOpen, settingsSearchQuery, isStoreImporterOpen, isRecordingShortcut, isAboutOpen, editingApp, isAddingApp,
+    isCommandPaletteOpen, isSettingsOpen, settingsSearchQuery, isStoreImporterOpen, isRecordingShortcut, isAboutOpen, isShortcutsOpen, editingApp, isAddingApp,
     editingCategory, isAddingCategory, newCategoryForm, categoryToDelete, appToDelete, confirmResetType, isFactoryResetModalOpen,
     searchQuery, categoriesWithCount, isRecordingAppShortcut, isSystemHUDOpen, isStorageHUDOpen,
     contextMenu, systemContextMenu, categoryContextMenu, keyboardNav, isAnyModalOpen, isTerminalOpen, handleCyberKeyboardNav,
+    openShortcutsSheet,
     handleCreateCategory, handleSaveCategory, handleConfirmDeleteCategory, handleResetMostUsed, handleResetRecents,
     submitAppForm, openTerminal, closeTerminal, handleConfirmPowerAction, toggleMoreMenu, updateNotice.pending, openUpdateNotice,
     backupToDelete, backupToRestore, browseDropdownOpen, handleConfirmDeleteBackup, handleConfirmRestoreBackup,
@@ -10006,6 +10040,24 @@ export default function App() {
                       type="button"
                       role="menuitem"
                       tabIndex={-1}
+                      aria-keyshortcuts="Control+/"
+                      onClick={() => {
+                        const opener = moreMenuButtonRef.current ?? searchInputRef.current;
+                        setIsMoreMenuOpen(false);
+                        setIsHelpSubmenuOpen(false);
+                        openShortcutsSheet(opener);
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <Keyboard className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span className="flex-1">{t('more_menu_shortcuts')}</span>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">{shortcutsSheetChord}</kbd>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsMoreMenuOpen(false);
                         setIsHelpSubmenuOpen(false);
@@ -10692,6 +10744,20 @@ export default function App() {
             isElectron={isElectron}
             autoCheckSeq={aboutAutoCheckSeq}
             showSuiteRecommendations={showSuiteRecommendations}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* --- KEYBOARD SHORTCUTS MODAL --- */}
+      <AnimatePresence>
+        {isShortcutsOpen && (
+          <ShortcutsModal
+            t={t}
+            onClose={() => setIsShortcutsOpen(false)}
+            activationShortcut={activationShortcut}
+            cyberBotShortcut={cyberBotShortcut}
+            floatingCyberBotEnabled={cyberBot.floatingEnabled}
+            restoreFocusRef={shortcutsOpenerRef}
           />
         )}
       </AnimatePresence>

@@ -27,6 +27,7 @@ export function useDialogFocusTrap(
   ref: RefObject<HTMLElement | null>,
   active: boolean,
   onEscape?: () => void,
+  restoreTargetRef?: RefObject<HTMLElement | null>,
 ): void {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -37,12 +38,21 @@ export function useDialogFocusTrap(
     if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
 
     if (!dialog.contains(document.activeElement)) {
-      previousFocusRef.current = document.activeElement instanceof HTMLElement
+      const activeElement = document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+      // Menus and palettes unmount their focused item while the dialog mounts,
+      // so callers can name a persistent opener (for example the More menu
+      // button) to keep focus restoration working.
+      const explicitTarget = restoreTargetRef?.current;
+      previousFocusRef.current = explicitTarget instanceof HTMLElement
+        && explicitTarget.isConnected
+        && !dialog.contains(explicitTarget)
+        ? explicitTarget
+        : activeElement;
       dialog.focus();
     }
-  }, [active, ref]);
+  }, [active, ref, restoreTargetRef]);
 
   useEffect(() => {
     if (!active) return;

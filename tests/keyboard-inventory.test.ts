@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { SHORTCUT_SHEET_GROUPS } from '../src/keyboardShortcuts';
 
 // Static layer of the Keyboard Everywhere pilot (see ../../SUITE-KEYBOARD.md).
 //
@@ -31,6 +32,7 @@ interface LocalShortcut {
 // If a handler is refactored, update the anchor here in the same change;
 // a missing anchor means the documented shortcut moved or disappeared.
 const LOCAL_SHORTCUTS: LocalShortcut[] = [
+  { chord: 'Ctrl+/', scope: 'keyboard shortcuts sheet toggle', anchors: ["e.key === '/'"] },
   { chord: 'Ctrl+J', scope: 'terminal toggle', anchors: ["e.code === 'KeyJ'"] },
   { chord: 'Alt+Q', scope: 'close terminal (context: terminal open, no modal)', anchors: ["e.code === 'KeyQ'"] },
   { chord: 'Ctrl+K', scope: 'command palette (global handler + search input copy)', anchors: ["(e.key === 'k' || e.key === 'K')"] },
@@ -145,7 +147,57 @@ test('global hotkeys register through the three sites and unregister on quit', (
 });
 
 test('dialogs route focus through the shared trap hook', () => {
-  const trapUsers = ['src/App.tsx', 'src/AboutModal.tsx', 'src/components/OnboardingModal.tsx', 'src/components/AppConfirmModals.tsx', 'src/components/MissingShortcutModal.tsx'];
+  const trapUsers = ['src/App.tsx', 'src/AboutModal.tsx', 'src/components/OnboardingModal.tsx', 'src/components/AppConfirmModals.tsx', 'src/components/MissingShortcutModal.tsx', 'src/components/ShortcutsModal.tsx'];
   const missing = trapUsers.filter((file) => !readFileSync(file, 'utf8').includes('useDialogFocusTrap'));
   assert.deepEqual(missing, [], `shared focus trap no longer used by: ${missing.join(', ')}`);
+});
+
+test('the shortcuts sheet documents every verified local and contextual chord', () => {
+  const documented = new Set(
+    SHORTCUT_SHEET_GROUPS.flatMap((group) => group.entries.flatMap((entry) => entry.chords)),
+  );
+  const expected = new Set([
+    'Ctrl+/', 'Ctrl+K', 'Ctrl+F', 'Ctrl+,', 'Alt+M', 'F1', 'Esc', 'Enter',
+    '↑', '↓', '←', '→', 'Home', 'End', 'PageUp', 'PageDown', 'Shift+F10', 'Menu', 'Tab',
+    'Ctrl+←', 'Ctrl+→',
+    'Ctrl+N', 'Alt++', 'Ctrl+Shift+N', 'Ctrl+G', 'Ctrl+1', 'Ctrl+L', 'Ctrl+2',
+    'Alt+B', 'Ctrl+B', 'Alt+P', 'Alt+1…9', 'Alt+0',
+    'Ctrl+J', 'Ctrl+H', 'Ctrl+D', 'Ctrl+T', 'Ctrl+U',
+    'Alt+Q', 'Alt+1', 'Alt+2', 'Alt+I', 'Alt+C', 'Ctrl+Shift+C',
+    'Alt+V', 'Ctrl+Shift+V', 'Alt+O', 'Alt+E', 'Alt+L', 'Alt+R',
+  ]);
+  const missing = [...expected].filter((chord) => !documented.has(chord));
+  const invented = [...documented].filter((chord) => !expected.has(chord));
+  assert.deepEqual(missing, [], `shortcuts sheet is missing documented chords:\n${missing.join('\n')}`);
+  assert.deepEqual(invented, [], `shortcuts sheet lists unverified chords:\n${invented.join('\n')}`);
+  for (const group of SHORTCUT_SHEET_GROUPS) {
+    assert.ok(group.entries.length > 0, `${group.id} must contain at least one entry`);
+    for (const entry of group.entries) assert.ok(entry.chords.length > 0, `${entry.id} must list a chord`);
+  }
+});
+
+test('Help menu and tray Help entries open the shortcuts sheet after restoring the window', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.ok(appSource.includes("t('more_menu_shortcuts')"), 'Help submenu item must use the localized label');
+  assert.ok(appSource.includes('aria-keyshortcuts="Control+/"'), 'Help submenu item must announce its shortcut');
+  assert.ok(appSource.includes('openShortcutsSheet(opener)'), 'Help submenu item must open the sheet');
+  assert.ok(appSource.includes('restoreFocusRef={shortcutsOpenerRef}'), 'sheet must keep a persistent restore target');
+
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  const trigger = mainSource.slice(
+    mainSource.indexOf('function triggerOpenShortcuts'),
+    mainSource.indexOf('function resolveOpenTaskbarSettingsExe'),
+  );
+  assert.ok(trigger.includes('showMainWindow()'), 'tray entry must restore/focus the main window first');
+  assert.ok(trigger.includes("webContents.send('open-shortcuts')"), 'tray entry must signal the renderer');
+  const trayHandler = mainSource.slice(mainSource.indexOf("ipcMain.on('tray-menu-action'"));
+  assert.ok(trayHandler.includes("action === 'open-shortcuts'"), 'custom tray menu action must be handled');
+  assert.ok(trayHandler.indexOf("action === 'open-shortcuts'") < trayHandler.indexOf('launch-recent'), 'action runs before the legacy launch branch');
+
+  const traySource = readFileSync('public/tray/tray-menu.js', 'utf8');
+  assert.ok(traySource.includes("action: 'open-shortcuts'"), 'custom tray Help flyout must include the item');
+  assert.ok(traySource.includes("t('native_menu_keyboardShortcuts')"), 'tray item must use the catalog label');
+
+  const preloadSource = readFileSync('electron/preload.ts', 'utf8');
+  assert.ok(preloadSource.includes("ipcRenderer.on('open-shortcuts'"), 'preload must expose the open-shortcuts event');
 });
