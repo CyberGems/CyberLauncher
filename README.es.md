@@ -224,6 +224,19 @@ Consulta [¿Cómo se usa CyberLauncher?](https://github.com/CyberGems/CyberLaunc
 
 ## 🛠️ Stack tecnológico y arquitectura
 
+
+### Requisitos del sistema
+
+| Requisito | Mínimo |
+|---|---|
+| **Sistema operativo** | Windows 10 u 11 de 64 bits |
+| **Arquitectura** | x64 |
+| **Procesador** | Doble núcleo a 1 GHz o equivalente |
+| **Memoria** | 2 GB |
+| **Espacio en disco** | ~150 MB |
+| **Entorno de ejecución** | Ninguno (Electron incluye todas las dependencias) |
+| **Privilegios** | Usuario estándar |
+
 - **Plataforma:** Windows (objetivo principal)
 - **Framework:** Electron 42 + React 19 + TypeScript
 - **Bundler:** Vite 6
