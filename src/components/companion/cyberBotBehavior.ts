@@ -150,6 +150,7 @@ export function getCyberBotMarqueeHoldDuration(measuredDurationMs: number, rando
 }
 
 export interface CyberBotIdleCycleOptions {
+  onRestComplete?: () => void;
   allowVanish?: boolean;
   restMultiplier?: number;
 }
@@ -196,11 +197,13 @@ export function createCyberBotIdleCycle(
   function finishGesture() {
     timer = null;
     if (disposed || paused || state === 'awake') return;
+    const rested = state === 'sleeping';
     state = 'awake';
     onChange(state, style);
     lastActivity = Date.now();
     chooseNextGesture();
     scheduleCheck();
+    if (rested) options.onRestComplete?.();
   }
   function check() {
     timer = null;
