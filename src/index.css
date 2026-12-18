@@ -484,6 +484,13 @@ body,
   background-color: rgb(255 255 255 / 0.96);
   box-shadow: 0 12px 28px rgb(15 23 42 / 0.14), 0 0 0 1px rgb(14 116 144 / 0.10);
 }
+/* Tailwind's black card shadows read as heavy smudges on the pale surface. */
+[data-surface="light"] [data-app-card="true"] {
+  box-shadow: 0 1px 2px rgb(31 41 51 / 0.06), 0 4px 12px rgb(31 41 51 / 0.08);
+}
+[data-surface="light"] [data-app-card="true"]:hover {
+  box-shadow: 0 2px 6px rgb(31 41 51 / 0.08), 0 8px 20px rgb(31 41 51 / 0.10);
+}
 [data-surface="light"] [class~="bg-[#080d1a]"] { background-color: #ffffff; }
 [data-surface="light"] [class~="bg-[#080d1a]/95"].border-cyan-500\/30,
 [data-surface="light"] [class~="bg-[#080d1a]"].border-cyan-500\/30 { border-color: rgb(14 116 144 / 0.30); }
