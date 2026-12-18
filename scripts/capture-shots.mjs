@@ -191,33 +191,70 @@ async function applyLiveSurface(page, surface, configPath) {
 }
 
 /**
- * Launch history for the throwaway profile: repeated entries rank the
+ * Populated workspace for the throwaway profile (CyberTray capture-seed
+ * pattern): real Windows built-ins spread across the starter categories,
+ * names in the capture language (SUITE-CAPTURES) and varied usage, instead of
+ * the 11 starter shortcuts a fresh profile would show. The grid, sidebar
+ * counts, taskbar floor and most-used panel all read from this seed.
+ */
+function seedWorkspaceFor(lang) {
+  const es = lang === 'es';
+  const L = (en, esText) => (es ? esText : en);
+  const categories = [
+    { id: 'dev', name: L('Development', 'Desarrollo'), color: '#38bdf8' },
+    { id: 'design', name: L('Design', 'Diseño'), color: '#ef4444' },
+    { id: 'office', name: L('Office', 'Oficina'), color: '#a78bfa' },
+    { id: 'utils', name: L('Utilities', 'Utilidades'), color: '#60a5fa' },
+  ];
+  // [name, target, category id, icon, color, usage, favorite]
+  const rows = [
+    [L('Calculator', 'Calculadora'), 'calc.exe', 'utils', 'Calculator', 'text-amber-400', 9, true],
+    [L('Settings', 'Configuración'), 'ms-settings:', 'utils', 'Settings', 'text-indigo-400', 6, true],
+    [L('File Explorer', 'Explorador de archivos'), 'explorer.exe', 'utils', 'Folder', 'text-yellow-400', 12, true],
+    [L('Task Manager', 'Administrador de tareas'), 'taskmgr.exe', 'utils', 'Activity', 'text-emerald-400', 7, false],
+    [L('System Information', 'Información del sistema'), 'msinfo32.exe', 'utils', 'Cpu', 'text-teal-400', 2, false],
+    [L('Control Panel', 'Panel de control'), 'control.exe', 'utils', 'Package', 'text-purple-400', 3, false],
+    [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'utils', 'Wifi', 'text-teal-400', 5, false],
+    [L('Installed Apps', 'Aplicaciones instaladas'), 'ms-settings:appsfeatures', 'utils', 'Package', 'text-fuchsia-400', 4, false],
+    [L('Windows Update', 'Windows Update'), 'ms-settings:windowsupdate', 'utils', 'Settings', 'text-sky-400', 3, false],
+    [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true],
+    [L('Command Prompt', 'Símbolo del sistema'), 'cmd.exe', 'dev', 'TerminalSquare', 'text-sky-400', 5, false],
+    [L('Resource Monitor', 'Monitor de recursos'), 'resmon.exe', 'dev', 'Activity', 'text-rose-400', 2, false],
+    [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, false],
+    [L('Character Map', 'Mapa de caracteres'), 'charmap.exe', 'design', 'Palette', 'text-violet-400', 1, false],
+    [L('Magnifier', 'Lupa'), 'magnify.exe', 'design', 'Package', 'text-orange-400', 1, false],
+    [L('Notepad', 'Bloc de notas'), 'notepad.exe', 'office', 'FileText', 'text-blue-400', 8, true],
+  ];
+  const apps = rows.map(([name, path, categoryId, icon, color, usage, isFav], index) => ({
+    id: 2001 + index,
+    name,
+    path,
+    category: categories.find((cat) => cat.id === categoryId).name,
+    icon,
+    color,
+    usage,
+    isFav,
+  }));
+  return { categories, apps };
+}
+
+/**
+ * Launch history matching the seeded workspace: repeated entries rank the
  * most-used panel and recent timestamps fill the most-recent panel, so the
  * featured capture never shows empty placeholder panels.
  */
-function seedHistoryFor(lang) {
-  const es = lang === 'es';
-  const names = es
-    ? [['Calculadora', 8], ['Bloc de notas', 5], ['Paint', 3], ['PowerShell', 4], ['Explorador de archivos', 2], ['Información del sistema', 1]]
-    : [['Calculator', 8], ['Notepad', 5], ['Paint', 3], ['PowerShell', 4], ['File Explorer', 2], ['System Info', 1]];
-  const paths = [
-    'C:\\Windows\\System32\\calc.exe',
-    'C:\\Windows\\System32\\notepad.exe',
-    'C:\\Windows\\system32\\mspaint.exe',
-    'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-    'C:\\Windows\\explorer.exe',
-    'C:\\Windows\\System32\\msinfo32.exe',
-  ];
+function seedHistoryFor(apps) {
   const now = Date.now();
   const items = [];
-  names.forEach(([name, count], appIndex) => {
-    for (let k = 0; k < count; k++) {
+  apps.slice(0, 10).forEach((app, appIndex) => {
+    const repeats = app.usage >= 8 ? 3 : app.usage >= 5 ? 2 : 1;
+    for (let k = 0; k < repeats; k++) {
       items.push({
-        id: `hist-${appIndex}-${k}`,
-        name,
-        path: paths[appIndex],
+        id: `hist-${app.id}-${k}`,
+        name: app.name,
+        path: app.path,
         type: 'app',
-        timestamp: now - (appIndex * 7 + k * 3) * 60_000,
+        timestamp: now - (appIndex * 9 + k * 4) * 60_000,
       });
     }
   });
@@ -246,7 +283,23 @@ function launcherSceneCheck(closeLabel) {
   if (bubbleClose && bubbleClose.getClientRects().length > 0) {
     return { ok: false, why: 'the CyberBot speech bubble overlaps the capture' };
   }
+  const dialog = [...document.querySelectorAll('[role="dialog"]')].find((el) => el.getClientRects().length > 0);
+  if (dialog) return { ok: false, why: 'an overlay dialog is open over the capture' };
   return { ok: true };
+}
+
+/**
+ * Closes the CyberBot prompt when the bubble dismissal opened it. A bare
+ * Escape with nothing open hides the launcher to the tray, which would leave
+ * the next screenshot waiting on a hidden window.
+ */
+async function closeOverlayIfOpen(page) {
+  const open = await page.evaluate(
+    () => [...document.querySelectorAll('[role="dialog"]')].some((el) => el.getClientRects().length > 0),
+  );
+  if (!open) return;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
 }
 
 async function captureLang(lang, outDir, manifest, webpOut) {
@@ -263,7 +316,10 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     });
 
     let page = await waitForMainWindow(app);
-    await configureBounds(app, 1280, 800);
+    // Publish size comes from the maximized window (CyberTray pattern): the
+    // three-column workspace is unreadable when squeezed into 1280px, and a
+    // maximized capture matches WEBSITE_PUBLISH with no aspect distortion.
+    await configureBounds(app, 1920, 1080);
 
     // 1. Onboarding in target language.
     const onboarding = page.locator('[role="dialog"][aria-labelledby="onboarding-title"]');
@@ -290,9 +346,10 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // and most-recent panels show real entries; a fresh profile would show
     // empty placeholders. Most-used ranks apps by `usage`, most-recent by the
     // deduplicated history entries.
+    const seeded = seedWorkspaceFor(lang);
     await page.evaluate((items) => {
       localStorage.setItem('cyber_launch_history', JSON.stringify(items));
-    }, seedHistoryFor(lang));
+    }, seedHistoryFor(seeded.apps));
 
     // Most-used ranks apps by the usage stored in the native config, and the
     // main process keeps that config in memory: patching the file under a
@@ -300,7 +357,6 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // file on disk, then relaunch so the boot read carries the seeded usage.
     await app.close();
     app = null;
-    const usageCounts = [9, 6, 4, 3, 2, 1];
     const configPath = path.join(dataDir, 'cyber-launcher-config.json');
     try {
       const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -310,18 +366,23 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       cfg.ramAlertsEnabled = false;
       const holder = Array.isArray(cfg.apps) ? cfg : (cfg.settings && Array.isArray(cfg.settings.apps) ? cfg.settings : null);
       if (holder) {
-        holder.apps.forEach((app, index) => {
-          if (index < usageCounts.length) app.usage = usageCounts[index];
-        });
-        fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
+        // Replace the sparse starter set with the populated workspace so the
+        // grid, sidebar counts, taskbar floor and most-used panel all show a
+        // launcher in daily use (CyberTray capture-seed pattern).
+        holder.apps = seeded.apps;
+        holder.categories = seeded.categories;
+        const favoriteIds = seeded.apps.filter((app) => app.isFav).map((app) => app.id);
+        cfg.favoriteIds = favoriteIds;
+        cfg.taskbarAppIds = favoriteIds.slice(0, 5);
       }
+      fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
     } catch { /* keep defaults if the config is unreadable */ }
     app = await electron.launch({
       args: [path.resolve(import.meta.dirname, '..')],
       env,
     });
     page = await waitForMainWindow(app);
-    await configureBounds(app, 1280, 800);
+    await configureBounds(app, 1920, 1080);
     await page.locator('[data-app-card="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
     await page.waitForTimeout(450);
     // Dismiss any CyberBot speech bubble (e.g. a low-disk system alert on
@@ -344,6 +405,10 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await page.waitForTimeout(300);
     }
 
+    // The bubble's close button lives inside the avatar control, so its click
+    // can bubble and open the CyberBot prompt: close that too before capturing.
+    await closeOverlayIfOpen(page);
+
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
     await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
@@ -360,6 +425,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
         await twinClose.click().catch(() => {});
         await page.waitForTimeout(300);
       }
+      await closeOverlayIfOpen(page);
       await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
       await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
     }
@@ -507,6 +573,11 @@ async function captureLang(lang, outDir, manifest, webpOut) {
 
     // 5. Custom tray menu with the Quick Launch flyout open. The window is
     // transparent, so it composites over the canvas like the companion.
+    // The launcher stays hidden while the tray menu is open (its real use):
+    // the menu destroys itself on blur, and a visible launcher steals focus
+    // back mid-capture.
+    await app.evaluate(() => globalThis.__cyberLauncherShots?.hideLauncher());
+    await page.waitForTimeout(400);
     const captureTrayScene = async (view, filename, canvas) => {
       await app.evaluate(() => globalThis.__cyberLauncherShots?.showTrayMenu());
       const trayPage = await waitForWindowBy(app, 'tray-menu.html');
@@ -561,6 +632,8 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await captureTrayScene(`tray-menu-${surface}`, `tray-menu-${surface}-${lang}.png`, SURFACE_CANVAS[surface]);
     }
     await applyLiveSurface(page, 'default', configPath);
+    await app.evaluate(() => globalThis.__cyberLauncherShots?.showLauncher());
+    await page.waitForTimeout(300);
 
     if (webpOut) {
       await exportWebsiteWebp(outDir, webpOut, lang, 'main', `launcher-${lang}.png`);
