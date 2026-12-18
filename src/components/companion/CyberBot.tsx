@@ -1,6 +1,6 @@
 import { translations } from '../../locales';
 import { DEFAULT_LANGUAGE } from '../../../shared/i18n/languages';
-import { CYBERBOT_TRAVEL_DURATION_MS, cyberBotMotionTilt } from './cyberBotMotion';
+import { CYBERBOT_TRAVEL_DURATION_MS, cyberBotMotionTilt, cyberBotTeleportFrames } from './cyberBotMotion';
 import type { CyberBotFarewellState } from './cyberBotFarewell';
 import { useCyberBotReducedMotion } from './useCyberBotReducedMotion';
 import type { CyberBotReturnGesture } from './cyberBotReturn';
@@ -127,6 +127,24 @@ export const CyberBot: React.FC<CyberBotProps> = ({
     marqueeReading,
   );
   const idleAway = farewellActive ? !!farewell?.departing : (contextAway && !contextAttention) || (vanished && !displayedMessage && !isPromptOpen && !systemAttention);
+  const avatarRef = useRef<HTMLDivElement>(null);
+  const { left, top, settingsVisible, hidden } = placement;
+  const previousPlacement = useRef({ left, top, settingsVisible, hidden });
+  useLayoutEffect(() => {
+    const previous = previousPlacement.current;
+    previousPlacement.current = { left, top, settingsVisible, hidden };
+    const control = controlRef.current;
+    const avatar = avatarRef.current;
+    if (!control || !avatar || !enabled || !layoutReady || isDragging || idleAway || reducedMotion) return;
+    const frames = cyberBotTeleportFrames(previous, previousPlacement.current);
+    if (!frames) return;
+    for (const animation of control.getAnimations()) {
+      if (animation instanceof CSSTransition && ['left', 'top'].includes(animation.transitionProperty)) animation.cancel();
+    }
+    const effect = avatar.animate(frames, 400);
+    const speech = bubbleRef.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], 400);
+    return () => { effect.cancel(); speech?.cancel(); };
+  }, [left, top, settingsVisible, hidden, enabled, layoutReady, isDragging, idleAway, reducedMotion]);
   const canHoverAssist = enabled && !reviewingDesign && !contextOpen && !contextAway && !isPromptOpen && hoverAssistEnabled && !dodgeEnabled && chatterLevel === 'full'
     && (!quietHours?.enabled || !isInQuietHours(quietHours.from, quietHours.to));
 
@@ -299,7 +317,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
         bottom: (dragBoundsRef.current?.clientHeight ?? placement.top + 106) - placement.top - 106,
       }}
       dragMomentum={false}
-      dragElastic={0.06}
+      dragElastic={false}
       style={{
         x,
         y,
@@ -332,11 +350,11 @@ export const CyberBot: React.FC<CyberBotProps> = ({
         setDragTilt(cyberBotMotionTilt(info.delta.x));
       }}
       onDragEnd={(_event, info) => {
-        setDragTilt(0);
         const dist = Math.hypot(info.offset.x, info.offset.y);
         const finishDrag = () => {
           dragEndTimerRef.current = window.setTimeout(() => {
             isDraggingRef.current = false;
+            setDragTilt(0);
             setIsDragging(false);
           }, dist > 5 ? 120 : 0);
         };
@@ -353,8 +371,10 @@ export const CyberBot: React.FC<CyberBotProps> = ({
                 y: manualOffset.y + droppedTop - placement.anchorTop,
               });
             });
-            x.set(0);
-            y.set(0);
+            x.jump(0);
+            y.jump(0);
+            // Motion writes transforms on its next frame. Commit both coordinates together.
+            if (controlRef.current) controlRef.current.style.transform = 'none';
             finishDrag();
           });
         } else {
@@ -408,6 +428,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
 
       {/* Interactive Avatar Area with Dodge Hitbox and Drag */}
       <div
+        ref={avatarRef}
         className="relative w-[94px] h-[94px]"
         style={{ pointerEvents: idleAway || !enabled ? 'none' : 'auto' }}
       >

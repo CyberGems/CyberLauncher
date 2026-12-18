@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CyberBot } from '../src/components/companion/CyberBot';
+import { cyberBotTeleportFrames } from '../src/components/companion/cyberBotMotion';
 import { createCyberBotContextPresence, CYBERBOT_CONTEXT_RETIRE_MS, CYBERBOT_CONTEXT_RETURN_MS } from '../src/components/companion/cyberBotContextPresence';
 import { createCyberBotFarewell, emptyCyberBotFarewell, CYBERBOT_FAREWELL_EXIT_MS, CYBERBOT_FAREWELL_CONFIRM_MS, type CyberBotFarewellState } from '../src/components/companion/cyberBotFarewell';
 import { CyberBotAvatar } from '../src/components/companion/CyberBotAvatar';
@@ -658,6 +659,26 @@ test('quiet hours span midnight and stop at the configured end', () => {
   assert.equal(isInQuietHours('22:00', '07:00', at(22)), true);
   assert.equal(isInQuietHours('22:00', '07:00', at(0)), true);
   assert.equal(isInQuietHours('22:00', '07:00', at(7)), false);
+});
+
+test('settings teleport switches coordinates only during the invisible interval in both directions', () => {
+  const home = { left: 1100, top: 535, hidden: false, settingsVisible: false };
+  const dock = { left: 290, top: 530, hidden: false, settingsVisible: true };
+  for (const [from, to] of [[home, dock], [dock, home]]) {
+    const frames = cyberBotTeleportFrames(from, to);
+    assert.ok(frames);
+    assert.equal(frames[0].translate, `${from.left - to.left}px ${from.top - to.top}px`);
+    assert.equal(frames.at(-1)?.translate, '0px 0px');
+    for (const [index, frame] of frames.entries()) {
+      if (index && frame.translate !== frames[index - 1].translate) {
+        assert.equal(frames[index - 1].opacity, 0);
+        assert.equal(frame.opacity, 0);
+      }
+    }
+  }
+  assert.equal(cyberBotTeleportFrames(home, { ...home, settingsVisible: true }), null);
+  assert.equal(cyberBotTeleportFrames(home, { ...dock, hidden: true }), null);
+  assert.equal(cyberBotTeleportFrames(home, { ...dock, settingsVisible: false }), null);
 });
 
 test('the avatar and speech remain inside the viewport after dragging to an edge', () => {

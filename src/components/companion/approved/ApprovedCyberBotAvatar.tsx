@@ -1,4 +1,5 @@
 import type { CyberBotReturnGesture } from '../cyberBotReturn';
+import { CYBERBOT_RELEASE_MS } from '../cyberBotMotion';
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useCyberBotReducedMotion } from '../useCyberBotReducedMotion';
 import artwork from './cyberbot-approved.svg?raw';
@@ -142,7 +143,7 @@ export default function ApprovedCyberBotAvatar({
         timer = window.setTimeout(() => {
           assembly.classList.remove('drop-settling');
           if (face !== 'marquee' && face !== 'sleeping') assembly.classList.add('levitating');
-        }, 520);
+        }, CYBERBOT_RELEASE_MS);
       }
     }
     return () => { window.clearTimeout(timer); assembly.classList.remove('drop-settling'); };
