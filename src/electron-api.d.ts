@@ -98,6 +98,7 @@ export interface ElectronAPI {
   onOpenAddApp?: (callback: () => void) => () => void;
   onOpenSettings: (callback: () => void) => () => void;
   onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
+  onOpenShortcuts?: (callback: () => void) => () => void;
   setDesktopCyberBotCatalog?: (catalog: DesktopCyberBotCatalog) => void;
   setTrayRecents?: (items: Array<{ name: string; path: string; isAdmin?: boolean; iconPath?: string }>) => Promise<{ success: boolean }>;
   updateTraySettings?: (settings: { showTrayRecents?: boolean; showSuiteRecommendations?: boolean }) => Promise<{ success: boolean }>;
