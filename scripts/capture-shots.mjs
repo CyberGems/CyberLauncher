@@ -626,6 +626,9 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       },
       'terminal scene',
     );
+    // CyberBot retires itself from the terminal after a short delay: wait for
+    // the app's own parked state so the capture never shows the avatar.
+    await page.waitForSelector('[data-cyberbot-context-parked="true"]', { state: 'attached', timeout: 8000 });
     await dismissToast();
     await capture(page, outDir, `terminal-${lang}.png`, { lang, view: 'terminal' }, manifest);
     // The close hotkey is captured inside the container, so refocus it after
@@ -728,17 +731,17 @@ async function captureLang(lang, outDir, manifest, webpOut) {
         null,
         { timeout: 10000 },
       );
-      await trayPage.hover('[data-flyout-trigger="suite"]').catch(async () => {
+      await trayPage.hover('[data-flyout-trigger="recents"]').catch(async () => {
         await trayPage.hover('[data-flyout-trigger]').catch(() => {});
       });
-      await trayPage.waitForSelector('#flyoutSuite:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
+      await trayPage.waitForSelector('#flyoutRecents:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
       await trayPage.waitForTimeout(450);
       // SUITE-CAPTURES: the flyout must sit aligned with the row that opened
       // it (clamped inside its slot), never floating at the card edge. Measured
       // on the same basis the app positions with: its inline top and offsetHeight.
       const alignment = await trayPage.evaluate(() => {
-        const trigger = document.querySelector('[data-flyout-trigger="suite"]');
-        const flyout = document.getElementById('flyoutSuite');
+        const trigger = document.querySelector('[data-flyout-trigger="recents"]');
+        const flyout = document.getElementById('flyoutRecents');
         if (!trigger || !flyout || !flyout.parentElement) return null;
         const slotRect = flyout.parentElement.getBoundingClientRect();
         const triggerRect = trigger.getBoundingClientRect();
