@@ -289,17 +289,49 @@ function launcherSceneCheck(closeLabel) {
 }
 
 /**
- * Closes the CyberBot prompt when the bubble dismissal opened it. A bare
- * Escape with nothing open hides the launcher to the tray, which would leave
- * the next screenshot waiting on a hidden window.
+ * Polls for CyberBot greeting bubbles and dismisses them until the surface is
+ * stable: greetings mount a few seconds after launch, so a single early check
+ * would capture a half-typed message.
+ */
+async function dismissCyberBotMessages(page, closeLabel) {
+  const close = page.locator(`button[aria-label="${closeLabel}"]`).first();
+  let stable = 0;
+  const deadline = Date.now() + 6000;
+  while (Date.now() < deadline && stable < 2) {
+    if (await close.isVisible().catch(() => false)) {
+      await clickWithoutPointer(close);
+      stable = 0;
+      await page.waitForTimeout(350);
+    } else {
+      stable++;
+      await page.waitForTimeout(300);
+    }
+  }
+}
+
+/**
+ * Closes the CyberBot prompt when a stray click opened it. A bare Escape with
+ * nothing open hides the launcher to the tray, so only press it while a dialog
+ * is actually visible; retries cover a prompt that mounts after an animation.
  */
 async function closeOverlayIfOpen(page) {
-  const open = await page.evaluate(
-    () => [...document.querySelectorAll('[role="dialog"]')].some((el) => el.getClientRects().length > 0),
-  );
-  if (!open) return;
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const open = await page.evaluate(
+      () => [...document.querySelectorAll('[role="dialog"]')].some((el) => el.getClientRects().length > 0),
+    );
+    if (!open) return;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+  }
+}
+
+/**
+ * Clicks without moving the pointer: the bubble close button can disappear on
+ * mousedown, and a real click would then land on the avatar underneath and
+ * open the prompt.
+ */
+async function clickWithoutPointer(locator) {
+  await locator.evaluate((el) => el.click()).catch(() => {});
 }
 
 async function captureLang(lang, outDir, manifest, webpOut) {
@@ -333,7 +365,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     const onboardingClose = page.locator(`button[aria-label="${onboardingLocale.cyberbot_close_message}"]`).first();
     for (let attempt = 0; attempt < 3; attempt++) {
       if (!(await onboardingClose.isVisible().catch(() => false))) break;
-      await onboardingClose.click().catch(() => {});
+      await clickWithoutPointer(onboardingClose);
       await page.waitForTimeout(400);
     }
     await capture(page, outDir, `onboarding-${lang}.png`, { lang, view: 'onboarding' }, manifest);
@@ -364,6 +396,9 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       cfg.systemAlertsEnabled = false;
       cfg.diskAlertsEnabled = false;
       cfg.ramAlertsEnabled = false;
+      // Minimal chatter suppresses the greeting bubble that mounts seconds
+      // after launch and would otherwise be captured half-typed.
+      cfg.cyberBotSettings = { ...(cfg.cyberBotSettings || {}), chatterLevel: 'minimal' };
       const holder = Array.isArray(cfg.apps) ? cfg : (cfg.settings && Array.isArray(cfg.settings.apps) ? cfg.settings : null);
       if (holder) {
         // Replace the sparse starter set with the populated workspace so the
@@ -385,25 +420,12 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await configureBounds(app, 1920, 1080);
     await page.locator('[data-app-card="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
     await page.waitForTimeout(450);
-    // Dismiss any CyberBot speech bubble (e.g. a low-disk system alert on
-    // the capture machine) so it never overlaps the featured capture.
+    // Dismiss any CyberBot speech bubble (greeting or a low-disk system alert
+    // on the capture machine) so it never overlaps the featured capture.
     const earlyLocale = JSON.parse(
       fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
     );
-    const earlyClose = page.locator(`button[aria-label="${earlyLocale.cyberbot_close_message}"]`).first();
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (!(await earlyClose.isVisible().catch(() => false))) break;
-      await earlyClose.click().catch(() => {});
-      await page.waitForFunction(
-        (label) => {
-          const el = document.querySelector(`button[aria-label="${label}"]`);
-          return !el || el.getClientRects().length === 0;
-        },
-        earlyLocale.cyberbot_close_message,
-        { timeout: 3000 },
-      ).catch(() => {});
-      await page.waitForTimeout(300);
-    }
+    await dismissCyberBotMessages(page, earlyLocale.cyberbot_close_message);
 
     // The bubble's close button lives inside the avatar control, so its click
     // can bubble and open the CyberBot prompt: close that too before capturing.
@@ -419,12 +441,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // scene, capture, then return to Default for every later shot.
     for (const surface of ['light', 'gray']) {
       await applyLiveSurface(page, surface, configPath);
-      const twinClose = page.locator(`button[aria-label="${earlyLocale.cyberbot_close_message}"]`).first();
-      for (let attempt = 0; attempt < 3; attempt++) {
-        if (!(await twinClose.isVisible().catch(() => false))) break;
-        await twinClose.click().catch(() => {});
-        await page.waitForTimeout(300);
-      }
+      await dismissCyberBotMessages(page, earlyLocale.cyberbot_close_message);
       await closeOverlayIfOpen(page);
       await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
       await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
@@ -441,7 +458,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // button has its own label, distinct from the HUD drawer's.
     const dismissToast = async () => {
       const close = page.locator(`button[aria-label="${locale.cyberbot_close_message}"]`).first();
-      if (await close.isVisible().catch(() => false)) await close.click();
+      if (await close.isVisible().catch(() => false)) await clickWithoutPointer(close);
       await page.waitForTimeout(250);
     };
 
