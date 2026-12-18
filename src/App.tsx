@@ -11522,6 +11522,7 @@ export default function App() {
                     <Globe aria-hidden="true" />
                     {t('general_language')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('general_languageSectionDesc')}</p>
                   <div className="settings-choice-group">
                     {LANGUAGES.map(item => {
                       const isActive = language === item.code;
@@ -11566,6 +11567,7 @@ export default function App() {
                     <Keyboard aria-hidden="true" />
                     {t('general_shortcut')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('general_shortcutSectionDesc')}</p>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setIsRecordingShortcut(true)}
@@ -11623,6 +11625,7 @@ export default function App() {
                     <Monitor aria-hidden="true" />
                     {t('general_monitor')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('general_monitorSectionDesc')}</p>
                   <div className="settings-choice-group flex-wrap">
                     <button
                       type="button"
@@ -11665,6 +11668,7 @@ export default function App() {
                     <HelpCircle aria-hidden="true" />
                     {t('general_tooltips')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('general_tooltipsSectionDesc')}</p>
                   <div className="flex items-center justify-between gap-6 settings-card">
                     <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
                       <div className="settings-icon" aria-hidden="true">
@@ -11810,6 +11814,7 @@ export default function App() {
                       <LayoutGrid aria-hidden="true" />
                       {t('general_scale')}
                     </h3>
+                    <p className="text-xs text-slate-400">{t('general_scaleSectionDesc')}</p>
                     <div className="flex items-center gap-4">
                       <input
                         type="range"
@@ -11828,6 +11833,7 @@ export default function App() {
                       <Eye aria-hidden="true" />
                       {t('appearance_visible_items_title')}
                     </h3>
+                    <p className="text-xs text-slate-400">{t('appearance_visibleItemsDesc')}</p>
                     <div className="space-y-2">
                       {/* Header Clock Toggle */}
                       <div className="flex items-center justify-between gap-6 settings-card">
@@ -11926,6 +11932,7 @@ export default function App() {
                     <Wallpaper aria-hidden="true" />
                     {t('app_bg_type')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('app_bg_typeDesc')}</p>
                   <div role="group" aria-labelledby="settings-background-type" className="settings-choice-group flex-wrap">
                     {[
                       { id: 'image', icon: ImageIcon, label: t('app_bg_image') },
@@ -12096,6 +12103,7 @@ export default function App() {
                          <h3 className="settings-section-title">
                            <Link aria-hidden="true" /> {t('app_bg_custom_url')}
                          </h3>
+                         <p className="text-xs text-slate-400">{t('app_bg_customUrlDesc')}</p>
                          <div className="flex gap-2">
                            <input 
                              type="text" 
@@ -12125,6 +12133,7 @@ export default function App() {
                           <h3 className="settings-section-title">
                             {t('appearance_glass_level')}
                           </h3>
+                          <p className="text-xs text-slate-400">{t('appearance_glassLevelDesc')}</p>
                           <span className="text-xs text-cyan-400 font-mono">{glassIntensity}%</span>
                         </div>
                         <input 
@@ -12146,6 +12155,7 @@ export default function App() {
                       <div className="space-y-3 pt-4 border-t border-white/5">
                         <div className="flex justify-between items-center">
                           <h3 className="settings-section-title">{t('app_opacity')}</h3>
+                          <p className="text-xs text-slate-400">{t('app_opacityDesc')}</p>
                           <span className="text-xs text-cyan-400 font-mono">{bgOpacity}%</span>
                         </div>
                         <input 
@@ -12172,6 +12182,7 @@ export default function App() {
                         <Palette aria-hidden="true" />
                         {t('appearance_gradients')}
                       </h3>
+                      <p className="text-xs text-slate-400">{t('appearance_gradientsDesc')}</p>
                       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                         {PRESET_GRADIENTS.map((grad, i) => (
                           <button
@@ -12201,6 +12212,7 @@ export default function App() {
                     <MousePointer2 aria-hidden="true" />
                     {t('general_hotspots')}
                   </h3>
+                  <p className="text-xs text-slate-400">{t('general_hotspotsDesc')}</p>
                   
                   <div className="flex flex-col gap-4 settings-card">
                     <div className="flex flex-col md:flex-row gap-6 items-center">
@@ -12515,6 +12527,7 @@ export default function App() {
                           <Activity aria-hidden="true" />
                           {t('sys_alerts_title')}
                         </h3>
+                        <p className="text-xs text-slate-400">{t('sys_alertsSectionDesc')}</p>
                       </div>
 
                       <div className="flex flex-col gap-2">
@@ -13066,6 +13079,7 @@ export default function App() {
                         <FileJson aria-hidden="true" />
                         {t('backup_section_backup')}
                       </h3>
+                      <p className="text-xs text-slate-400">{t('backup_section_backupDesc')}</p>
 
                       <div className="flex flex-col gap-2">
                         {/* Exportar */}
@@ -13122,6 +13136,7 @@ export default function App() {
                           <Archive aria-hidden="true" />
                           {t('backup_auto_title')}
                         </h3>
+                        <p className="text-xs text-slate-400">{t('backup_autoDesc')}</p>
                         {isElectron && (
                           <button
                             type="button"
@@ -13419,6 +13434,7 @@ export default function App() {
                         <FolderOpen aria-hidden="true" />
                         {t('backup_section_storage')}
                       </h3>
+                      <p className="text-xs text-slate-400">{t('backup_section_storageDesc')}</p>
 
                       <div className="flex flex-col gap-2">
                         {/* Carpeta de Datos */}
@@ -13486,6 +13502,7 @@ export default function App() {
                         <AlertTriangle aria-hidden="true" />
                         {t('backup_section_reset')}
                       </h3>
+                      <p className="text-xs text-slate-400">{t('backup_section_resetDesc')}</p>
 
                       <div className="flex flex-col gap-3 bg-amber-500/[0.04] p-4 rounded-xl border border-amber-500/20 hover:border-amber-500/35 transition-colors">
                         <div className="flex items-start justify-between gap-4">
@@ -13550,6 +13567,7 @@ export default function App() {
                           <SlidersHorizontal aria-hidden="true" />
                           {t('idx_scan_depth')}
                         </h3>
+                        <p className="text-xs text-slate-400">{t('idx_scanDepthDesc')}</p>
                         <span className="text-xs font-cyber font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
                           {t('idx_level')} {indexerSettings.maxDepth}
                         </span>
@@ -13619,6 +13637,7 @@ export default function App() {
                         <HardDrive aria-hidden="true" />
                         {t('idx_drives_detected')}
                       </h3>
+                      <p className="text-xs text-slate-400">{t('idx_drivesDesc')}</p>
                       <div className="flex flex-wrap gap-2.5">
                         {systemDrives.map((drive) => {
                           const coverage = driveIndexCoverage(drive, indexerSettings.paths);
@@ -13666,6 +13685,7 @@ export default function App() {
                           <FolderOpen aria-hidden="true" />
                           {t('idx_folders_authorized')}
                         </h3>
+                        <p className="text-xs text-slate-400">{t('idx_foldersDesc')}</p>
                         <button
                           onClick={handleAddFolder}
                           disabled={!indexerSettings.enabled}
