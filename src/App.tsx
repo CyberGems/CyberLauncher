@@ -9614,7 +9614,6 @@ export default function App() {
       {/* --- RIGHT SIDEBAR (Recent + Most Used) --- */}
       <aside 
         ref={rightAsideRef}
-        data-cyberbot-obstacle="right"
         className={`launcher-right-sidebar flex flex-col min-w-0 border-l border-white/5 shadow-2xl relative z-30 ${isRightSidebarRailCollapsed ? 'shrink-0' : 'shrink'} ${!isDraggingRight && 'transition-[width,background-color] duration-200'}`}
         style={{ ...getGlassStyle(0.85), width: isRightSidebarRailCollapsed ? RIGHT_SIDEBAR_RAIL_WIDTH : rightSidebarWidth }}
       >

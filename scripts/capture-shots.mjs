@@ -101,6 +101,97 @@ async function captureFloatWindow(win, outDir, filename, lang, view, manifest, c
   console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB)`);
 }
 
+/**
+ * The floating desktop CyberBot is two real windows (the response bubble and
+ * the avatar), so the capture composites both at their true relative bounds
+ * instead of publishing the bubble alone (SUITE-CAPTURES multi-window rule).
+ */
+/**
+ * The bubble window resizes while its content lays out, so a single
+ * getBounds() read can land mid-resize. Poll until two reads agree.
+ */
+async function readStableBounds(app, fragment) {
+  let previous = null;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const bounds = await app.evaluate(({ BrowserWindow }, frag) => {
+      const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes(frag));
+      return win ? win.getBounds() : null;
+    }, fragment);
+    if (!bounds) return null;
+    if (previous && ['x', 'y', 'width', 'height'].every((key) => bounds[key] === previous[key])) return bounds;
+    previous = bounds;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return previous;
+}
+
+async function captureDesktopCompanion(app, outDir, filename, lang, manifest, canvas = WEBSITE_CANVAS_COLOR) {
+  const bubblePage = await waitForWindowBy(app, 'cyberbot-desktop.html#bubble', 10000);
+  const avatarPage = await waitForWindowBy(app, 'cyberbot-desktop.html#avatar', 10000);
+  await bubblePage.waitForLoadState('domcontentloaded');
+  await avatarPage.waitForLoadState('domcontentloaded');
+  await waitForWindowVisible(app, 'cyberbot-desktop.html#bubble');
+  await waitForWindowVisible(app, 'cyberbot-desktop.html#avatar');
+  await bubblePage.waitForTimeout(800);
+
+  const bubbleBounds = await readStableBounds(app, 'cyberbot-desktop.html#bubble');
+  const avatarBounds = await readStableBounds(app, 'cyberbot-desktop.html#avatar');
+  if (!bubbleBounds || !avatarBounds) {
+    throw new Error('Capture assertion failed: the floating CyberBot windows are missing.');
+  }
+
+  // Bounds are DIP while page screenshots are physical pixels, and the
+  // companion can sit on a display whose scale differs from the primary one.
+  // Derive the scale from each window's own capture instead of the display
+  // report, and require both windows to agree so the offsets stay exact.
+  const sharp = (await import('sharp')).default;
+  const captures = [];
+  for (const [botPage, bounds] of [[bubblePage, bubbleBounds], [avatarPage, avatarBounds]]) {
+    const alphaPath = path.join(outDir, `.alpha-${filename}-${captures.length}.png`);
+    await botPage.screenshot({ path: alphaPath, omitBackground: true });
+    const meta = await sharp(alphaPath).metadata();
+    // DIP bounds are integers, so the physical size can differ by a pixel:
+    // average both ratios and tolerate the rounding.
+    const scale = (meta.width / bounds.width + meta.height / bounds.height) / 2;
+    if (Math.abs(meta.width / bounds.width - meta.height / bounds.height) > 0.02) {
+      fs.rmSync(alphaPath, { force: true });
+      throw new Error(`Capture assertion failed: CyberBot window ${meta.width}x${meta.height} does not match its bounds ${bounds.width}x${bounds.height}.`);
+    }
+    captures.push({ alphaPath, bounds, scale });
+  }
+  const scale = captures[0].scale;
+  if (captures.some((entry) => Math.abs(entry.scale - scale) > 0.02)) {
+    for (const entry of captures) fs.rmSync(entry.alphaPath, { force: true });
+    throw new Error('Capture assertion failed: CyberBot windows were captured at different scales.');
+  }
+  const toPixels = (bounds) => ({
+    x: Math.round(bounds.x * scale),
+    y: Math.round(bounds.y * scale),
+    width: Math.round(bounds.width * scale),
+    height: Math.round(bounds.height * scale),
+  });
+  const pixelBounds = captures.map((entry) => toPixels(entry.bounds));
+  const left = Math.min(...pixelBounds.map((bounds) => bounds.x));
+  const top = Math.min(...pixelBounds.map((bounds) => bounds.y));
+  const width = Math.max(...pixelBounds.map((bounds) => bounds.x + bounds.width)) - left;
+  const height = Math.max(...pixelBounds.map((bounds) => bounds.y + bounds.height)) - top;
+
+  const layers = captures.map((entry, index) => ({
+    input: entry.alphaPath,
+    left: pixelBounds[index].x - left,
+    top: pixelBounds[index].y - top,
+  }));
+  const finalPath = path.join(outDir, filename);
+  await sharp({ create: { width, height, channels: 4, background: canvas } })
+    .composite(layers)
+    .png()
+    .toFile(finalPath);
+  for (const layer of layers) fs.rmSync(layer.input, { force: true });
+  const stat = fs.statSync(finalPath);
+  manifest.push({ file: filename, lang, view: 'cyberbot', bytes: stat.size, width, height });
+  console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB, ${width}x${height})`);
+}
+
 async function waitForMainWindow(app) {
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
@@ -211,16 +302,16 @@ function seedWorkspaceFor(lang) {
     [L('Calculator', 'Calculadora'), 'calc.exe', 'utils', 'Calculator', 'text-amber-400', 9, true],
     [L('Settings', 'Configuración'), 'ms-settings:', 'utils', 'Settings', 'text-indigo-400', 6, true],
     [L('File Explorer', 'Explorador de archivos'), 'explorer.exe', 'utils', 'Folder', 'text-yellow-400', 12, true],
-    [L('Task Manager', 'Administrador de tareas'), 'taskmgr.exe', 'utils', 'Activity', 'text-emerald-400', 7, false],
+    [L('Task Manager', 'Administrador de tareas'), 'taskmgr.exe', 'utils', 'Activity', 'text-emerald-400', 7, true],
     [L('System Information', 'Información del sistema'), 'msinfo32.exe', 'utils', 'Cpu', 'text-teal-400', 2, false],
     [L('Control Panel', 'Panel de control'), 'control.exe', 'utils', 'Package', 'text-purple-400', 3, false],
-    [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'utils', 'Wifi', 'text-teal-400', 5, false],
+    [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'utils', 'Wifi', 'text-teal-400', 5, true],
     [L('Installed Apps', 'Aplicaciones instaladas'), 'ms-settings:appsfeatures', 'utils', 'Package', 'text-fuchsia-400', 4, false],
     [L('Windows Update', 'Windows Update'), 'ms-settings:windowsupdate', 'utils', 'Settings', 'text-sky-400', 3, false],
     [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true],
     [L('Command Prompt', 'Símbolo del sistema'), 'cmd.exe', 'dev', 'TerminalSquare', 'text-sky-400', 5, false],
     [L('Resource Monitor', 'Monitor de recursos'), 'resmon.exe', 'dev', 'Activity', 'text-rose-400', 2, false],
-    [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, false],
+    [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, true],
     [L('Character Map', 'Mapa de caracteres'), 'charmap.exe', 'design', 'Palette', 'text-violet-400', 1, false],
     [L('Magnifier', 'Lupa'), 'magnify.exe', 'design', 'Package', 'text-orange-400', 1, false],
     [L('Notepad', 'Bloc de notas'), 'notepad.exe', 'office', 'FileText', 'text-blue-400', 8, true],
@@ -408,7 +499,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
         holder.categories = seeded.categories;
         const favoriteIds = seeded.apps.filter((app) => app.isFav).map((app) => app.id);
         cfg.favoriteIds = favoriteIds;
-        cfg.taskbarAppIds = favoriteIds.slice(0, 5);
+        cfg.taskbarAppIds = favoriteIds;
       }
       fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
     } catch { /* keep defaults if the config is unreadable */ }
@@ -430,6 +521,34 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // The bubble's close button lives inside the avatar control, so its click
     // can bubble and open the CyberBot prompt: close that too before capturing.
     await closeOverlayIfOpen(page);
+
+    // Place the avatar left of the right column for the capture, the way a
+    // user drags it out of the way. The offset lives for this session only,
+    // so the app keeps its normal anchor after the capture profile closes.
+    const sidebarBox = await page.locator('.launcher-right-sidebar').boundingBox();
+    const avatarBox = await page.locator('[data-cyberbot-control]').first().boundingBox();
+    if (sidebarBox && avatarBox) {
+      const startX = avatarBox.x + avatarBox.width / 2;
+      const startY = avatarBox.y + avatarBox.height / 2;
+      const dx = sidebarBox.x - 12 - avatarBox.width / 2 - startX;
+      if (dx < -10) {
+        await page.mouse.move(startX, startY);
+        await page.mouse.down();
+        for (let step = 1; step <= 6; step++) {
+          await page.mouse.move(startX + (dx * step) / 6, startY, { steps: 2 });
+        }
+        await page.mouse.up();
+        await page.waitForTimeout(450);
+      }
+    }
+    const avatarClearsRail = await page.evaluate(() => {
+      const avatar = document.querySelector('[data-cyberbot-control]')?.getBoundingClientRect();
+      const rail = document.querySelector('.launcher-right-sidebar')?.getBoundingClientRect();
+      return !!(avatar && rail && avatar.right <= rail.left);
+    });
+    if (!avatarClearsRail) {
+      throw new Error('Capture assertion failed: the CyberBot avatar still overlaps the right sidebar after the drag.');
+    }
 
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
@@ -576,14 +695,8 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await page.waitForTimeout(400);
     await app.evaluate(() => globalThis.__cyberLauncherShots?.openCompanionSearch());
     // openSearch expands the session: the avatar window also loads the page,
-    // so wait for the bubble window specifically (hash #bubble).
-    const botPage = await waitForWindowBy(app, 'cyberbot-desktop.html#bubble', 10000);
-    await botPage.waitForLoadState('domcontentloaded');
-    // The transparent bubble mounts only once both renderer halves report
-    // ready; capture after it is actually on screen and painted.
-    await waitForWindowVisible(app, 'cyberbot-desktop.html#bubble');
-    await botPage.waitForTimeout(800);
-    await captureFloatWindow(botPage, outDir, `cyberbot-${lang}.png`, lang, 'cyberbot', manifest);
+    // so wait for both windows (hash #bubble and #avatar) and composite them.
+    await captureDesktopCompanion(app, outDir, `cyberbot-${lang}.png`, lang, manifest);
     await app.evaluate(() => globalThis.__cyberLauncherShots?.toggleCompanion());
     await app.evaluate(() => globalThis.__cyberLauncherShots?.showLauncher());
     await page.waitForTimeout(400);
