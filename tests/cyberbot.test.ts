@@ -57,6 +57,8 @@ import { cyberBotPhrases, cyberBotPhraseKeyForCount, createCyberBotPhraseDeck, g
 import { CYBERBOT_NAME_MAX_LENGTH, CYBERBOT_NAME_REMIND_MS, cyberBotPhraseKeyWithName, isCyberBotNamePromptDue, normalizeCyberBotName } from '../src/components/companion/cyberBotName';
 import { CYBERBOT_SETUP_REMIND_MS, isCyberBotDefaultSetup, isCyberBotSetupInviteDue } from '../src/components/companion/cyberBotSetup';
 import { translations } from '../src/locales';
+import { LANGUAGE_CODES } from '../shared/i18n/languages';
+import { createCyberBotReactionGate } from '../src/components/companion/cyberBotPhrases';
 import { chooseNotificationChannel, type NotificationDeliverySettings } from '../src/notificationRouting';
 import {
   desktopCyberBotAvatarBounds, desktopCyberBotBubbleBody, desktopCyberBotBubbleCrossingBounds,
@@ -775,6 +777,19 @@ test('centered dialogs and overlapping panels both remain unobstructed', () => {
   }
 });
 
+test('only a completed rest offers an idle reaction, never an interrupted nap', context => {
+  context.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  let rests = 0;
+  const cycle = createCyberBotIdleCycle(() => {}, () => 0, { onRestComplete: () => rests++ });
+  context.mock.timers.tick(CYBERBOT_SLEEP_MIN_IDLE_MS);
+  cycle.wake();
+  assert.equal(rests, 0);
+  context.mock.timers.tick(CYBERBOT_SLEEP_MIN_IDLE_MS);
+  context.mock.timers.tick(CYBERBOT_SLEEP_MIN_REST_MS);
+  assert.equal(rests, 1);
+  cycle.dispose();
+});
+
 test('by default the idle cycle keeps CyberBot visible on the main panel without vanishing', context => {
   context.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
   const changes: string[] = [];
@@ -1160,7 +1175,7 @@ test('smiles cannot return through idle selection, old emotion payloads, speech 
 });
 
 test('the About panel has a bilingual phrase deck featuring the CyberLauncher face', () => {
-  assert.equal(cyberBotPhrases.about.length, 3);
+  assert.equal(cyberBotPhrases.about.length, 5);
   assert.ok(cyberBotPhrases.about.some(phrase => phrase.emotion === 'launcher'));
   for (const { key } of cyberBotPhrases.about) {
     assert.ok(translations.es[key]?.trim());
@@ -1169,7 +1184,7 @@ test('the About panel has a bilingual phrase deck featuring the CyberLauncher fa
 });
 
 test('Cyber Terminal has a bilingual contextual phrase deck', () => {
-  assert.equal(cyberBotPhrases.terminal.length, 8);
+  assert.equal(cyberBotPhrases.terminal.length, 10);
   assert.ok(cyberBotPhrases.terminal.every(phrase => phrase.emotion === 'terminal'));
   for (const { key } of cyberBotPhrases.terminal) {
     assert.ok(translations.es[key]?.trim());
@@ -1183,7 +1198,7 @@ test('casual CyberBot commentary reserves cheerful faces for actual achievements
     'settings_general', 'settings_cyberbot', 'settings_backup', 'hud_system',
     'hud_storage', 'command_palette', 'terminal', 'add_app', 'add_app_drop',
     'add_category', 'launch', 'launch_admin', 'launch_pinned',
-    'launch_admin_pinned', 'pin_blur', 'return',
+    'launch_admin_pinned', 'pin_blur', 'return', 'drag_release', 'idle', 'teleport',
   ] as const;
   const cheerful = new Set(['happy', 'wink', 'delighted', 'affectionate', 'sparkle', 'speaking']);
   const casualPhrases = casualTopics.flatMap(topic => [...cyberBotPhrases[topic]]) as CyberBotPhrase[];
@@ -1226,6 +1241,28 @@ test('a priority expression overrides a message face while Cyber Terminal is ope
   }));
 
   assert.match(html, /data-cyberbot-face="terminal"/);
+});
+
+test('ambient reactions share a cooldown and rejected lines do not consume it', () => {
+  const gate = createCyberBotReactionGate(() => 0);
+  assert.equal(gate('idle', () => false, 100), false);
+  assert.equal(gate('drag_release', () => true, 100), true);
+  assert.equal(gate('teleport', () => assert.fail('still cooling down'), 90099), false);
+  assert.equal(gate('teleport', () => true, 90100), true);
+  for (const topic of ['drag_release', 'teleport', 'idle'] as const) {
+    assert.equal(createCyberBotReactionGate(() => 0.5)(topic, () => assert.fail('too frequent')), false);
+    assert.equal(cyberBotPhrases[topic].length, 8);
+  }
+});
+
+test('every shipped locale has distinct lines within each CyberBot deck', () => {
+  for (const language of LANGUAGE_CODES) {
+    for (const [topic, deck] of Object.entries(cyberBotPhrases)) {
+      const lines = deck.map(({ key }) => translations[language][key]?.trim());
+      assert.ok(lines.every(Boolean), language + '/' + topic);
+      assert.equal(new Set(lines).size, lines.length, language + '/' + topic);
+    }
+  }
 });
 
 test('each phrase deck exhausts its choices before repeating and avoids consecutive repeats across rounds', () => {
@@ -1536,9 +1573,9 @@ test('notice delivery tracks an accepted instance without suppressing a genuinel
   assert.notEqual(ledger.id(second), id);
 });
 
-test('return greetings and task estimates are bilingual and contain no last-app reminders', () => {
-  assert.equal(cyberBotPhrases.return.length, 4);
-  for (const language of ['es', 'en'] as const) {
+test('localized return greetings and task estimates contain no last-app reminders', () => {
+  assert.equal(cyberBotPhrases.return.length, 6);
+  for (const language of LANGUAGE_CODES) {
     const greetings = cyberBotPhrases.return.map(phrase => translations[language][phrase.key]);
     assert.equal(new Set(greetings).size, greetings.length);
     assert.ok(greetings.every(text => !!text && !text.includes('{name}')));

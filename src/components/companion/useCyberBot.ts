@@ -2,7 +2,7 @@ import { DEFAULT_LANGUAGE, type LanguageCode } from '../../../shared/i18n/langua
 import { cyberBotSpeechLifetime } from './cyberBotTyping';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { TranslationKey } from '../../locales';
-import { createCyberBotPhraseDeck, cyberBotPhraseKeyForCount, getCyberBotGreetingTopic, type CyberBotTopic } from './cyberBotPhrases';
+import { createCyberBotPhraseDeck, createCyberBotReactionGate, cyberBotPhraseKeyForCount, getCyberBotGreetingTopic, type CyberBotReaction, type CyberBotTopic } from './cyberBotPhrases';
 import { CYBERBOT_NAME_REMIND_MS, cyberBotPhraseKeyWithName, normalizeCyberBotName } from './cyberBotName';
 import type { 
   CyberBotMessage, 
@@ -445,6 +445,12 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
     }));
   }, [say, deliverPhrase]);
 
+  const [tryReaction] = useState(() => createCyberBotReactionGate());
+  const reactTo = useCallback((topic: CyberBotReaction) => {
+    if (!ready || document.hidden || activeMessageRef.current) return false;
+    return tryReaction(topic, () => sayPhrase(topic, { durationMs: 4000, priority: 'low' }));
+  }, [ready, tryReaction, sayPhrase]);
+
   // Greet once per activation, after disk settings load. Language/settings changes are not new arrivals.
   useEffect(() => {
     if (!enabled) {
@@ -513,6 +519,7 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
     activeMessage,
     say,
     sayPhrase,
+    reactTo,
     deliverPhrase,
     dismissMessage,
     handleClickBot,

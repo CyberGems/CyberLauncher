@@ -3153,6 +3153,7 @@ export default function App() {
     chatterLevel: botChatterLevel,
     quietHours: botQuietHours,
     sayPhrase: botSayPhrase,
+    reactTo: botReactTo,
     deliverPhrase: botDeliverPhrase,
     say: botSay,
     activeMessage: botActiveMessage,
@@ -3303,8 +3304,10 @@ export default function App() {
 
   // Contextual CyberBot commentary on panel opening & settings navigation
   const topicCooldownsRef = useRef<Record<string, number>>({});
+  const settingsTeleportRef = useRef(false);
 
   useEffect(() => {
+    if (!isSettingsOpen) settingsTeleportRef.current = false;
     if (!botEnabled) return;
 
     let targetTopic: CyberBotTopic | null = null;
@@ -3339,11 +3342,18 @@ export default function App() {
     const timer = window.setTimeout(() => {
       const now = Date.now();
       if (cyberBotContextParkedRef.current) return;
+      const teleported = settingsTeleportRef.current;
+      settingsTeleportRef.current = false;
       const lastSpoken = topicCooldownsRef.current[targetTopic] || 0;
       // Per-topic cooldown (18s) to avoid repeating the exact same message if user toggles the same panel
       // Switching between DIFFERENT panels triggers immediately!
       if (now - lastSpoken < 18000) return;
 
+      // Use the existing panel speech slot so the two lines never compete.
+      if (teleported && targetTopic === 'settings_general' && botReactTo('teleport')) {
+        topicCooldownsRef.current[targetTopic] = now;
+        return;
+      }
       const shown = botSayPhrase(targetTopic, {
         priority: 'low',
         durationMs: 5000,
@@ -3365,6 +3375,7 @@ export default function App() {
     isAddingCategory,
     botEnabled,
     botSayPhrase,
+    botReactTo,
   ]);
 
   const addToHistory = useCallback((name: string, path: string, type: 'app' | 'file' | 'folder' | 'uwp', icon?: string, preferProvidedPath = false) => {
@@ -14797,6 +14808,11 @@ export default function App() {
         onDismissFarewell={cyberBotFarewell.depart}
         onFarewellUnavailable={cyberBotFarewell.confirm}
         activeMessage={cyberBot.activeMessage}
+        onReaction={topic => {
+          if (!isWindowVisible || !isCyberBotSpeechVisible || notification) return;
+          if (topic === 'teleport') settingsTeleportRef.current = true;
+          else botReactTo(topic);
+        }}
         returnGesture={cyberBotReturnGesture}
         onDismissMessage={cyberBot.dismissMessage}
         onAvatarContextMenu={event => {

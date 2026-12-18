@@ -16,6 +16,7 @@ import { useCyberBotPresence } from './useCyberBotPresence';
 import { useCyberBotContextPresence } from './useCyberBotContextPresence';
 import { useCyberBotLayout } from './useCyberBotLayout';
 import { CyberBotReviewContext } from './approved/CyberBotReviewContext';
+import type { CyberBotReaction } from './cyberBotPhrases';
 
 interface CyberBotProps {
   enabled: boolean;
@@ -25,6 +26,7 @@ interface CyberBotProps {
   activeMessage: CyberBotMessage | null;
   onDismissMessage: () => void;
   onClickBot?: () => void;
+  onReaction?: (topic: CyberBotReaction) => void;
   onAvatarContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
   position?: CyberBotPosition;
   dodgeEnabled?: boolean;
@@ -54,6 +56,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
   activeMessage,
   onDismissMessage,
   onClickBot,
+  onReaction,
   onAvatarContextMenu,
   position = 'bottom-right',
   dodgeEnabled = false,
@@ -100,6 +103,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
   const isDraggingRef = useRef(false);
   const dragEndTimerRef = useRef<number | null>(null);
   const dragCommitFrameRef = useRef<number | null>(null);
+  const dropped = useRef(false);
   const moveForHoverRef = useRef<() => void>(() => {});
   const hoverAssistRef = useRef<ReturnType<typeof createCyberBotHoverAssist> | null>(null);
   const hoverMessage: CyberBotMessage | null = hoverCountdown === null ? null : {
@@ -118,6 +122,16 @@ export const CyberBot: React.FC<CyberBotProps> = ({
   const contextChatterAllowed = chatterLevel === 'full' && (!quietHours?.enabled || !isInQuietHours(quietHours.from, quietHours.to));
   const contextAttention = (systemAttention && contextChatterAllowed) || isDragging || isPromptOpen || (!!displayedMessage && displayedMessage.priority !== 'low');
   const contextAway = useCyberBotContextPresence(enabled && !reviewingDesign, contextOpen, !!displayedMessage || isDragging || isPromptOpen, contextAttention);
+  const reaction = useRef(onReaction);
+  reaction.current = enabled && !reviewingDesign && !contextAway && !systemAttention && !isPromptOpen
+    && !displayedMessage && !placement.hidden && !isDragging ? onReaction : undefined;
+  useEffect(() => {
+    if (isDragging || !dropped.current) return;
+    dropped.current = false;
+    if (contextOpen || placement.hasObstacles || placement.top < 160) return;
+    const timer = window.setTimeout(() => reaction.current?.('drag_release'), 250);
+    return () => window.clearTimeout(timer);
+  }, [isDragging, contextOpen, placement.hasObstacles, placement.top]);
   useEffect(() => { onContextParkedChange?.(contextAway); }, [contextAway, onContextParkedChange]);
   const { sleeping, vanished } = useCyberBotPresence(
     enabled,
@@ -125,6 +139,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
     activeMessage?.id,
     systemAttention,
     marqueeReading,
+    { onIdle: () => reaction.current?.('idle') },
   );
   const idleAway = farewellActive ? !!farewell?.departing : (contextAway && !contextAttention) || (vanished && !displayedMessage && !isPromptOpen && !systemAttention);
   const avatarRef = useRef<HTMLDivElement>(null);
@@ -142,6 +157,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
       if (animation instanceof CSSTransition && ['left', 'top'].includes(animation.transitionProperty)) animation.cancel();
     }
     const effect = avatar.animate(frames, 400);
+    if (settingsVisible) reaction.current?.('teleport');
     const speech = bubbleRef.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], 400);
     return () => { effect.cancel(); speech?.cancel(); };
   }, [left, top, settingsVisible, hidden, enabled, layoutReady, isDragging, idleAway, reducedMotion]);
@@ -329,6 +345,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
           : `left ${CYBERBOT_TRAVEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1), top ${CYBERBOT_TRAVEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
       }}
       onDragStart={() => {
+        dropped.current = false;
         setTravelTilt(0);
         isDraggingRef.current = true;
         setIsDragging(true);
@@ -359,6 +376,7 @@ export const CyberBot: React.FC<CyberBotProps> = ({
           }, dist > 5 ? 120 : 0);
         };
         if (!placement.hasObstacles) {
+          dropped.current = dist > 5;
           const droppedLeft = placement.left + x.get();
           const droppedTop = placement.top + y.get();
           // Let Motion finish its pointer-up bookkeeping before changing the
