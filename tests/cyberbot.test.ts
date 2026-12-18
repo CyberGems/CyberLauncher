@@ -54,7 +54,7 @@ import {
 import { canReplaceCyberBotMessage, getCyberBotInitialPosition, isInQuietHours } from '../src/components/companion/useCyberBot';
 import type { CyberBotMessage } from '../src/components/companion/companionTypes';
 import { cyberBotPhrases, cyberBotPhraseKeyForCount, createCyberBotPhraseDeck, getCyberBotGreetingTopic, type CyberBotPhrase, type CyberBotTopic } from '../src/components/companion/cyberBotPhrases';
-import { CYBERBOT_NAME_MAX_LENGTH, CYBERBOT_NAME_REMIND_MS, cyberBotPhraseKeyWithName, isCyberBotNamePromptDue, normalizeCyberBotName } from '../src/components/companion/cyberBotName';
+import { CYBERBOT_NAME_MAX_LENGTH, CYBERBOT_NAME_REMIND_MS, cyberBotPhraseKeyWithName, deliverCyberBotLine, isCyberBotNamePromptDue, normalizeCyberBotName } from '../src/components/companion/cyberBotName';
 import { CYBERBOT_SETUP_REMIND_MS, isCyberBotDefaultSetup, isCyberBotSetupInviteDue } from '../src/components/companion/cyberBotSetup';
 import { translations } from '../src/locales';
 import { LANGUAGE_CODES } from '../shared/i18n/languages';
@@ -119,18 +119,38 @@ test('setup and add-app guidance is available in Spanish and English', () => {
   }
 });
 
-test('only selected phrases use the preferred name and both languages have neutral fallbacks', () => {
-  for (const key of ['cyberbot_greeting_morning', 'cyberbot_greeting_afternoon', 'cyberbot_greeting_evening', 'cyberbot_reaction_beep', 'cyberbot_return'] as const) {
+test('mentions share ten minutes across contexts and rejected lines do not spend the interval', () => {
+  let saved: string | null = null;
+  const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } };
+  const seen: string[] = [];
+  const show = (key: string) => { seen.push(key); return true; };
+  assert.equal(deliverCyberBotLine('cyberbot_return', 'Ana', () => false, storage, 900), false);
+  assert.equal(saved, null);
+  deliverCyberBotLine('cyberbot_greeting_morning_2', 'Ana', show, storage, 1000);
+  deliverCyberBotLine('cyberbot_name_saved', 'Ana', show, storage, 2000);
+  deliverCyberBotLine('cyberbot_return_5', 'Ana', show, storage, 600999);
+  deliverCyberBotLine('cyberbot_drag_release_4', 'Ana', show, storage, 601000);
+  deliverCyberBotLine('cyberbot_return', '', show, storage, 1500000);
+  assert.equal(saved, '601000');
+  assert.deepEqual(seen, ['cyberbot_greeting_morning_2_named', 'cyberbot_name_saved', 'cyberbot_return_5', 'cyberbot_drag_release_4_named', 'cyberbot_return']);
+});
+
+test('all greetings, returns and selected reactions have localized named and neutral forms', () => {
+  const keys = Object.values(cyberBotPhrases).flat().map(phrase => phrase.key);
+  for (const key of keys) {
     const namedKey = cyberBotPhraseKeyWithName(key, 'Ana');
-    assert.notEqual(namedKey, key);
+    if (key.startsWith('cyberbot_greeting_') || key.startsWith('cyberbot_return') || key === 'cyberbot_reaction_beep') {
+      assert.notEqual(namedKey, key);
+    }
     assert.equal(cyberBotPhraseKeyWithName(key, ''), key);
-    for (const language of ['es', 'en'] as const) {
+    if (namedKey === key) continue;
+    for (const language of LANGUAGE_CODES) {
       assert.ok(translations[language][namedKey].includes('{userName}'));
       assert.ok(!translations[language][key].includes('{userName}'));
     }
   }
-  assert.equal(cyberBotPhraseKeyWithName('cyberbot_greeting_morning_2', 'Ana'), 'cyberbot_greeting_morning_2');
-  for (const language of ['es', 'en'] as const) {
+  assert.equal(cyberBotPhraseKeyWithName('cyberbot_launching_app', 'Ana'), 'cyberbot_launching_app');
+  for (const language of LANGUAGE_CODES) {
     for (const key of ['cyberbot_name_title', 'cyberbot_name_invite', 'cyberbot_name_placeholder', 'cyberbot_name_save', 'cyberbot_name_ask_again', 'cyberbot_name_invite_later', 'cyberbot_name_invite_never'] as const) {
       assert.ok(translations[language][key]?.trim());
     }

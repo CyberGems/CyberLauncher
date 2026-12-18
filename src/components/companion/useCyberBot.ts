@@ -3,7 +3,7 @@ import { cyberBotSpeechLifetime } from './cyberBotTyping';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { TranslationKey } from '../../locales';
 import { createCyberBotPhraseDeck, createCyberBotReactionGate, cyberBotPhraseKeyForCount, getCyberBotGreetingTopic, type CyberBotReaction, type CyberBotTopic } from './cyberBotPhrases';
-import { CYBERBOT_NAME_REMIND_MS, cyberBotPhraseKeyWithName, normalizeCyberBotName } from './cyberBotName';
+import { CYBERBOT_LAST_MENTION, CYBERBOT_NAME_REMIND_MS, deliverCyberBotLine, normalizeCyberBotName } from './cyberBotName';
 import type { 
   CyberBotMessage, 
   CyberBotPosition, 
@@ -318,6 +318,7 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
       'cyberbot_hover_assist',
       'cyberbot_banners_enabled',
       'cyberbot_preferred_name',
+      CYBERBOT_LAST_MENTION,
       'cyberbot_name_prompt_state',
       'cyberbot_name_prompt_after',
       'cyberbot_chatter',
@@ -428,13 +429,21 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
     topic: CyberBotTopic,
     params: Record<string, string> | undefined,
     deliver: (text: string, emotion: CyberBotEmotion) => boolean,
-  ) => phraseDeckRef.current!.tryNext(topic, phrase => deliver(
-    t(cyberBotPhraseKeyWithName(cyberBotPhraseKeyForCount(phrase.key, params?.count, language), preferredName), {
-      ...params,
-      userName: preferredName,
-    }),
-    phrase.emotion,
+  ) => phraseDeckRef.current!.tryNext(topic, phrase => deliverCyberBotLine(
+    cyberBotPhraseKeyForCount(phrase.key, params?.count, language),
+    preferredName,
+    key => deliver(t(key, { ...params, userName: preferredName }), phrase.emotion),
+    localStorage,
   )), [t, preferredName, language]);
+
+  const confirmName = useCallback((name: string, essential = false) =>
+    deliverCyberBotLine('cyberbot_name_saved', name, key => say({
+      text: t(key, { userName: name }),
+      emotion: essential ? 'success' : 'focused',
+      priority: 'normal',
+      durationMs: 5000,
+      essential,
+    }), localStorage), [say, t]);
 
   const sayPhrase = useCallback((topic: CyberBotTopic, options: CyberBotPhraseOptions = {}) => {
     return deliverPhrase(topic, options.params, (text, emotion) => say({
@@ -520,6 +529,7 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
     say,
     sayPhrase,
     reactTo,
+    confirmName,
     deliverPhrase,
     dismissMessage,
     handleClickBot,
