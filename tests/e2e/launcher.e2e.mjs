@@ -163,13 +163,22 @@ async function main() {
     // Force the built renderer/main pair and a plain Electron process.
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.VITE_DEV_SERVER_URL;
-    const electronApp = await electron.launch(
+    app = await electron.launch(
       packaged ? { executablePath: executable, args: [], env } : { args: [repoRoot], env },
     );
-    const firstPage = await electronApp.firstWindow();
-    await firstPage.waitForLoadState('domcontentloaded');
-    firstPage.on('pageerror', (error) => console.error('[e2e][renderer error]', error));
-    return { electronApp, firstPage };
+    // The preloaded desktop CyberBot can appear first. A new window may also
+    // still be at about:blank when Playwright reports its creation.
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      const launcher = app.windows().find(candidate => /\/index\.html(?:[?#]|$)/.test(candidate.url()));
+      if (launcher) {
+        launcher.on('pageerror', (error) => console.error('[e2e][renderer error]', error));
+        await launcher.waitForLoadState('domcontentloaded');
+        return launcher;
+      }
+      await sleep(50);
+    }
+    throw new Error(`Launcher window missing. Open URLs: ${app.windows().map(candidate => candidate.url()).join(', ')}`);
   };
 
   try {
@@ -177,7 +186,7 @@ async function main() {
     log(`isolated profile: ${dataDir}`);
 
     // ---- Phase 1: first launch creates the app's own configuration ----
-    ({ electronApp: app, firstPage: page } = await launch());
+    page = await launch();
     const reportedUserData = await app.evaluate(({ app: electronMainApp }) => electronMainApp.getPath('userData'));
     assert.equal(
       path.resolve(reportedUserData),
@@ -231,7 +240,7 @@ async function main() {
     };
     fs.writeFileSync(configPath, JSON.stringify(seededConfig, null, 2), 'utf8');
 
-    ({ electronApp: app, firstPage: page } = await launch());
+    page = await launch();
     const seededCard = page.locator('[data-app-card="true"]').filter({ hasText: SEEDED_APP.name });
     await seededCard.waitFor({ state: 'visible', timeout: 30000 });
     log('seeded shortcut is rendered after relaunch');
@@ -337,7 +346,7 @@ async function main() {
     await closeApp(app);
     app = null;
     page = null;
-    ({ electronApp: app, firstPage: page } = await launch());
+    page = await launch();
     await page.locator('[data-app-card="true"]').filter({ hasText: ADDED_APP.name }).waitFor({ state: 'visible', timeout: 30000 });
     const afterRestart = readConfig(configPath);
     assert.equal(

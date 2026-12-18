@@ -14,7 +14,8 @@ export function useCyberBotLayout({ enabled, position, offset, messageId, wideSp
   isPromptOpen?: boolean;
   bubbleRef: RefObject<HTMLDivElement | null>;
 }) {
-  const [layout, setLayout] = useState<CyberBotLayout & { hasObstacles: boolean; canLand: boolean; anchorLeft: number; anchorTop: number }>({
+  const [layout, setLayout] = useState<CyberBotLayout & { settingsVisible: boolean; hasObstacles: boolean; canLand: boolean; anchorLeft: number; anchorTop: number }>({
+    settingsVisible: false,
     left: 0, top: 0, bubbleWidth: 390, bubbleVisible: false, hidden: true, align: 'right', hasObstacles: false, canLand: false, anchorLeft: 0, anchorTop: 0,
   });
   const { x: offsetX, y: offsetY } = offset;
@@ -82,6 +83,7 @@ export function useCyberBotLayout({ enabled, position, offset, messageId, wideSp
       });
       const next = {
         ...positioned,
+        settingsVisible: elements.some(element => element.classList.contains('settings-panel')),
         canLand: !positioned.hidden && isCyberBotAtFloor(positioned.top, floorTop),
         hasObstacles: obstacles.length > 0,
         anchorLeft: anchor.left, anchorTop: anchor.top,
