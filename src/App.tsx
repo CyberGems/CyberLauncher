@@ -3159,6 +3159,7 @@ export default function App() {
     activeMessage: botActiveMessage,
     advanceNamePrompt: botAdvanceNamePrompt,
     updatePreferredName: botUpdatePreferredName,
+    confirmName: botConfirmName,
     dismissNamePromptForever: botDismissNamePromptForever,
     preferredName: botPreferredName,
     namePromptState: botNamePromptState,
@@ -3184,12 +3185,7 @@ export default function App() {
     cyberBot.updatePreferredName(name);
     setCyberBotNameDraft(name);
     setNameEntryRequested(!name);
-    if (name) cyberBot.say({
-      text: t('cyberbot_name_confirmed', { userName: name }),
-      emotion: 'focused',
-      priority: 'normal',
-      durationMs: 5000,
-    });
+    if (name) botConfirmName(name);
   };
   const [isCyberBotSpeechVisible, setIsCyberBotSpeechVisible] = useState(true);
   const [isCyberBotContextParked, setIsCyberBotContextParked] = useState(false);
@@ -6550,10 +6546,7 @@ export default function App() {
             const name = normalizeCyberBotName(value);
             if (!name) return;
             botUpdatePreferredName(name);
-            botSay({
-              text: t('cyberbot_name_confirmed', { userName: name }),
-              emotion: 'success', priority: 'normal', durationMs: 5000, essential: true,
-            });
+            botConfirmName(name, true);
           },
         },
         secondaryAction: { label: t('cyberbot_name_invite_later'), onClick: botAdvanceNamePrompt },
@@ -6565,7 +6558,7 @@ export default function App() {
 
     timer = window.setTimeout(offer, nameEntryRequested ? 1500 : 8000);
     return () => { disposed = true; window.clearTimeout(timer); };
-  }, [isConfigLoaded, botEnabled, botChatterLevel, botQuietHours, botPreferredName, botNamePromptState, botNamePromptAfter, namePromptDue, botActiveMessage, botSay, botAdvanceNamePrompt, botUpdatePreferredName, botDismissNamePromptForever, isWindowVisible, isCyberBotSpeechVisible, isAnyModalOpen, isTerminalOpen, isCyberBotContextParked, notification, namePromptCheckTick, nameEntryRequested, t]);
+  }, [isConfigLoaded, botEnabled, botChatterLevel, botQuietHours, botPreferredName, botNamePromptState, botNamePromptAfter, namePromptDue, botActiveMessage, botSay, botAdvanceNamePrompt, botUpdatePreferredName, botConfirmName, botDismissNamePromptForever, isWindowVisible, isCyberBotSpeechVisible, isAnyModalOpen, isTerminalOpen, isCyberBotContextParked, notification, namePromptCheckTick, nameEntryRequested, t]);
 
   launcherShownContextRef.current = {
     enabled: cyberBot.enabled,
