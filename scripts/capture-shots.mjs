@@ -555,6 +555,45 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
     await capture(page, outDir, `launcher-${lang}.png`, { lang, view: 'launcher' }, manifest);
 
+    // Keyboard shortcuts sheet in every surface; the Default shot is the wiki
+    // illustration. Verify the localized title, search placeholder and groups
+    // before saving pixels.
+    const captureShortcutsSheet = async (surface) => {
+      await page.keyboard.press('Control+/');
+      const shortcutsSheet = page.locator(
+        '[role="dialog"][aria-modal="true"][data-cyberbot-obstacle="center"]',
+      );
+      await shortcutsSheet.waitFor({ state: 'visible', timeout: 8000 });
+      const shortcutsTitle = (await shortcutsSheet.locator('h2').first().textContent())?.trim();
+      if (shortcutsTitle !== earlyLocale.shortcuts_sheet_title) {
+        throw new Error(
+          `Shortcuts sheet title failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_title}", got "${shortcutsTitle}"`,
+        );
+      }
+      const searchPlaceholder = await shortcutsSheet
+        .locator('input[type="search"]')
+        .getAttribute('placeholder');
+      if (searchPlaceholder !== earlyLocale.shortcuts_sheet_search_placeholder) {
+        throw new Error(
+          `Shortcuts search placeholder failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_search_placeholder}", got "${searchPlaceholder}"`,
+        );
+      }
+      const shortcutGroups = await shortcutsSheet.locator('section').count();
+      if (shortcutGroups < 5) {
+        throw new Error(`Shortcuts sheet shows only ${shortcutGroups} groups for ${lang} (${surface})`);
+      }
+      await capture(
+        page,
+        outDir,
+        `shortcuts-modal-${lang}-${surface}.png`,
+        { lang, surface, view: 'shortcuts-modal' },
+        manifest,
+      );
+      await page.keyboard.press('Escape');
+      await shortcutsSheet.waitFor({ state: 'hidden', timeout: 5000 });
+    };
+    await captureShortcutsSheet('default');
+
     // Surface twins of the hero in the same session and scene (the website
     // featured diagonal splits main/main-light): switch live, re-assert the
     // scene, capture, then return to Default for every later shot.
@@ -564,6 +603,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await closeOverlayIfOpen(page);
       await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
       await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
+      await captureShortcutsSheet(surface);
     }
     await applyLiveSurface(page, 'default', configPath);
 
