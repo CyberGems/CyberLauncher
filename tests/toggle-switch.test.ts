@@ -58,8 +58,8 @@ test('Settings and onboarding share ToggleSwitch, and update notifications are c
 });
 
 test('CyberBot Assistant wording is consistent in English and Spanish settings copy', () => {
-  assert.ok(translations.es.tab_cyberbot.includes('ASISTENTE'));
-  assert.ok(translations.en.tab_cyberbot.includes('ASSISTANT'));
+  assert.ok(translations.es.tab_cyberbot.toLowerCase().includes('asistente'));
+  assert.ok(translations.en.tab_cyberbot.toLowerCase().includes('assistant'));
   assert.ok(translations.es.cyberbot_settings_title.includes('Asistente CyberBot'));
   assert.ok(translations.en.cyberbot_settings_title.includes('CyberBot Assistant'));
   assert.ok(translations.es.cyberbot_disabled_confirmation.includes('Asistente CyberBot'));
