@@ -1072,7 +1072,7 @@ button[disabled] .btn-kbd {
 }
 
 .settings-section-title {
-  @apply flex items-center gap-2 text-xs font-cyber font-bold uppercase tracking-widest text-slate-400;
+  @apply flex items-center gap-2 text-xs font-cyber font-bold tracking-widest text-slate-400;
 }
 
 .settings-section-title > svg,
@@ -1515,7 +1515,6 @@ button[disabled] .btn-kbd {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: center;
-  text-transform: uppercase;
   animation: settingsSavedIn 0.2s ease-out;
 }
 

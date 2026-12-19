@@ -21,11 +21,11 @@
       "reason": "Brand or Windows tool name"
     },
     "tab_general": {
-      "value": "GENERAL",
+      "value": "General",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
     },
     "edit_cat_color": {
-      "value": "COLOR",
+      "value": "Color",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
     },
     "stat_online": {
@@ -143,7 +143,7 @@
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
     "app_field_name": {
-      "value": "NAME",
+      "value": "Name",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
     "about_title": {
@@ -159,7 +159,7 @@
       "reason": "Brand or Windows tool name"
     },
     "tab_system": {
-      "value": "SYSTEM",
+      "value": "System",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
     "app_bg_url_placeholder": {
@@ -167,7 +167,7 @@
       "reason": "Literal URL example"
     },
     "idx_status_online": {
-      "value": "SYSTEM ONLINE",
+      "value": "System online",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
     "stat_online": {

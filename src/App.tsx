@@ -11512,7 +11512,7 @@ export default function App() {
                           type="button"
                           onClick={() => setSettingsTab(id)}
                           aria-current={settingsTab === id ? 'true' : undefined}
-                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[11px] font-cyber font-bold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
+                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[12.5px] font-cyber font-semibold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
                             settingsTab === id
                               ? 'border-cyan-400 text-cyan-400 bg-cyan-500/5'
                               : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.01]'
@@ -11541,9 +11541,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setIsSettingsOpen(false)}
-                      className="w-full py-2.5 rounded-xl text-[11px] font-cyber font-bold tracking-widest text-slate-400 hover:text-slate-200 bg-black/30 hover:bg-white/[0.04] border border-white/10 hover:border-white/15 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl text-[12px] font-cyber font-semibold tracking-wide text-slate-400 hover:text-slate-200 bg-black/30 hover:bg-white/[0.04] border border-white/10 hover:border-white/15 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <span>{t('tooltip_close').toUpperCase()}</span>
+                      <span>{t('tooltip_close')}</span>
                       <EscKeyBadge label={t('key_escape')} />
                     </button>
                   </div>
@@ -11602,7 +11602,7 @@ export default function App() {
                           aria-pressed={isActive}
                           className="settings-option flex-1"
                         >
-                          {item.nativeName.toUpperCase()}
+                          {item.nativeName}
                         </button>
                       );
                     })}
@@ -13603,7 +13603,7 @@ export default function App() {
                     {/* Stats Card */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">{t('idx_status_label')}</span>
+                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">{t('idx_status_label')}</span>
                         <div className="flex items-center gap-2 mt-1">
                           <span className={`w-2 h-2 rounded-full ${
                             indexerStats.status === 'ONLINE'
@@ -13612,14 +13612,18 @@ export default function App() {
                               ? 'bg-amber-400 animate-ping'
                               : 'bg-red-400'
                           }`} />
-                          <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
-                            {indexerStats.status === 'INDEXING' ? (t('idx_engine_indexing')) : indexerStats.status}
+                          <span className="text-xs font-semibold text-slate-200 tracking-wider">
+                            {indexerStats.status === 'INDEXING'
+                              ? t('idx_engine_indexing')
+                              : indexerStats.status === 'ONLINE'
+                                ? t('idx_status_online')
+                                : indexerStats.status}
                           </span>
                         </div>
                       </div>
                       
                       <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">{t('idx_status_registered')}</span>
+                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">{t('idx_status_registered')}</span>
                         <span className="text-lg font-mono font-semibold text-cyan-400/90 mt-0.5 tabular-nums tracking-normal">
                           {indexerStats.totalFiles.toLocaleString(intlLocale)}
                         </span>
