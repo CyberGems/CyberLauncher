@@ -11762,6 +11762,9 @@ export default function App() {
                 </section>)}
 
                 {(settingsSearching || settingsTab === 'appearance') && (<section data-settings-search-tab="appearance" hidden={settingsTab !== 'appearance'} className="space-y-6">
+                {/* Theme and accent tint share one card: the theme preview is
+                    painted with the tint, so the two choices read together. */}
+                <div className="settings-card appearance-card space-y-5">
                 {/* Surface Theme Selector */}
                 <div className="space-y-3">
                   <h3 id="settings-surface-theme" className="settings-section-title">
@@ -11820,8 +11823,10 @@ export default function App() {
                   </div>
                 </div>
 
+                <div className="appearance-divider" />
+
                 {/* Accent Tint Selector (kept active across all surface themes) */}
-                <div className="space-y-3 settings-section-divider">
+                <div className="space-y-3">
                   <h3 id="settings-accent-tint" className="settings-section-title">
                     <Palette aria-hidden="true" />
                     {t('app_tint_title')}
@@ -11830,7 +11835,7 @@ export default function App() {
                   <div
                     role="radiogroup"
                     aria-labelledby="settings-accent-tint"
-                    className="accent-tint-grid"
+                    className="accent-tint-row"
                     onKeyDown={e => {
                       let nextIdx: number | null = null;
                       const currentIdx = ACCENT_TINT_IDS.indexOf(accentTint);
@@ -11854,23 +11859,24 @@ export default function App() {
                         '--swatch-rgb': swatchFace.rgb,
                       } as React.CSSProperties;
                       return (
-                        <button
-                          key={tintId}
-                          type="button"
-                          role="radio"
-                          aria-checked={checked}
-                          tabIndex={checked ? 0 : -1}
-                          style={swatchStyle}
-                          onClick={() => setAccentTint(tintId)}
-                          className="accent-tint-option"
-                        >
-                          <span aria-hidden="true" className="accent-tint-swatch" />
-                          <span className="accent-tint-label">{t(ACCENT_TINT_LABEL_KEYS[tintId])}</span>
-                          {checked && <Check className="accent-tint-check" aria-hidden="true" />}
-                        </button>
+                        <Tooltip key={tintId} label={t(ACCENT_TINT_LABEL_KEYS[tintId])} placement="top">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={checked}
+                            aria-label={t(ACCENT_TINT_LABEL_KEYS[tintId])}
+                            tabIndex={checked ? 0 : -1}
+                            style={swatchStyle}
+                            onClick={() => setAccentTint(tintId)}
+                            className="accent-tint-option"
+                          >
+                            <span aria-hidden="true" className="accent-tint-swatch" />
+                          </button>
+                        </Tooltip>
                       );
                     })}
                   </div>
+                </div>
                 </div>
 
                 <div className="space-y-4 settings-section-divider">
