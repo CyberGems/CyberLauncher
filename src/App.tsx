@@ -30,12 +30,14 @@ import {
 
 const ACCENT_TINT_LABEL_KEYS = {
   cyan: 'app_tint_cyan',
-  coral: 'app_tint_coral',
   blue: 'app_tint_blue',
   violet: 'app_tint_violet',
-  green: 'app_tint_green',
-  amber: 'app_tint_amber',
+  pink: 'app_tint_pink',
   rose: 'app_tint_rose',
+  red: 'app_tint_red',
+  coral: 'app_tint_coral',
+  amber: 'app_tint_amber',
+  green: 'app_tint_green',
   silver: 'app_tint_silver',
 } as const satisfies Record<AccentTintId, string>;
 import {

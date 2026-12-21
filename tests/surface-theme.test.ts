@@ -96,13 +96,14 @@ test('accent tints keep cyan first, include silver, fall back to cyan, and write
   assert.equal(DEFAULT_ACCENT_TINT, 'cyan');
   assert.ok(ACCENT_TINT_IDS.includes('coral'), 'Coral must be included');
   assert.ok(ACCENT_TINT_IDS.includes('silver'), 'Silver must be included for pure monochrome Gray');
+  assert.equal(ACCENT_TINT_IDS.length, 10, 'The suite standard is ten tints');
   assert.equal(ACCENT_TINTS.length, ACCENT_TINT_IDS.length);
 
   for (const id of ACCENT_TINT_IDS) {
     assert.equal(isAccentTint(id), true);
     assert.equal(normalizeAccentTint(id), id);
   }
-  for (const bogus of [undefined, null, '', 'teal', 'CYAN', 'pink', 'purple', 0, true, {}, []]) {
+  for (const bogus of [undefined, null, '', 'teal', 'CYAN', 'magenta', 'purple', 0, true, {}, []]) {
     assert.equal(isAccentTint(bogus), false);
     assert.equal(normalizeAccentTint(bogus), 'cyan');
   }
@@ -164,6 +165,42 @@ test('every accent tint satisfies WCAG 2.1 AA >= 4.5:1 across Default, Gray, and
         onContrast >= 4.5,
         `${tint.id}/${surface} onAccent ${face.onAccent} on ${face.accent} = ${onContrast.toFixed(2)} (< 4.5)`
       );
+    }
+  }
+});
+
+test('every pair of accent tints is visibly apart on each face', () => {
+  // Two swatches that differ only in name are a trap: the colour is the whole
+  // control. The floor is the one SUITE-TINTS.md sets (CIE Lab distance 20).
+  const lab = (hex: string) => {
+    const channels = [1, 3, 5].map(i => Number.parseInt(hex.slice(i, i + 2), 16)).map(c => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    const [r, g, b] = channels;
+    const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+  };
+  const deltaE = (a: string, b: string) => {
+    const [l1, a1, b1] = lab(a);
+    const [l2, a2, b2] = lab(b);
+    return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+  };
+
+  for (const surface of SURFACE_THEMES) {
+    for (let i = 0; i < ACCENT_TINTS.length; i++) {
+      for (let j = i + 1; j < ACCENT_TINTS.length; j++) {
+        const a = ACCENT_TINTS[i][surface].accent;
+        const b = ACCENT_TINTS[j][surface].accent;
+        const distance = deltaE(a, b);
+        assert.ok(
+          distance >= 20,
+          `${ACCENT_TINTS[i].id}/${ACCENT_TINTS[j].id} on ${surface} are only ${distance.toFixed(1)} apart`
+        );
+      }
     }
   }
 });
