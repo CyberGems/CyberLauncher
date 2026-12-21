@@ -13308,7 +13308,7 @@ export default function App() {
                                   <Folder />
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="text-sm font-medium text-slate-200 leading-tight mb-1 flex items-center gap-2">
+                                  <div className="settings-row-title flex items-center gap-2">
                                     <span>{t('backup_auto_folder_label')}</span>
                                     {autoBackupFolder ? (
                                       <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
