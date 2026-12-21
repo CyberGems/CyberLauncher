@@ -11555,11 +11555,11 @@ export default function App() {
                 <div ref={settingsContentRef} key={settingsTab} className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
                   <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/5 pb-4">
                     <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
-                      <h3 className="settings-section-title">
+                      <h3 className="settings-section-title settings-page-title">
                         <SettingsTabIcon aria-hidden="true" />
                         {t(settingsTabLabel)}
                       </h3>
-                      <p className="text-xs text-slate-400 leading-relaxed">{t(settingsTabDescription)}</p>
+                      <p className="settings-page-desc">{t(settingsTabDescription)}</p>
                     </div>
                     {(settingsSearching || settingsTab === 'indexer') && (
                       <section data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="shrink-0">
@@ -11618,8 +11618,8 @@ export default function App() {
                       <Trash2 />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_confirm_delete_apps')}</h4>
-                      <p className="text-xs text-slate-400 leading-relaxed">{t('general_confirm_delete_apps_desc')}</p>
+                      <h4 className="settings-row-title">{t('general_confirm_delete_apps')}</h4>
+                      <p className="settings-row-desc">{t('general_confirm_delete_apps_desc')}</p>
                     </div>
                   </div>
                   <ToggleSwitch
@@ -11743,8 +11743,8 @@ export default function App() {
                         <HelpCircle />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_tooltips')}</h4>
-                        <p className="text-xs text-slate-400 leading-relaxed">{t('general_tooltips_desc')}</p>
+                        <h4 className="settings-row-title">{t('general_tooltips')}</h4>
+                        <p className="settings-row-desc">{t('general_tooltips_desc')}</p>
                       </div>
                     </div>
                     <ToggleSwitch
@@ -11916,8 +11916,8 @@ export default function App() {
                             <Clock />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_header_clock')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_header_clock_desc')}</p>
+                            <h4 className="settings-row-title">{t('sys_show_header_clock')}</h4>
+                            <p className="settings-row-desc">{t('sys_show_header_clock_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11938,8 +11938,8 @@ export default function App() {
                             <Power />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_uptime')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_uptime_desc')}</p>
+                            <h4 className="settings-row-title">{t('sys_show_footer_uptime')}</h4>
+                            <p className="settings-row-desc">{t('sys_show_footer_uptime_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11960,8 +11960,8 @@ export default function App() {
                             <ChevronRight />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_launches')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_launches_desc')}</p>
+                            <h4 className="settings-row-title">{t('sys_show_footer_launches')}</h4>
+                            <p className="settings-row-desc">{t('sys_show_footer_launches_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -11982,8 +11982,8 @@ export default function App() {
                             <Calendar />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_show_footer_datetime')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_show_footer_datetime_desc')}</p>
+                            <h4 className="settings-row-title">{t('sys_show_footer_datetime')}</h4>
+                            <p className="settings-row-desc">{t('sys_show_footer_datetime_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12326,7 +12326,7 @@ export default function App() {
                       <div className="flex-1 space-y-4 w-full">
                         <div>
                           <h4 className="text-sm font-medium text-slate-200 mb-1">{t('general_hotspots_corners')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hotspots_corners_desc')}</p>
+                          <p className="settings-row-desc">{t('general_hotspots_corners_desc')}</p>
                         </div>
                         
                         <div className="space-y-2 pt-2 border-t border-white/5">
@@ -12354,8 +12354,8 @@ export default function App() {
                           <Monitor />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hotspots_disable_fullscreen')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hotspots_disable_fullscreen_desc')}</p>
+                          <h4 className="settings-row-title">{t('general_hotspots_disable_fullscreen')}</h4>
+                          <p className="settings-row-desc">{t('general_hotspots_disable_fullscreen_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12379,8 +12379,8 @@ export default function App() {
                           <Power />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_startup')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_startup_desc')}</p>
+                          <h4 className="settings-row-title">{t('sys_startup')}</h4>
+                          <p className="settings-row-desc">{t('sys_startup_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12403,8 +12403,8 @@ export default function App() {
                             <Shrink />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_startup_minimized')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('sys_startup_minimized_desc')}</p>
+                            <h4 className="settings-row-title">{t('sys_startup_minimized')}</h4>
+                            <p className="settings-row-desc">{t('sys_startup_minimized_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12427,8 +12427,8 @@ export default function App() {
                           <MousePointer2 />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hide_on_click')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hide_on_click_desc')}</p>
+                          <h4 className="settings-row-title">{t('general_hide_on_click')}</h4>
+                          <p className="settings-row-desc">{t('general_hide_on_click_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12444,8 +12444,8 @@ export default function App() {
                           <Eye />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_hide_on_blur')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_hide_on_blur_desc')}</p>
+                          <h4 className="settings-row-title">{t('general_hide_on_blur')}</h4>
+                          <p className="settings-row-desc">{t('general_hide_on_blur_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12461,8 +12461,8 @@ export default function App() {
                           <Monitor />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_show_taskbar')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_show_taskbar_desc')}</p>
+                          <h4 className="settings-row-title">{t('general_show_taskbar')}</h4>
+                          <p className="settings-row-desc">{t('general_show_taskbar_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12478,8 +12478,8 @@ export default function App() {
                             <RefreshCw />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('about_auto_updates')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('about_auto_updates_desc')}</p>
+                          <h4 className="settings-row-title">{t('about_auto_updates')}</h4>
+                          <p className="settings-row-desc">{t('about_auto_updates_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12496,8 +12496,8 @@ export default function App() {
                           <History />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_tray_recents_title')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_tray_recents_desc')}</p>
+                          <h4 className="settings-row-title">{t('sys_tray_recents_title')}</h4>
+                          <p className="settings-row-desc">{t('sys_tray_recents_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12520,8 +12520,8 @@ export default function App() {
                           <Sparkles />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_suite_recommendations_title')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('sys_suite_recommendations_desc')}</p>
+                          <h4 className="settings-row-title">{t('sys_suite_recommendations_title')}</h4>
+                          <p className="settings-row-desc">{t('sys_suite_recommendations_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12544,8 +12544,8 @@ export default function App() {
                           <Pin />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_tray_pin_title')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">
+                          <h4 className="settings-row-title">{t('sys_tray_pin_title')}</h4>
+                          <p className="settings-row-desc">
                             <TrayOverflowText text={t('sys_tray_pin_desc')} />
                           </p>
                         </div>
@@ -12583,8 +12583,8 @@ export default function App() {
                           <History />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_reset_on_launch')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('general_reset_on_launch_desc')}</p>
+                          <h4 className="settings-row-title">{t('general_reset_on_launch')}</h4>
+                          <p className="settings-row-desc">{t('general_reset_on_launch_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -12612,8 +12612,8 @@ export default function App() {
                               <Activity />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_enabled')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_enabled_desc')}</p>
+                              <h4 className="settings-row-title">{t('sys_alerts_enabled')}</h4>
+                              <p className="settings-row-desc">{t('sys_alerts_enabled_desc')}</p>
                             </div>
                           </div>
                           <ToggleSwitch
@@ -12637,8 +12637,8 @@ export default function App() {
                                     <HardDrive />
                                   </div>
                                   <div className="min-w-0">
-                                    <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_disk_enabled')}</h4>
-                                    <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_disk_desc')}</p>
+                                    <h4 className="settings-row-title">{t('sys_alerts_disk_enabled')}</h4>
+                                    <p className="settings-row-desc">{t('sys_alerts_disk_desc')}</p>
                                   </div>
                                 </div>
                                 <ToggleSwitch
@@ -12678,8 +12678,8 @@ export default function App() {
                                     <Cpu />
                                   </div>
                                   <div className="min-w-0">
-                                    <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_alerts_ram_enabled')}</h4>
-                                    <p className="text-xs text-slate-400 leading-relaxed">{t('sys_alerts_ram_desc')}</p>
+                                    <h4 className="settings-row-title">{t('sys_alerts_ram_enabled')}</h4>
+                                    <p className="settings-row-desc">{t('sys_alerts_ram_desc')}</p>
                                   </div>
                                 </div>
                                 <ToggleSwitch
@@ -12757,7 +12757,7 @@ export default function App() {
                       {t('cyberbot_settings_title')}
                     </h3>
                     <div className="flex items-center justify-between gap-6 settings-card">
-                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="text-xs text-slate-400 leading-relaxed">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
+                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="settings-row-desc">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
                       <ToggleSwitch
                         checked={cyberBot.enabled}
                         onChange={handleCyberBotToggle}
@@ -12772,7 +12772,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <label htmlFor="cyberbot-preferred-name" className="text-sm font-medium text-slate-200 leading-tight mb-1 block">{t('cyberbot_name_title')}</label>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_name_desc')}</p>
+                          <p className="settings-row-desc">{t('cyberbot_name_desc')}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 sm:pl-12">
@@ -12830,8 +12830,8 @@ export default function App() {
                             <MousePointer2 />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_dodge_title')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_dodge_desc')}</p>
+                            <h4 className="settings-row-title">{t('cyberbot_dodge_title')}</h4>
+                            <p className="settings-row-desc">{t('cyberbot_dodge_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12848,8 +12848,8 @@ export default function App() {
                             <Timer />
                           </div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_hover_assist_title')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_hover_assist_desc')}</p>
+                            <h4 className="settings-row-title">{t('cyberbot_hover_assist_title')}</h4>
+                            <p className="settings-row-desc">{t('cyberbot_hover_assist_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch
@@ -12867,7 +12867,7 @@ export default function App() {
                           </div>
                           <div className="min-w-0">
                             <h4 className="text-sm font-medium text-slate-200 leading-tight mb-0.5">{t('cyberbot_settings_chatter')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_settings_chatter_desc')}</p>
+                            <p className="settings-row-desc">{t('cyberbot_settings_chatter_desc')}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -12912,8 +12912,8 @@ export default function App() {
                               <Moon />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_quiet_hours_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_quiet_hours_desc')}</p>
+                              <h4 className="settings-row-title">{t('cyberbot_quiet_hours_title')}</h4>
+                              <p className="settings-row-desc">{t('cyberbot_quiet_hours_desc')}</p>
                             </div>
                           </div>
                           <ToggleSwitch
@@ -12969,8 +12969,8 @@ export default function App() {
                               <SlidersHorizontal />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_pos_title')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_pos_desc')}</p>
+                            <h4 className="settings-row-title">{t('cyberbot_pos_title')}</h4>
+                            <p className="settings-row-desc">{t('cyberbot_pos_desc')}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -13015,8 +13015,8 @@ export default function App() {
                           <Info />
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_banners_title')}</h4>
-                          <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_banners_desc')}</p>
+                          <h4 className="settings-row-title">{t('cyberbot_banners_title')}</h4>
+                          <p className="settings-row-desc">{t('cyberbot_banners_desc')}</p>
                         </div>
                       </div>
                       <ToggleSwitch
@@ -13033,7 +13033,7 @@ export default function App() {
                         {t('cyberbot_floating_title')}
                       </h3>
                       <div className="flex items-center justify-between gap-6 settings-card">
-                        <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_floating_desc')}</p>
+                        <p className="settings-row-desc">{t('cyberbot_floating_desc')}</p>
                         <ToggleSwitch
                           checked={cyberBot.floatingEnabled}
                           onChange={() => cyberBot.updateFloatingEnabled(!cyberBot.floatingEnabled)}
@@ -13048,8 +13048,8 @@ export default function App() {
                               <Keyboard />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('general_cyberbot_shortcut')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">
+                              <h4 className="settings-row-title">{t('general_cyberbot_shortcut')}</h4>
+                              <p className="settings-row-desc">
                                 {!cyberBot.floatingEnabled ? t('general_cyberbot_shortcut_disabled_desc') : t('general_cyberbot_shortcut_desc')}
                               </p>
                             </div>
@@ -13121,8 +13121,8 @@ export default function App() {
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="settings-icon" aria-hidden="true"><Zap /></div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_desktop_preload')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_desktop_preload_desc')}</p>
+                            <h4 className="settings-row-title">{t('cyberbot_desktop_preload')}</h4>
+                            <p className="settings-row-desc">{t('cyberbot_desktop_preload_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch checked={cyberBot.preloadFloating} disabled={!cyberBot.floatingEnabled} onChange={() => cyberBot.updatePreloadFloating(!cyberBot.preloadFloating)}
@@ -13133,8 +13133,8 @@ export default function App() {
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="settings-icon" aria-hidden="true"><Pin /></div>
                           <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('cyberbot_desktop_remember_position')}</h4>
-                            <p className="text-xs text-slate-400 leading-relaxed">{t('cyberbot_desktop_remember_position_desc')}</p>
+                            <h4 className="settings-row-title">{t('cyberbot_desktop_remember_position')}</h4>
+                            <p className="settings-row-desc">{t('cyberbot_desktop_remember_position_desc')}</p>
                           </div>
                         </div>
                         <ToggleSwitch checked={cyberBot.rememberFloatingPosition} disabled={!cyberBot.floatingEnabled} onChange={cyberBot.updateRememberFloatingPosition}
@@ -13163,8 +13163,8 @@ export default function App() {
                               <FileJson />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_export_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_export_desc')}</p>
+                              <h4 className="settings-row-title">{t('sys_export_title')}</h4>
+                              <p className="settings-row-desc">{t('sys_export_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13182,8 +13182,8 @@ export default function App() {
                               <Upload />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_import_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_import_desc')}</p>
+                              <h4 className="settings-row-title">{t('sys_import_title')}</h4>
+                              <p className="settings-row-desc">{t('sys_import_desc')}</p>
                             </div>
                           </div>
                           {isElectron ? (
@@ -13224,7 +13224,7 @@ export default function App() {
                       </div>
 
                       <div className="settings-card space-y-4">
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <p className="settings-row-desc">
                           {t('backup_auto_desc')}
                         </p>
 
@@ -13248,8 +13248,8 @@ export default function App() {
                               <Clock />
                             </div>
                             <div className="min-w-0">
-                              <div className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('backup_auto_frequency_label')}</div>
-                              <div className="text-xs text-slate-400 leading-relaxed">{t('backup_auto_frequency_desc')}</div>
+                              <div className="settings-row-title">{t('backup_auto_frequency_label')}</div>
+                              <div className="settings-row-desc">{t('backup_auto_frequency_desc')}</div>
                             </div>
                           </div>
                           <CustomSelect
@@ -13277,8 +13277,8 @@ export default function App() {
                               <Database />
                             </div>
                             <div className="min-w-0">
-                              <div className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('backup_auto_keep_label')}</div>
-                              <div className="text-xs text-slate-400 leading-relaxed">{t('backup_auto_keep_desc')}</div>
+                              <div className="settings-row-title">{t('backup_auto_keep_label')}</div>
+                              <div className="settings-row-desc">{t('backup_auto_keep_desc')}</div>
                             </div>
                           </div>
                           <CustomSelect
@@ -13320,7 +13320,7 @@ export default function App() {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-slate-400 leading-relaxed">
+                                  <div className="settings-row-desc">
                                     {t('backup_auto_folder_desc')}
                                   </div>
                                 </div>
@@ -13444,7 +13444,7 @@ export default function App() {
                       </h3>
 
                       <div className="flex flex-col gap-4 settings-card">
-                        <p className="text-xs text-slate-400 leading-relaxed">
+                        <p className="settings-row-desc">
                           {t('settings_icons_desc')}
                         </p>
 
@@ -13518,8 +13518,8 @@ export default function App() {
                               <FolderOpen />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_data_dir_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_data_dir_desc')}</p>
+                              <h4 className="settings-row-title">{t('sys_data_dir_title')}</h4>
+                              <p className="settings-row-desc">{t('sys_data_dir_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13537,8 +13537,8 @@ export default function App() {
                               <Terminal />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('sys_diag_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('sys_diag_desc')}</p>
+                              <h4 className="settings-row-title">{t('sys_diag_title')}</h4>
+                              <p className="settings-row-desc">{t('sys_diag_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13556,8 +13556,8 @@ export default function App() {
                               <SlidersHorizontal />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('settings_default_shortcuts_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('settings_default_shortcuts_desc')}</p>
+                              <h4 className="settings-row-title">{t('settings_default_shortcuts_title')}</h4>
+                              <p className="settings-row-desc">{t('settings_default_shortcuts_desc')}</p>
                             </div>
                           </div>
                           <button 
@@ -13586,7 +13586,7 @@ export default function App() {
                             </div>
                             <div className="min-w-0 space-y-1.5">
                               <h4 className="text-sm font-medium text-slate-200 leading-tight">{t('settings_factory_reset_title')}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t('settings_factory_reset_desc')}</p>
+                              <p className="settings-row-desc">{t('settings_factory_reset_desc')}</p>
                               <p className="text-[11px] text-amber-300/80 leading-relaxed">{t('settings_factory_reset_note')}</p>
                             </div>
                           </div>
@@ -13678,7 +13678,7 @@ export default function App() {
                             <Eye />
                           </div>
                           <div>
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('idx_hidden_folders')}</h4>
+                            <h4 className="settings-row-title">{t('idx_hidden_folders')}</h4>
                             <p className="text-xs text-slate-400">{t('idx_hidden_folders_desc')}</p>
                           </div>
                         </div>
@@ -13696,7 +13696,7 @@ export default function App() {
                             <FolderOpen />
                           </div>
                           <div>
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('idx_hidden_content')}</h4>
+                            <h4 className="settings-row-title">{t('idx_hidden_content')}</h4>
                             <p className="text-xs text-slate-400">{t('idx_hidden_content_desc')}</p>
                           </div>
                         </div>
