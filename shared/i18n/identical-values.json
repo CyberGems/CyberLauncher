@@ -126,6 +126,10 @@
     }
   },
   "de": {
+    "app_tint_pink": {
+      "value": "Pink",
+      "reason": "German names this tint with the loanword Pink; Rosa is already the rose tint"
+    },
     "scope_system": {
       "value": "SYSTEM",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"

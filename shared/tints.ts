@@ -5,16 +5,19 @@ import type { SurfaceTheme } from './surface';
  *
  * `cyan` stays first as the suite default, `silver` preserves a pure
  * monochrome Gray option, and every selected tint stays active across all
- * three surface themes with contrast calibrated per face.
+ * three surface themes with contrast calibrated per face. The ten ids are the
+ * suite standard (SUITE-TINTS.md); the values stay local to this app.
  */
 export const ACCENT_TINT_IDS = [
   'cyan',
-  'coral',
   'blue',
   'violet',
-  'green',
-  'amber',
+  'pink',
   'rose',
+  'red',
+  'coral',
+  'amber',
+  'green',
   'silver',
 ] as const;
 
@@ -79,17 +82,6 @@ export const ACCENT_TINTS: readonly AccentTint[] = [
     light: face('#0e7490', '#155e75', '#ffffff'),
   },
   {
-    id: 'coral',
-    scale: {
-      50: '#fff5f2', 100: '#ffe5dc', 200: '#ffcab8', 300: '#ffa488',
-      400: '#fb7b54', 500: '#ea5c32', 600: '#d4481f', 700: '#c2411b',
-      800: '#9e3415', 900: '#7f2c14', 950: '#451407',
-    },
-    default: face('#fb7b54', '#f26b42', '#020617'),
-    gray: face('#fb7b54', '#f26b42', '#09090b'),
-    light: face('#c2411b', '#9e3415', '#ffffff'),
-  },
-  {
     id: 'blue',
     scale: {
       50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
@@ -112,15 +104,48 @@ export const ACCENT_TINTS: readonly AccentTint[] = [
     light: face('#6d28d9', '#5b21b6', '#ffffff'),
   },
   {
-    id: 'green',
+    id: 'pink',
     scale: {
-      50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
-      400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
-      800: '#065f46', 900: '#064e3b', 950: '#022c22',
+      50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8', 300: '#f9a8d4',
+      400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d',
+      800: '#9d174d', 900: '#831843', 950: '#500724',
     },
-    default: face('#34d399', '#10b981', '#022c22'),
-    gray: face('#34d399', '#10b981', '#022c22'),
-    light: face('#047857', '#065f46', '#ffffff'),
+    default: face('#f472b6', '#f78bc4', '#09090b'),
+    gray: face('#f472b6', '#f78bc4', '#09090b'),
+    light: face('#9d174d', '#831843', '#ffffff'),
+  },
+  {
+    id: 'rose',
+    scale: {
+      50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 300: '#fda4af',
+      400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c',
+      800: '#9f1239', 900: '#881337', 950: '#4c0519',
+    },
+    default: face('#fb7185', '#f95d75', '#4c0519'),
+    gray: face('#fb7185', '#f95d75', '#09090b'),
+    light: face('#be123c', '#9f1239', '#ffffff'),
+  },
+  {
+    id: 'red',
+    scale: {
+      50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5',
+      400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c',
+      800: '#991b1b', 900: '#7f1d1d', 950: '#450a0a',
+    },
+    default: face('#ff4d4d', '#f76a6a', '#09090b'),
+    gray: face('#ff4d4d', '#f76a6a', '#09090b'),
+    light: face('#7f1d1d', '#991b1b', '#ffffff'),
+  },
+  {
+    id: 'coral',
+    scale: {
+      50: '#fff5f2', 100: '#ffe5dc', 200: '#ffcab8', 300: '#ffa488',
+      400: '#fb7b54', 500: '#ea5c32', 600: '#d4481f', 700: '#c2411b',
+      800: '#9e3415', 900: '#7f2c14', 950: '#451407',
+    },
+    default: face('#fb7b54', '#f26b42', '#020617'),
+    gray: face('#fb7b54', '#f26b42', '#09090b'),
+    light: face('#c2411b', '#9e3415', '#ffffff'),
   },
   {
     id: 'amber',
@@ -134,15 +159,15 @@ export const ACCENT_TINTS: readonly AccentTint[] = [
     light: face('#92400e', '#78350f', '#ffffff'),
   },
   {
-    id: 'rose',
+    id: 'green',
     scale: {
-      50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 300: '#fda4af',
-      400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c',
-      800: '#9f1239', 900: '#881337', 950: '#4c0519',
+      50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+      400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+      800: '#065f46', 900: '#064e3b', 950: '#022c22',
     },
-    default: face('#fb7185', '#f95d75', '#4c0519'),
-    gray: face('#fb7185', '#f95d75', '#09090b'),
-    light: face('#be123c', '#9f1239', '#ffffff'),
+    default: face('#34d399', '#10b981', '#022c22'),
+    gray: face('#34d399', '#10b981', '#022c22'),
+    light: face('#047857', '#065f46', '#ffffff'),
   },
   {
     id: 'silver',
