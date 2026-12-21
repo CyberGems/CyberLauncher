@@ -1102,6 +1102,16 @@ button[disabled] .btn-kbd {
   @apply border-t border-white/5 pt-5;
 }
 
+/* Inside the shared appearance card: a quiet divider between theme and tint. */
+.appearance-divider {
+  height: 1px;
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+[data-surface="light"] .appearance-divider {
+  background-color: rgb(100 116 139 / 0.16);
+}
+
 .settings-action,
 .settings-option {
   @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors;
@@ -1359,46 +1369,36 @@ button[disabled] .btn-kbd {
   background: var(--preview-accent, #0e7490);
 }
 
-/* Curated accent tint picker grid (always available across Default / Gray / Light). */
-.accent-tint-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
+/* Curated accent tint picker (always available across Default / Gray / Light).
+   Round swatches only: the name lives in the tooltip, and the row is centred
+   against the theme cards above it. */
+.accent-tint-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem;
 }
 
 .accent-tint-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  min-height: 2.375rem;
-  padding: 0.4375rem 0.625rem;
-  border-radius: 0.625rem;
-  border: 1px solid rgb(255 255 255 / 0.08);
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 3px;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
   background-color: rgb(0 0 0 / 0.28);
-  color: #cbd5e1;
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .accent-tint-option:hover:not(:disabled) {
-  border-color: rgb(255 255 255 / 0.18);
-  background-color: rgb(255 255 255 / 0.06);
-  color: #f8fafc;
+  border-color: rgb(255 255 255 / 0.3);
 }
 
 .accent-tint-option[aria-checked="true"] {
-  border-color: rgb(var(--swatch-rgb) / 0.72);
-  background-color: rgb(var(--swatch-rgb) / 0.14);
-  color: #ffffff;
-  box-shadow: 0 0 0 1px rgb(var(--swatch-rgb) / 0.28);
-}
-
-.accent-tint-option[aria-checked="true"]:hover:not(:disabled) {
-  background-color: rgb(var(--swatch-rgb) / 0.2);
+  border-color: var(--swatch-color);
+  box-shadow: 0 0 0 2px var(--swatch-color);
 }
 
 .accent-tint-option:focus-visible {
@@ -1407,66 +1407,21 @@ button[disabled] .btn-kbd {
 }
 
 .accent-tint-swatch {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 100%;
+  height: 100%;
   border-radius: 9999px;
-  flex-shrink: 0;
   background-color: var(--swatch-color);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), 0 0 0 1px rgb(0 0 0 / 0.35);
 }
 
-.accent-tint-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.accent-tint-check {
-  width: 0.8125rem;
-  height: 0.8125rem;
-  flex-shrink: 0;
-  color: var(--swatch-color);
-}
-
 [data-surface="gray"] .accent-tint-option {
-  border-color: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.1);
   background-color: #131316;
-  color: #d4d4d8;
-}
-
-[data-surface="gray"] .accent-tint-option:hover:not(:disabled) {
-  border-color: rgb(255 255 255 / 0.18);
-  background-color: #18181b;
-  color: #fafafa;
-}
-
-[data-surface="gray"] .accent-tint-option[aria-checked="true"] {
-  border-color: rgb(var(--swatch-rgb) / 0.72);
-  background-color: rgb(var(--swatch-rgb) / 0.14);
-  color: #fafafa;
-  box-shadow: 0 0 0 1px rgb(var(--swatch-rgb) / 0.28);
 }
 
 [data-surface="light"] .accent-tint-option {
-  border-color: rgb(100 116 139 / 0.16);
-  background-color: #f7f9fc;
-  color: #334155;
-}
-
-[data-surface="light"] .accent-tint-option:hover:not(:disabled) {
-  border-color: rgb(100 116 139 / 0.34);
+  border-color: rgb(100 116 139 / 0.2);
   background-color: #ffffff;
-  color: #1f2733;
-}
-
-[data-surface="light"] .accent-tint-option[aria-checked="true"] {
-  border-color: var(--swatch-color);
-  background-color: rgb(var(--swatch-rgb) / 0.11);
-  color: #0f172a;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px rgb(var(--swatch-rgb) / 0.25);
 }
 
 [data-surface="light"] .accent-tint-swatch {
