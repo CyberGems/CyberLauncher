@@ -1072,7 +1072,32 @@ button[disabled] .btn-kbd {
 }
 
 .settings-section-title {
-  @apply flex items-center gap-2 text-xs font-cyber font-bold tracking-widest text-slate-400;
+  @apply flex items-center gap-2 text-xs font-cyber font-bold tracking-widest text-slate-400 uppercase;
+}
+
+/* Page level: the tab name in the settings header, above the section kickers. */
+.settings-page-title {
+  @apply text-slate-100;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: none;
+}
+
+.settings-page-desc {
+  @apply text-slate-400 leading-relaxed;
+  font-size: 12px;
+}
+
+/* Row level: a setting name and its help, below the section kicker. */
+.settings-row-title {
+  @apply font-medium text-slate-200 leading-tight;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.settings-row-desc {
+  @apply text-slate-400 leading-relaxed;
+  font-size: 11.5px;
 }
 
 .settings-section-title > svg,
