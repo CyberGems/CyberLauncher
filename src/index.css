@@ -286,11 +286,11 @@ body,
 [data-surface="light"] .hover\:bg-white\/10:hover { background-color: rgb(51 65 85 / 0.08); }
 [data-surface="light"] .hover\:bg-white\/15:hover { background-color: rgb(51 65 85 / 0.1); }
 [data-surface="light"] .hover\:bg-white\/20:hover { background-color: rgb(51 65 85 / 0.12); }
-[data-surface="light"] .hover\:bg-white\/\[0.04\]:hover { background-color: rgb(51 65 85 / 0.05); }
-[data-surface="light"] .hover\:bg-white\/\[0.07\]:hover { background-color: rgb(51 65 85 / 0.07); }
-[data-surface="light"] .hover\:bg-white\/\[0.08\]:hover { background-color: rgb(51 65 85 / 0.08); }
-[data-surface="light"] .hover\:bg-white\/\[0.01\]:hover { background-color: rgb(51 65 85 / 0.02); }
-[data-surface="light"] .hover\:bg-white\/\[0.06\]:hover { background-color: rgb(51 65 85 / 0.06); }
+[data-surface="light"] [class~="hover:bg-white/[0.04]"]:hover { background-color: rgb(51 65 85 / 0.05); }
+[data-surface="light"] [class~="hover:bg-white/[0.07]"]:hover { background-color: rgb(51 65 85 / 0.07); }
+[data-surface="light"] [class~="hover:bg-white/[0.08]"]:hover { background-color: rgb(51 65 85 / 0.08); }
+[data-surface="light"] [class~="hover:bg-white/[0.01]"]:hover { background-color: rgb(51 65 85 / 0.02); }
+[data-surface="light"] [class~="hover:bg-white/[0.06]"]:hover { background-color: rgb(51 65 85 / 0.06); }
 [data-surface="light"] .hover\:bg-slate-800\/60:hover { background-color: #e3e9f1; }
 
 [data-surface="light"] .bg-black\/20,
@@ -352,7 +352,7 @@ body,
 [data-surface="light"] .border-white\/15 { border-color: rgb(100 116 139 / 0.22); }
 [data-surface="light"] .border-white\/20 { border-color: rgb(100 116 139 / 0.26); }
 [data-surface="light"] .border-white\/25 { border-color: rgb(100 116 139 / 0.3); }
-[data-surface="light"] .border-white\/\[0.06\] { border-color: rgb(100 116 139 / 0.15); }
+[data-surface="light"] [class~="border-white/[0.06]"] { border-color: rgb(100 116 139 / 0.15); }
 [data-surface="light"] .hover\:border-white\/5:hover { border-color: rgb(100 116 139 / 0.14); }
 [data-surface="light"] .hover\:border-white\/10:hover { border-color: rgb(100 116 139 / 0.18); }
 [data-surface="light"] .hover\:border-white\/15:hover { border-color: rgb(100 116 139 / 0.22); }
