@@ -1503,8 +1503,8 @@ button[disabled] .btn-kbd {
   height: 7px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 9px rgba(52, 211, 153, 0.7);
+  background: var(--color-accent);
+  box-shadow: 0 0 9px rgb(var(--color-accent-rgb) / 0.7);
 }
 
 @keyframes settingsSavedIn {
@@ -1526,8 +1526,8 @@ button[disabled] .btn-kbd {
   right: -12px;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.85), transparent);
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.45);
+  background: linear-gradient(90deg, transparent, rgb(var(--color-accent-rgb) / 0.85), transparent);
+  box-shadow: 0 0 8px rgb(var(--color-accent-rgb) / 0.45);
   animation: settingsSeparatorPulse 1.4s ease-out forwards;
 }
 
