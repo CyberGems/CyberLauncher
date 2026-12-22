@@ -153,3 +153,15 @@ test('patched cross-spawn preserves literal Windows batch arguments', { skip: pr
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), args);
 });
+
+test('overridden plist preserves builder XML plist round-trip', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'cyberlauncher-plist-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = path.join(root, 'Info.plist');
+  const expected = { CFBundleName: 'CyberLauncher', LSUIElement: true };
+  const plistUtil = builderRequire('./out/util/plist.js');
+  await plistUtil.savePlistFile(file, expected);
+  assert.deepEqual(await plistUtil.parsePlistFile(file), expected);
+  const plist = builderRequire('plist');
+  assert.deepEqual(plist.parse(plist.build(expected)), expected);
+});
