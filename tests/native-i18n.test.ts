@@ -145,7 +145,7 @@ function domHarness() {
   };
   const document = { documentElement: { lang: '', dataset: {} as Record<string, string> }, title: '', addEventListener() {}, querySelector: () => null,
     getElementById: (id: string) => { if (!nodes.has(id)) nodes.set(id, create()); return nodes.get(id); },
-    createElement: create, createTextNode: (text: string) => ({ textContent: text }),
+    createElement: create, createElementNS: create, createTextNode: (text: string) => ({ textContent: text }),
   };
   return { document, nodes };
 }

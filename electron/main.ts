@@ -5,6 +5,7 @@ import { resolveLanguage, languageInfo, type LanguageCode } from '../shared/i18n
 import { normalizeSurfaceTheme, type SurfaceTheme } from '../shared/surface';
 import {
   accentTintForSurface,
+  brandPaletteForSurface,
   normalizeAccentTint,
   type AccentTintId,
 } from '../shared/tints';
@@ -1147,6 +1148,7 @@ function refreshNativeLanguage(language: LanguageCode) {
       surfaceTheme,
       accentTint,
       accentPalette: accentTintForSurface(accentTint, surfaceTheme),
+      brandPalette: brandPaletteForSurface(accentTint, surfaceTheme),
     });
   }
   // A resolved speech snapshot cannot be translated safely without its original key.
@@ -1660,6 +1662,7 @@ function buildTrayMenuState(resetView = false) {
     surfaceTheme,
     accentTint,
     accentPalette: accentTintForSurface(accentTint, surfaceTheme),
+    brandPalette: brandPaletteForSurface(accentTint, surfaceTheme),
     recents: trayRecents,
     suiteApps,
     flyoutSide: trayMenuFlyoutSide,
@@ -2215,6 +2218,7 @@ function showTrayPinTip(customAnchor?: any, automatic = false) {
         surfaceTheme,
         accentTint,
         accentPalette: accentTintForSurface(accentTint, surfaceTheme),
+        brandPalette: brandPaletteForSurface(accentTint, surfaceTheme),
       });
     }
   };

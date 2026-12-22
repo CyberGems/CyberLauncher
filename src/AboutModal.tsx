@@ -6,6 +6,7 @@ import {
   X, Github, RefreshCw,
   Tag, ClipboardCopy, Check, Gem, Globe, BookOpen, Bug, Star, Heart
 } from 'lucide-react';
+import { BrandIcon, BrandWordmark } from './components/BrandIcon';
 import Tooltip from './Tooltip';
 import { EscKeyBadge } from './KeyBadge';
 import { useDialogFocusTrap } from './components/useDialogFocusTrap';
@@ -250,17 +251,11 @@ export default function AboutModal({
           style={edgeMaskStyle(mainFade.fades)}
         >
           <div className="relative w-[72px] h-[72px] mx-auto mb-3.5 flex items-center justify-center">
-            <img
-              src="./icon.png"
-              srcSet="./icon-16.png 16w, ./icon-24.png 24w, ./icon-32.png 32w, ./icon-48.png 48w, ./icon-256.png 256w, ./icon.png 1024w"
-              sizes="72px"
-              className="w-[72px] h-[72px] drop-shadow-[0_0_8px_rgba(34,211,238,0.28)]"
-              alt={t('app_brand')}
-            />
+            <BrandIcon className="w-[72px] h-[72px] shrink-0 select-none [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />
           </div>
 
-          <h1 id="about-title" className="text-[26px] font-brand font-bold tracking-wide text-white mb-1">
-            Cyber<span className="brand-wordmark-accent">Launcher</span>
+          <h1 id="about-title" className="mb-1 leading-none">
+            <BrandWordmark className="text-[26px] tracking-wide" />
           </h1>
           <div className="text-xs font-cyber font-semibold text-slate-300 uppercase tracking-wider mb-3 inline-flex items-center justify-center gap-2">
             <span>{t('about_version', { version: appVersion || '…' })}</span>

@@ -4,6 +4,11 @@
   --accent-strong: #06b6d4;
   --accent-rgb: 34, 211, 238;
   --accent-on: #041017;
+  --brand-base: #11161f;
+  --brand-mid: #249bb3;
+  --brand-bright: #5fd4e8;
+  --brand-tab: #7bc6d4;
+  --brand-line: #e6e8ec;
   --accent-glow: rgba(var(--accent-rgb), 0.2);
   --border: rgba(var(--accent-rgb), 0.26);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -95,7 +100,7 @@ html, body {
   flex-shrink: 0;
   display: block;
   object-fit: contain;
-  filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), 0.2));
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-bright) 30%, transparent));
 }
 
 .head-title {
@@ -652,6 +657,11 @@ html, body {
    Gray keeps the active accent tint; Light pales the card, uses Light-calibrated
    accent tokens for AA, and switches the mini taskbar to a light counterpart. */
 html[data-surface="gray"] {
+  --brand-base: #1c1c20;
+  --brand-mid: #249bb3;
+  --brand-bright: #5fd4e8;
+  --brand-tab: #7bc6d4;
+  --brand-line: #e2e2e6;
   color-scheme: dark;
   --text-main: #fafafa;
   --text-muted: #a1a1aa;
@@ -669,6 +679,11 @@ html[data-surface="gray"] .checkbox-shell input[type="checkbox"]:focus-visible +
 html[data-surface="gray"] .dont-show-wrap:hover .checkbox-shell input[type="checkbox"]:not(:checked) + .checkbox-box { border-color: rgba(var(--accent-rgb), 0.75); }
 
 html[data-surface="light"] {
+  --brand-base: #1a2430;
+  --brand-mid: #1f8499;
+  --brand-bright: #1993ad;
+  --brand-tab: #5cb3c4;
+  --brand-line: #f0f3f7;
   color-scheme: light;
   --accent: #0e7490;
   --accent-strong: #155e75;
