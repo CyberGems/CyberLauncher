@@ -1143,6 +1143,7 @@ function refreshNativeLanguage(language: LanguageCode) {
     trayPinTipWin.webContents.send('tray-pin-tip-data', {
       refresh: true, lang: language, htmlLang: languageInfo(language).htmlLang,
       windowTitle: 'CyberLauncher', labels: trayPinLabels(language),
+      automatic: trayPinTipAutomatic,
       surfaceTheme,
       accentTint,
       accentPalette: accentTintForSurface(accentTint, surfaceTheme),
@@ -2043,6 +2044,7 @@ function updateCustomTrayMenuState() {
 // =====================================
 let trayPinTipWin: BrowserWindow | null = null;
 let trayPinTipTimer: NodeJS.Timeout | null = null;
+let trayPinTipAutomatic = false;
 
 function hasCompletedOnboarding(): boolean {
   try {
@@ -2187,9 +2189,10 @@ function trayPinTipGeometry(anchor: any, windowW = 380, windowH = 360) {
   };
 }
 
-function showTrayPinTip(customAnchor?: any) {
+function showTrayPinTip(customAnchor?: any, automatic = false) {
   const w = ensureTrayPinTipWin();
   if (!w || w.isDestroyed()) return;
+  trayPinTipAutomatic = automatic;
 
   const anchor = customAnchor || (tray && !tray.isDestroyed() ? tray.getBounds() : null);
   const geo = trayPinTipGeometry(anchor);
@@ -2206,6 +2209,7 @@ function showTrayPinTip(customAnchor?: any) {
         htmlLang: languageInfo(lang).htmlLang,
         windowTitle: 'CyberLauncher',
         labels: trayPinLabels(lang),
+        automatic,
         edge: geo.edge,
         tailOffset: geo.tailOffset,
         surfaceTheme,
@@ -2234,7 +2238,7 @@ function scheduleTrayPinTip(delayMs = 2000) {
   trayPinTipTimer = setTimeout(() => {
     trayPinTipTimer = null;
     if (!hasSeenTrayPinTip() && hasCompletedOnboarding()) {
-      showTrayPinTip();
+      showTrayPinTip(undefined, true);
     }
   }, delayMs);
 }
@@ -2714,7 +2718,7 @@ ipcMain.handle('tray:update-settings', (_event, settings) => {
 
 ipcMain.on('tray-pin-tip-ready', (_event, size) => {
   if (trayPinTipWin && !trayPinTipWin.isDestroyed() && _event.sender === trayPinTipWin.webContents && size && size.height) {
-    if (!trayPinTipWin.isVisible()) { trayPinTipWin.show(); trayPinTipWin.focus(); }
+    if (!trayPinTipWin.isVisible()) trayPinTipWin.showInactive();
     const cur = trayPinTipWin.getBounds();
     const h = Math.min(Math.max(size.height, 180), 440);
     const w = Math.min(Math.max(size.width, 340), 450);
@@ -2726,14 +2730,16 @@ ipcMain.on('tray-pin-tip-ready', (_event, size) => {
 });
 
 ipcMain.on('tray-pin-tip-dismiss', (_event, dontShowAgain) => {
-  if (dontShowAgain) {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || _event.sender !== trayPinTipWin.webContents) return;
+  if (trayPinTipAutomatic && dontShowAgain) {
     setSeenTrayPinTip(true);
   }
   hideTrayPinTip();
 });
 
 ipcMain.on('tray-pin-tip-open-settings', (_event, dontShowAgain) => {
-  if (dontShowAgain) {
+  if (!trayPinTipWin || trayPinTipWin.isDestroyed() || _event.sender !== trayPinTipWin.webContents) return;
+  if (trayPinTipAutomatic && dontShowAgain) {
     setSeenTrayPinTip(true);
   }
   hideTrayPinTip();
