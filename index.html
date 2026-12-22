@@ -13,7 +13,7 @@
         var __surface = localStorage.getItem('surfaceTheme');
         document.documentElement.dataset.surface = (__surface === 'gray' || __surface === 'light') ? __surface : 'default';
         var __tint = localStorage.getItem('accentTint');
-        document.documentElement.dataset.tint = (__tint === 'cyan' || __tint === 'coral' || __tint === 'blue' || __tint === 'violet' || __tint === 'green' || __tint === 'amber' || __tint === 'rose' || __tint === 'silver') ? __tint : 'cyan';
+        document.documentElement.dataset.tint = (__tint === 'cyan' || __tint === 'blue' || __tint === 'violet' || __tint === 'pink' || __tint === 'rose' || __tint === 'red' || __tint === 'coral' || __tint === 'amber' || __tint === 'green' || __tint === 'silver') ? __tint : 'cyan';
       } catch (e) {
         document.documentElement.dataset.surface = 'default';
         document.documentElement.dataset.tint = 'cyan';

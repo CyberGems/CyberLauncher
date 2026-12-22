@@ -22,15 +22,6 @@ const gotItBtn = document.getElementById('gotItBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsBtnLabel = document.getElementById('settingsBtnLabel');
 const closeBtn = document.getElementById('closeBtn');
-const headIcon = document.getElementById('headIcon');
-
-if (headIcon) {
-  headIcon.addEventListener('error', () => {
-    if (!headIcon.src.endsWith('icon-20.png')) {
-      headIcon.src = '../icon-20.png';
-    }
-  }, { once: true });
-}
 
 let latestData;
 
@@ -47,6 +38,15 @@ function updateUI(data) {
     rootStyle.setProperty('--accent-strong', data.accentPalette.accentStrong);
     rootStyle.setProperty('--accent-rgb', data.accentPalette.rgbComma);
     rootStyle.setProperty('--accent-on', data.accentPalette.onAccent);
+  }
+  if (data.brandPalette) {
+    const bp = data.brandPalette;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--brand-base', bp.base);
+    rootStyle.setProperty('--brand-mid', bp.mid);
+    rootStyle.setProperty('--brand-bright', bp.bright);
+    rootStyle.setProperty('--brand-tab', bp.tab);
+    rootStyle.setProperty('--brand-line', bp.line);
   }
 
   titleEl.textContent = t.title;

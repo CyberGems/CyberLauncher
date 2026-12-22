@@ -11,10 +11,12 @@ import {
 } from '../shared/surface';
 import {
   ACCENT_TINT_IDS,
+  BRAND_ICON_PALETTES,
   DEFAULT_ACCENT_TINT,
   ACCENT_TINTS,
   accentTintVars,
   applyAccentTint,
+  brandPaletteForSurface,
   isAccentTint,
   normalizeAccentTint,
 } from '../shared/tints';
@@ -252,21 +254,45 @@ test('Appearance tab places Accent Tint right after Surface Theme, keeps it enab
   assert.ok(!grayVarsBlock.includes('--color-cyan-500'), 'Gray surface rule must not hardcode --color-cyan-500');
 });
 
-test('CyberLauncher wordmark stays fixed brand cyan instead of inheriting UI accent tint', () => {
+test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {
+  const hexColor = /^#[0-9a-f]{6}$/;
+  for (const surface of SURFACE_THEMES) {
+    for (const tintId of ACCENT_TINT_IDS) {
+      const palette = brandPaletteForSurface(tintId, surface);
+      assert.deepEqual(palette, BRAND_ICON_PALETTES[surface][tintId]);
+      const vars = accentTintVars(tintId, surface);
+      for (const key of ['--brand-base', '--brand-mid', '--brand-bright', '--brand-tab', '--brand-line']) {
+        assert.match(vars[key], hexColor, `${surface}/${tintId} ${key} must be #rrggbb`);
+      }
+      assert.equal(
+        vars['--brand-wordmark-suffix'],
+        `color-mix(in srgb, ${palette.bright} 55%, var(--brand-wordmark-base, #ffffff))`
+      );
+    }
+  }
+  assert.deepEqual(brandPaletteForSurface('silver', 'gray'), {
+    base: '#1c1c1c',
+    mid: '#8e8e8e',
+    bright: '#c2c2c2',
+    tab: '#d6d6d6',
+    line: '#e2e2e2',
+  });
+
+  const brandIcon = fs.readFileSync(new URL('../src/components/BrandIcon.tsx', import.meta.url), 'utf8');
+  assert.match(brandIcon, /cyberlauncher-clip-/);
+  for (const token of ['--brand-base', '--brand-mid', '--brand-bright', '--brand-tab', '--brand-line']) {
+    assert.ok(brandIcon.includes(token), `BrandIcon.tsx missing ${token}`);
+  }
+
   const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const aboutSource = fs.readFileSync(new URL('../src/AboutModal.tsx', import.meta.url), 'utf8');
-  const indexCss = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const trayMenuJs = fs.readFileSync(new URL('../public/tray/tray-menu.js', import.meta.url), 'utf8');
+  const trayPinHtml = fs.readFileSync(new URL('../public/tray/tray-pin-tip.html', import.meta.url), 'utf8');
 
-  assert.ok(appSource.includes('Cyber<span className="brand-wordmark-accent">Launcher</span>'),
-    'Sidebar brand wordmark in App.tsx must use brand-wordmark-accent');
-  assert.ok(!appSource.includes('Cyber<span className="text-cyan-400">Launcher</span>'),
-    'Sidebar brand wordmark must not rely on dynamic text-cyan-400');
-
-  assert.ok(aboutSource.includes('Cyber<span className="brand-wordmark-accent">Launcher</span>'),
-    'AboutModal brand wordmark must use brand-wordmark-accent');
-  assert.ok(!aboutSource.includes('Cyber<span className="text-cyan-400">Launcher</span>'),
-    'AboutModal brand wordmark must not rely on dynamic text-cyan-400');
-
-  assert.match(indexCss, /\.brand-wordmark-accent\s*\{[^}]*color:\s*#22d3ee/i);
-  assert.match(indexCss, /\[data-surface="light"\]\s+\.brand-wordmark-accent\s*\{[^}]*color:\s*#0e7490/i);
+  assert.ok(appSource.includes('<BrandIcon') && appSource.includes('<BrandWordmark'));
+  assert.ok(!appSource.includes('src="icon.png"'));
+  assert.ok(aboutSource.includes('<BrandIcon') && aboutSource.includes('<BrandWordmark'));
+  assert.ok(trayMenuJs.includes('cyberlauncher-tray-clip') && trayMenuJs.includes('brand-wordmark__suffix'));
+  assert.ok(trayPinHtml.includes('id="headIcon" class="head-icon"') && trayPinHtml.includes('cyberlauncher-pin-clip'));
+  assert.ok(trayPinHtml.includes('src="../icon.png" alt="" draggable="false" class="tray-pin-anim-app-img"'));
 });

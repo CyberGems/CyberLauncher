@@ -7,6 +7,7 @@ import { formatRelativeTime } from './historyRelativeTime';
 import { applyRefreshedIcons } from './iconRefresh';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
+import { BrandIcon, BrandWordmark } from './components/BrandIcon';
 import { IndexerDriveButton } from './components/IndexerDriveButton';
 import {
   DEFAULT_BG_IMAGE,
@@ -141,14 +142,7 @@ const DEFAULT_ACTIVATION_SHORTCUT = 'Alt+Shift+L';
 const DEFAULT_CYBERBOT_SHORTCUT = 'Alt+Shift+B';
 
 export const CyberLogo = ({ className = "w-6 h-6", animated = false }: { className?: string, animated?: boolean }) => (
-  <img 
-    src="./icon.png"
-    srcSet="./icon-16.png 16w, ./icon-24.png 24w, ./icon-32.png 32w, ./icon-48.png 48w, ./icon-256.png 256w, ./icon.png 1024w"
-    sizes="(max-width: 30px) 16px, (max-width: 42px) 24px, (max-width: 60px) 32px, 256px"
-    className={className} 
-    alt={translations[DEFAULT_LANGUAGE].app_brand}
-    style={animated ? { animation: 'spin 10s linear infinite' } : undefined}
-  />
+  <BrandIcon className={className} animated={animated} />
 );
 
 // --- MOCK DATA ---
@@ -8110,14 +8104,12 @@ export default function App() {
                 className="group relative flex items-center gap-2.5 min-w-0 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
               >
                 <span className="relative flex-shrink-0">
-                  <CyberLogo className="w-[26.6px] h-[26.6px] drop-shadow-[0_0_5px_rgba(34,211,238,0.24)]" />
+                  <CyberLogo className="w-[26.6px] h-[26.6px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
                   {updateNotice.pending && (
                     <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
                   )}
                 </span>
-                <span className="font-brand font-bold text-[14px] tracking-wide text-white truncate leading-none">
-                  Cyber<span className="brand-wordmark-accent">Launcher</span>
-                </span>
+                <BrandWordmark className="truncate leading-none" />
               </button>
             </Tooltip>
             <Tooltip label={withShortcut(t('tooltip_left_sidebar_collapse'), 'Alt+B')} placement="bottom">
@@ -8141,7 +8133,7 @@ export default function App() {
                 onClick={() => setIsAboutOpen(true)}
                 className="group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
               >
-                <CyberLogo className="w-[22.8px] h-[22.8px] drop-shadow-[0_0_5px_rgba(34,211,238,0.24)]" />
+                <CyberLogo className="w-[22.8px] h-[22.8px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
                 {updateNotice.pending && (
                   <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
                 )}
@@ -13819,8 +13811,11 @@ export default function App() {
                   aria-label={t('tooltip_about')}
                 >
                   <span className="config-brand-line">
-                    <img className="config-brand-icon" src="icon.png" alt="" aria-hidden="true" draggable={false} />
-                    <span>CyberLauncher <span className="config-brand-version">v{settingsAppVersion || '…'}</span></span>
+                    <BrandIcon className="config-brand-icon shrink-0" />
+                    <span className="inline-flex items-baseline gap-1">
+                      <BrandWordmark className="text-[11px] leading-none" />
+                      <span className="config-brand-version">v{settingsAppVersion || '…'}</span>
+                    </span>
                   </span>
                   <span className="config-brand-copyright">© 2026 CyberGems</span>
                 </button>
@@ -15055,7 +15050,7 @@ export default function App() {
         language={language}
         initialName={cyberBot.preferredName}
         initialCyberBotEnabled={cyberBot.enabled}
-        logo={<CyberLogo className="w-12 h-12 drop-shadow-[0_0_8px_rgba(34,211,238,0.28)]" />}
+        logo={<CyberLogo className="w-12 h-12 [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />}
         t={t}
         onSelectLanguage={handleOnboardingLanguageSelect}
         onComplete={handleOnboardingComplete}
