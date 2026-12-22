@@ -300,6 +300,21 @@ test('Collapsible favorites, scheduler inline shortcut search, and tray pin popu
   assert.equal(trayTipHtml.includes('onerror='), false);
 });
 
+test('Tray pin tip only offers the dismissal checkbox and persists it on automatic opens', () => {
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  const trayTipJs = readFileSync('public/tray/tray-pin-tip.js', 'utf8');
+
+  assert.ok(mainSource.includes('function showTrayPinTip(customAnchor?: any, automatic = false)'));
+  assert.ok(mainSource.includes('showTrayPinTip(undefined, true)'));
+  assert.ok(mainSource.includes('trayPinTipWin.showInactive()'));
+  assert.equal(mainSource.includes('trayPinTipWin.focus()'), false);
+  assert.ok(mainSource.includes('if (trayPinTipAutomatic && dontShowAgain)'));
+  assert.ok(trayTipJs.includes("const automatic = data.automatic === true;"));
+  assert.ok(trayTipJs.includes("dontShowWrap.style.display = automatic ? '' : 'none';"));
+  assert.ok(trayTipJs.includes('function shouldRememberDismissal()'));
+  assert.ok(trayTipJs.includes('return Boolean(latestData && latestData.automatic === true && dontShowCheckbox.checked);'));
+});
+
 test('Launcher controls that remove the focus outline keep a visible focus indicator', () => {
   for (const path of ['src/App.tsx', 'src/components/AppConfirmModals.tsx', 'src/components/companion/CyberSpeechBubble.tsx']) {
     const source = readFileSync(path, 'utf8');

@@ -15,6 +15,9 @@ const titleEl = document.getElementById('title');
 const bodyEl = document.getElementById('body');
 const dontShowCheckbox = document.getElementById('dontShowCheckbox');
 const dontShowLabel = document.getElementById('dontShowLabel');
+const dontShowWrap = dontShowCheckbox && typeof dontShowCheckbox.closest === 'function'
+  ? dontShowCheckbox.closest('.dont-show-wrap')
+  : null;
 const gotItBtn = document.getElementById('gotItBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsBtnLabel = document.getElementById('settingsBtnLabel');
@@ -55,6 +58,10 @@ function updateUI(data) {
   inline.append(glyph, document.createTextNode(t.bodyPunct));
   bodyEl.replaceChildren(document.createTextNode(t.bodyPrefix), inline, document.createTextNode(t.bodySuffix));
   dontShowLabel.textContent = t.dontShow;
+  // Only the automatic first-run pass offers to remember the dismissal.
+  const automatic = data.automatic === true;
+  dontShowCheckbox.checked = automatic;
+  if (dontShowWrap) dontShowWrap.style.display = automatic ? '' : 'none';
   gotItBtn.textContent = t.gotIt;
   settingsBtnLabel.textContent = t.openSettings;
   // "Close" wording, standardized suite-wide for the X button.
@@ -88,17 +95,21 @@ function reportSize() {
   });
 }
 
+function shouldRememberDismissal() {
+  return Boolean(latestData && latestData.automatic === true && dontShowCheckbox.checked);
+}
+
 function dismiss() {
   const api = getApi();
   if (api && api.dismiss) {
-    api.dismiss(dontShowCheckbox.checked);
+    api.dismiss(shouldRememberDismissal());
   }
 }
 
 function openSettings() {
   const api = getApi();
   if (api && api.openSettings) {
-    api.openSettings(dontShowCheckbox.checked);
+    api.openSettings(shouldRememberDismissal());
   }
 }
 
