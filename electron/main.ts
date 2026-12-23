@@ -884,6 +884,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.mjs'),
       nodeIntegration: false,
       contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
       spellcheck: false,
       // Visible windows run at full speed with the default setting. Only scheduled
       // countdowns temporarily disable throttling while the window is hidden.
@@ -1848,6 +1850,8 @@ function ensureTrayMenuWin(): BrowserWindow {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
       backgroundThrottling: false,
     },
   });
@@ -2119,6 +2123,8 @@ function ensureTrayPinTipWin(): BrowserWindow {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
 
@@ -2314,6 +2320,8 @@ function ensureDesktopToastWin(): BrowserWindow {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
 
