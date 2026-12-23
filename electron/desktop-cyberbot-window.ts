@@ -398,6 +398,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
       // Let the hidden bubble measure the freshly rendered search before showing it.
       backgroundThrottling: false,
     },

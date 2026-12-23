@@ -202,6 +202,33 @@ if (problems.length) {
 }
 console.log(`SMOKE PASS ${APP} (${cfg.files.length} paths, ${cfg.keywords.length} keywords)`);
 
+// Renderer isolation: every BrowserWindow must set sandbox: true and
+// webSecurity: true explicitly. Relying on Electron's default is not
+// compliance, and a `sandbox: false` here would let a compromised renderer
+// read Node from the preload. The check walks every main-process file, so a
+// new window created without the flags fails instead of shipping.
+const windowFiles = ['electron/main.ts', 'electron/desktop-cyberbot-window.ts'];
+const windowProblems = [];
+let windowCount = 0;
+for (const file of windowFiles) {
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/new BrowserWindow\(\{([\s\S]*?)\}\)/g)) {
+    windowCount += 1;
+    const body = match[1];
+    if (!/sandbox:\s*true/.test(body)) windowProblems.push(`${file}: a BrowserWindow does not set sandbox: true`);
+    if (!/webSecurity:\s*true/.test(body)) windowProblems.push(`${file}: a BrowserWindow does not set webSecurity: true`);
+    if (!/contextIsolation:\s*true/.test(body)) windowProblems.push(`${file}: a BrowserWindow does not set contextIsolation: true`);
+    if (!/nodeIntegration:\s*false/.test(body)) windowProblems.push(`${file}: a BrowserWindow does not set nodeIntegration: false`);
+  }
+}
+if (windowCount === 0) windowProblems.push('no BrowserWindow factories found');
+if (windowProblems.length) {
+  console.error('SMOKE FAIL renderer isolation (sandbox / webSecurity):');
+  for (const problem of windowProblems) console.error(` - ${problem}`);
+  process.exit(1);
+}
+console.log(`SMOKE PASS every BrowserWindow sets sandbox: true (${windowCount} windows scanned)`);
+
 execFileSync(process.execPath, ['scripts/check-github-star.mjs'], { stdio: 'inherit' });
 // Settings and renderer copy must remain wired to the shared catalogs.
 execFileSync(process.execPath, ['scripts/check-i18n.mjs'], { stdio: 'inherit' });
