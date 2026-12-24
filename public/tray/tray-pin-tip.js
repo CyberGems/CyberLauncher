@@ -25,6 +25,41 @@ const closeBtn = document.getElementById('closeBtn');
 
 let latestData;
 
+function parseColorChannels(color) {
+  if (typeof color !== 'string') return null;
+  const trimmed = color.trim();
+  const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trimmed);
+  if (hexMatch) {
+    const hex = hexMatch[1].length === 3
+      ? hexMatch[1].split('').map((c) => c + c).join('')
+      : hexMatch[1];
+    return [0, 2, 4].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  }
+  const rgbMatch = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i.exec(trimmed);
+  if (rgbMatch) {
+    return [1, 2, 3].map((index) => Math.max(0, Math.min(255, Number(rgbMatch[index]))));
+  }
+  return null;
+}
+
+/** Keep the accent hue, darkening only as far as white foreground ink requires. */
+function withReadableWhiteText(color) {
+  const channels = parseColorChannels(color);
+  if (!channels) return '#0e7490';
+  for (let step = 100; step >= 0; step--) {
+    const rgb = channels.map((channel) => Math.round(channel * step / 100));
+    const linear = rgb.map((channel) => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    if (1.05 / (luminance + 0.05) >= 4.5) {
+      return '#' + rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('');
+    }
+  }
+  return '#000000';
+}
+
 function updateUI(data) {
   latestData = data;
   const { labels: t, edge, tailOffset: tailOffsetPx, htmlLang, windowTitle } = data;
@@ -38,6 +73,11 @@ function updateUI(data) {
     rootStyle.setProperty('--accent-strong', data.accentPalette.accentStrong);
     rootStyle.setProperty('--accent-rgb', data.accentPalette.rgbComma);
     rootStyle.setProperty('--accent-on', data.accentPalette.onAccent);
+    rootStyle.setProperty('--pin-primary-fill', withReadableWhiteText(data.accentPalette.accent));
+    rootStyle.setProperty(
+      '--pin-primary-fill-hover',
+      withReadableWhiteText(data.accentPalette.accentStrong || data.accentPalette.accent),
+    );
   }
   if (data.brandPalette) {
     const bp = data.brandPalette;
