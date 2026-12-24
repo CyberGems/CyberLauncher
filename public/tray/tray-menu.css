@@ -318,7 +318,7 @@ html, body {
 }
 
 .suite-brand-mark:hover .suite-brand-name {
-  color: #ffffff;
+  color: var(--text-main);
 }
 
 .suite-brand-logo {
@@ -335,7 +335,7 @@ html, body {
 .suite-brand-name {
   font-size: 12px;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--text-muted);
   letter-spacing: 0.02em;
   transition: color 0.18s ease;
 }
