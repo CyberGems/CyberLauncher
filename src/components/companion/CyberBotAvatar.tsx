@@ -40,10 +40,12 @@ export const CyberBotAvatar: React.FC<CyberBotAvatarProps> = ({
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden);
   const expressionPicker = useRef<ReturnType<typeof createCyberBotIdleExpressionPicker> | null>(null);
   if (!expressionPicker.current) expressionPicker.current = createCyberBotIdleExpressionPicker();
-  const dragFace = useRef<'curious' | 'flight'>('flight');
-  const wasDragging = useRef(false);
-  if (isDragging && !wasDragging.current) dragFace.current = Math.random() < 0.5 ? 'curious' : 'flight';
-  wasDragging.current = isDragging;
+  const [dragFace, setDragFace] = useState<'curious' | 'flight'>('flight');
+  useEffect(() => {
+    if (isDragging) {
+      setDragFace(Math.random() < 0.5 ? 'curious' : 'flight');
+    }
+  }, [isDragging]);
 
   useEffect(() => {
     if (review || emotion !== 'idle' || isHovered || isDragging || isTraveling || away || !visible) return;
@@ -83,7 +85,7 @@ export const CyberBotAvatar: React.FC<CyberBotAvatarProps> = ({
     };
   }, []);
 
-  const face = isDragging ? dragFace.current : approvedCyberBotFace(emotion === 'idle' ? idleExpression : emotion);
+  const face = isDragging ? dragFace : approvedCyberBotFace(emotion === 'idle' ? idleExpression : emotion);
   useEffect(() => {
     if (review || face !== 'marquee' || away) {
       onMarqueeReadingChange?.(false);

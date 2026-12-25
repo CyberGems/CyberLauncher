@@ -2295,6 +2295,19 @@ function getToastWindowHtmlPath(): string {
   return candidates.find(candidate => fs.existsSync(candidate)) || candidates[0];
 }
 
+function getCurrentDesktopSurfaceTheme(): SurfaceTheme {
+  return desktopCyberBotCatalog?.surfaceTheme ?? readConfiguredSurfaceTheme();
+}
+
+function refreshDesktopToastSurfaceTheme(surfaceTheme: SurfaceTheme) {
+  if (latestToastPayload) {
+    latestToastPayload = { ...latestToastPayload, surfaceTheme };
+  }
+  if (desktopToastWin && !desktopToastWin.isDestroyed() && desktopToastReady) {
+    desktopToastWin.webContents.send('desktop-toast-data', { type: 'surface', surfaceTheme });
+  }
+}
+
 function ensureDesktopToastWin(): BrowserWindow {
   if (desktopToastWin && !desktopToastWin.isDestroyed()) return desktopToastWin;
 
@@ -2355,7 +2368,7 @@ function ensureDesktopToastWin(): BrowserWindow {
 }
 
 function showDesktopToastInternal(payload: any) {
-  payload = { ...payload, ...desktopToastLocale(getTrayLanguage()) };
+  payload = { ...payload, ...desktopToastLocale(getTrayLanguage()), surfaceTheme: getCurrentDesktopSurfaceTheme() };
   const launcherVisible = isLauncherWindowVisible();
   if (payload.action === 'open-update' && (
     launcherVisible || latestToastPayload?.type === 'imminent' || latestToastPayload?.source === 'system-alert'
@@ -3984,6 +3997,7 @@ function setupIpcHandlers() {
       desktopCyberBotCatalog = { ...catalog, language, surfaceTheme };
       refreshNativeLanguage(language);
       desktopCyberBot?.refreshCatalog();
+      refreshDesktopToastSurfaceTheme(surfaceTheme);
   });
   ipcMain.on('desktop-cyberbot:set-preload', (event, enabled: boolean) => {
     if (event.sender !== mainWindow?.webContents || typeof enabled !== 'boolean') return;
@@ -5703,6 +5717,7 @@ foreach ($f in $wanted) {
       }
       refreshNativeLanguage(config.language);
       desktopCyberBot?.refreshCatalog();
+      refreshDesktopToastSurfaceTheme(normalizeSurfaceTheme(config?.surfaceTheme));
       rebuildTrayMenu();
       if (!wasOnboarded && config?.onboardingCompleted === true && !hasSeenTrayPinTip()) {
         scheduleTrayPinTip(1500);

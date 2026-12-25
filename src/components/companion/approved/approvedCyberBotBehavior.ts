@@ -25,6 +25,60 @@ export function approvedMarqueeTiming(message: string) {
   return { end, seconds, durationMs: Math.ceil(seconds * 1000) + 1200 };
 }
 
+export function approvedStaticMarqueeLayout(message: string) {
+  const segments = message.trim().split(/\s*◆\s*/).filter(Boolean);
+  const rawLines: string[] = [];
+  for (const segment of segments.length ? segments : ['']) {
+    const words = segment.split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    let current = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const candidate = `${current} ${words[i]}`;
+      if (Array.from(candidate).length <= 14) {
+        current = candidate;
+      } else {
+        rawLines.push(current);
+        current = words[i];
+      }
+    }
+    rawLines.push(current);
+  }
+  const lines = rawLines.length > 3
+    ? [rawLines[0], rawLines[1], rawLines.slice(2).join(' ')]
+    : (rawLines.length ? rawLines : ['']);
+  const maxChars = Math.max(1, ...lines.map(line => Array.from(line).length));
+  const fontSize = Number(Math.max(4.5, Math.min(11, 50 / (maxChars * 0.65), 23 / (Math.max(1, lines.length) * 1.22))).toFixed(2));
+  const lineHeight = Number((fontSize * 1.22).toFixed(2));
+  const firstY = Number((38 - ((lines.length - 1) * lineHeight) / 2 + fontSize * 0.35).toFixed(2));
+  return { lines, fontSize, lineHeight, firstY };
+}
+
+function escapeSvgText(value: string) {
+  return value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]!);
+}
+
+function replaceRequired(
+  markup: string,
+  pattern: string | RegExp,
+  replacement: string | ((...args: string[]) => string),
+  anchorName: string,
+): string {
+  let matched = false;
+  const next = typeof replacement === 'function'
+    ? markup.replace(pattern, (...args: string[]) => {
+      matched = true;
+      return replacement(...args);
+    })
+    : markup.replace(pattern, () => {
+      matched = true;
+      return replacement;
+    });
+  if (!matched) {
+    throw new Error(`Missing approved CyberBot SVG anchor: ${anchorName}`);
+  }
+  return next;
+}
+
 // Existing emotional meanings fitted to the approved visor. Speech uses the chest EQ.
 const expressions: Record<string, string> = {
   delighted: '<path d="M29 35 Q36 30 43 34 M57 34 Q64 30 71 35"/>',
@@ -78,23 +132,79 @@ const materialTorsoMarkup = `<g class="material-light material-torso-light" poin
   <path d="M29.8 61 C26.5 67 27 75 31 81 M70.2 61 C73.5 67 73 75 69 81 M34 78 L40 81 M66 78 L60 81" fill="none" stroke="url(#materialTorsoLight)" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
 </g>`;
 
-export function createApprovedMarkup(artwork: string, prefix: string, face: ApprovedCyberBotFace, speaking: boolean, message = '', levitationRange = 6.8) {
+export function createApprovedMarkup(artwork: string, prefix: string, face: ApprovedCyberBotFace, speaking: boolean, message = '', levitationRange = 6.8, reducedMotion = false) {
   const approvedFace = approvedCyberBotFace(face);
   const target = `face-${approvedFace === 'default' ? 'eyes-default' : approvedFace}`;
-  const safeMessage = message.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]!);
+  const safeMessage = escapeSvgText(message);
   const timing = approvedMarqueeTiming(message);
-  return artwork
-    .replace('<g id="botAssembly" class="levitating">', `<g id="botAssembly" class="levitating"><animateTransform id="vectorLevitation" attributeName="transform" type="translate" values="0 0;0 ${-levitationRange};0 0" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" begin="indefinite"/>`)
-    .replace('<!-- CREST & FOREHEAD VARIANTS -->', materialLightDefs + '<!-- CREST & FOREHEAD VARIANTS -->')
-    .replace('<!-- FRONT FACE (Lado A: Visor Frontal Activo) -->', materialHelmetMarkup + '<!-- FRONT FACE (Lado A: Visor Frontal Activo) -->')
-    .replace('<!-- CHEST EQUALIZER PANEL (Core Feature 1) -->', materialTorsoMarkup + '<!-- CHEST EQUALIZER PANEL (Core Feature 1) -->')
-    .replace('</g> <!-- end visorFaceContent -->', `${approvedExpressionMarkup()}</g> <!-- end visorFaceContent -->`)
-    .replace('</g> <!-- end headFrontFace -->', hoverVisorMarkup + '</g> <!-- end headFrontFace -->')
-    .replace(/(<g id="face-marquee-content">)[\s\S]*?<\/g>/,
-      (_, open: string) => `${open}<text class="marquee-text-node" data-cyberbot-marquee="${safeMessage}" data-cyberbot-marquee-run="0" x="78" y="43" fill="#00f0ff" font-family="'JetBrains Mono', 'Segoe UI Emoji', monospace" font-size="17" font-weight="800" letter-spacing="0.04em" filter="url(#neonGlow)">${safeMessage}<animate attributeName="x" from="78" to="${timing.end}" dur="${timing.seconds}s" calcMode="linear" repeatCount="indefinite"/></text></g>`)
-    .replace(/<g id="(face-(?:eyes-default|launcher-top|launcher|marquee|terminal|curious|flight|sleeping|alert|delighted|affectionate|sparkle|wink|scared|storage|success|speaking|focused))"(?: style="display: none;")?/g,
-      (_, name: string) => `<g id="${name}" style="display: ${name === target ? 'inline' : 'none'};"`)
-    .replace(/id="equalizerBars" class="[^"]*"/, `id="equalizerBars" class="${speaking ? 'speaking-eq' : 'standby-eq'}"`)
+  const staticLayout = reducedMotion ? approvedStaticMarqueeLayout(message) : null;
+  const marqueeMarkup = staticLayout
+    ? `<text class="marquee-text-node marquee-text-static" data-cyberbot-marquee="${safeMessage}" data-cyberbot-marquee-run="0" x="50" y="${staticLayout.firstY}" text-anchor="middle" fill="#00f0ff" font-family="'JetBrains Mono', 'Segoe UI Emoji', monospace" font-size="${staticLayout.fontSize}" font-weight="800" letter-spacing="0.02em" filter="url(#neonGlow)">${staticLayout.lines.map((line, index) => `<tspan x="50" dy="${index === 0 ? 0 : staticLayout.lineHeight}">${escapeSvgText(line)}</tspan>`).join('')}</text>`
+    : `<text class="marquee-text-node" data-cyberbot-marquee="${safeMessage}" data-cyberbot-marquee-run="0" x="78" y="43" fill="#00f0ff" font-family="'JetBrains Mono', 'Segoe UI Emoji', monospace" font-size="17" font-weight="800" letter-spacing="0.04em" filter="url(#neonGlow)">${safeMessage}<animate attributeName="x" from="78" to="${timing.end}" dur="${timing.seconds}s" calcMode="linear" repeatCount="indefinite"/></text>`;
+
+  let markup = artwork;
+  markup = replaceRequired(
+    markup,
+    '<g id="botAssembly" class="levitating">',
+    `<g id="botAssembly" class="levitating"><animateTransform id="vectorLevitation" attributeName="transform" type="translate" values="0 0;0 ${-levitationRange};0 0" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" begin="indefinite"/>`,
+    'botAssembly',
+  );
+  markup = replaceRequired(
+    markup,
+    '<!-- CREST & FOREHEAD VARIANTS -->',
+    materialLightDefs + '<!-- CREST & FOREHEAD VARIANTS -->',
+    'crest-variants comment',
+  );
+  markup = replaceRequired(
+    markup,
+    '<!-- FRONT FACE (Lado A: Visor Frontal Activo) -->',
+    materialHelmetMarkup + '<!-- FRONT FACE (Lado A: Visor Frontal Activo) -->',
+    'front-face comment',
+  );
+  markup = replaceRequired(
+    markup,
+    '<!-- CHEST EQUALIZER PANEL (Core Feature 1) -->',
+    materialTorsoMarkup + '<!-- CHEST EQUALIZER PANEL (Core Feature 1) -->',
+    'chest-equalizer comment',
+  );
+  markup = replaceRequired(
+    markup,
+    '</g> <!-- end visorFaceContent -->',
+    `${approvedExpressionMarkup()}</g> <!-- end visorFaceContent -->`,
+    'end visorFaceContent',
+  );
+  markup = replaceRequired(
+    markup,
+    '</g> <!-- end headFrontFace -->',
+    hoverVisorMarkup + '</g> <!-- end headFrontFace -->',
+    'end headFrontFace',
+  );
+  markup = replaceRequired(
+    markup,
+    /(<g id="face-marquee-content">)[\s\S]*?<\/g>/,
+    (_, open: string) => `${open}${marqueeMarkup}</g>`,
+    'face-marquee-content',
+  );
+  let targetFaceMatched = false;
+  markup = replaceRequired(
+    markup,
+    /<g id="(face-(?:eyes-default|launcher-top|launcher|marquee|terminal|curious|flight|sleeping|alert|delighted|affectionate|sparkle|wink|scared|storage|success|speaking|focused))"(?: style="display: none;")?/g,
+    (_, name: string) => {
+      if (name === target) targetFaceMatched = true;
+      return `<g id="${name}" style="display: ${name === target ? 'inline' : 'none'};"`;
+    },
+    'face expression groups',
+  );
+  if (!targetFaceMatched) {
+    throw new Error(`Missing approved CyberBot SVG anchor: ${target}`);
+  }
+  markup = replaceRequired(
+    markup,
+    /id="equalizerBars" class="[^"]*"/,
+    `id="equalizerBars" class="${speaking ? 'speaking-eq' : 'standby-eq'}"`,
+    'equalizerBars',
+  );
+  return markup
     .replace(/id="([\w-]+)"/g, (_, part: string) => `id="${prefix}${part}" data-part="${part}"`)
     .replace(/url\(#([\w-]+)\)/g, (_, part: string) => `url(#${prefix}${part})`);
 }

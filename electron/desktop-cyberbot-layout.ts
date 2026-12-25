@@ -1,6 +1,6 @@
 import { DESKTOP_CYBERBOT_LAYOUT, type DesktopCyberBotBubblePlacement } from '../shared/desktopCyberBot';
 
-const { avatarSize, avatarPadding, bubbleWidth, bubbleHeight, gap, sidePadding } = DESKTOP_CYBERBOT_LAYOUT;
+const { avatarSize, avatarHeight, avatarPadding, bubbleWidth, bubbleHeight, gap, sidePadding } = DESKTOP_CYBERBOT_LAYOUT;
 const shadowBottom = 40;
 const paddingBesideAvatar = 12;
 
@@ -11,7 +11,7 @@ function clamp(value: number, min: number, max: number) {
 export function constrainDesktopAvatar(avatar: Electron.Point, area: Electron.Rectangle): Electron.Point {
   return {
     x: clamp(avatar.x, area.x + avatarPadding, area.x + area.width - avatarSize - avatarPadding),
-    y: clamp(avatar.y, area.y + avatarPadding, area.y + area.height - avatarSize - avatarPadding),
+    y: clamp(avatar.y, area.y + avatarPadding, area.y + area.height - avatarHeight - avatarPadding),
   };
 }
 
@@ -20,7 +20,7 @@ export function desktopCyberBotAvatarBounds(avatar: Electron.Point): Electron.Re
     x: avatar.x - avatarPadding,
     y: avatar.y - avatarPadding,
     width: avatarSize + avatarPadding * 2,
-    height: avatarSize + avatarPadding * 2,
+    height: avatarHeight + avatarPadding * 2,
   };
 }
 
@@ -73,7 +73,7 @@ export function desktopCyberBotBubbleLayout(
   preferredSide?: DesktopCyberBotBubblePlacement['side'],
 ): { bounds: Electron.Rectangle; bodyHeight: number; placement: DesktopCyberBotBubblePlacement } {
   const spaceAbove = avatar.y - area.y - gap - paddingBesideAvatar;
-  const spaceBelow = area.y + area.height - (avatar.y + avatarSize) - gap - shadowBottom;
+  const spaceBelow = area.y + area.height - (avatar.y + avatarHeight) - gap - shadowBottom;
   const wantedHeight = Math.min(measuredBubbleHeight, bubbleHeight);
   const preferredSpace = preferredSide === 'below' ? spaceBelow : spaceAbove;
   const above = preferredSide && preferredSpace >= wantedHeight
@@ -88,7 +88,7 @@ export function desktopCyberBotBubbleLayout(
   // Keep the content's inset fixed when the native window moves to the other side.
   const paddingTop = paddingBesideAvatar;
   const paddingBottom = above ? paddingBesideAvatar : shadowBottom;
-  const y = above ? avatar.y - gap - height - paddingTop : avatar.y + avatarSize + gap - paddingTop;
+  const y = above ? avatar.y - gap - height - paddingTop : avatar.y + avatarHeight + gap - paddingTop;
   const contentWidth = width - sidePadding * 2;
   const areaBottom = area.y + area.height;
 

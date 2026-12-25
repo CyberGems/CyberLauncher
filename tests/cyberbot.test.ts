@@ -1,5 +1,9 @@
 import { desktopToastLocale } from '../shared/i18n/native';
-import { parseDesktopCyberBotRequestedState, serializeDesktopCyberBotRequestedState } from '../shared/desktopCyberBot';
+import {
+  DESKTOP_CYBERBOT_LAYOUT,
+  parseDesktopCyberBotRequestedState,
+  serializeDesktopCyberBotRequestedState,
+} from '../shared/desktopCyberBot';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -14,6 +18,7 @@ import { CyberBotAvatar } from '../src/components/companion/CyberBotAvatar';
 import { createCyberBotTypewriter, cyberBotSpeechLifetime, cyberBotTypingDuration, CYBERBOT_CHARACTER_MS, type CyberBotTypingState } from '../src/components/companion/cyberBotTyping';
 import { CyberBotTypingText } from '../src/components/companion/CyberBotTypingText';
 import { DesktopCyberBotAvatar } from '../src/components/companion/desktop/DesktopCyberBotAvatar';
+import ApprovedCyberBotAvatar from '../src/components/companion/approved/ApprovedCyberBotAvatar';
 import { approvedCyberBotFace, nextApprovedMarquee, approvedMarqueeTiming, createApprovedMarkup, createCyberBotHoverReaction } from '../src/components/companion/approved/approvedCyberBotBehavior';
 import { createCyberBotReturnController, createCyberBotNoticeLedger, CYBERBOT_RETURN_ABSENCE_MS, CYBERBOT_RETURN_GREETING_COOLDOWN_MS } from '../src/components/companion/cyberBotReturn';
 import { cyberBotNotificationEmotion } from '../src/components/companion/cyberBotNotice';
@@ -61,8 +66,8 @@ import { LANGUAGE_CODES } from '../shared/i18n/languages';
 import { createCyberBotReactionGate } from '../src/components/companion/cyberBotPhrases';
 import { chooseNotificationChannel, type NotificationDeliverySettings } from '../src/notificationRouting';
 import {
-  desktopCyberBotAvatarBounds, desktopCyberBotBubbleBody, desktopCyberBotBubbleCrossingBounds,
-  desktopCyberBotBubbleLayout, desktopToastBounds,
+  constrainDesktopAvatar, desktopCyberBotAvatarBounds, desktopCyberBotBubbleBody,
+  desktopCyberBotBubbleCrossingBounds, desktopCyberBotBubbleLayout, desktopToastBounds,
 } from '../electron/desktop-cyberbot-layout';
 import {
   chooseLaunchSpeechChannel,
@@ -420,8 +425,9 @@ test('floating CyberBot keeps scheduled actions and release links usable', () =>
   const avatarStates: Array<Announcement | null> = [];
   const actions: Array<[string, unknown]> = [];
   let receive: (data: Record<string, unknown>) => void = () => {};
+  const documentElement = { lang: 'en', dataset: {} as Record<string, string> };
   runInNewContext(source, {
-    document: { getElementById: element, documentElement: { lang: 'en' }, title: '' },
+    document: { getElementById: element, documentElement, title: '' },
     CustomEvent: class { constructor(public type: string, public options: { detail: unknown }) {} },
     window: { dispatchEvent: (event: { options: { detail: Announcement | null } }) => { const state = event.options.detail; if (state?.animateText && state.speechKey !== previousSpeechKey) speechRestarts++; previousSpeechKey = state?.speechKey ?? null; avatarStates.push(state); }, desktopToast: {
       // The native host supplies the shared locale envelope before presentation.
@@ -432,7 +438,8 @@ test('floating CyberBot keeps scheduled actions and release links usable', () =>
   });
   const click = (id: string) => element(id).listeners.click({ stopPropagation: () => {} });
 
-  receive({ presentation: 'bot', type: 'imminent', taskId: 'task-1', title: 'Launching in 9s', detail: 'Editor', actionLabelLaunch: 'Launch now', actionLabelCancel: 'Cancel' });
+  receive({ presentation: 'bot', type: 'imminent', taskId: 'task-1', title: 'Launching in 9s', detail: 'Editor', actionLabelLaunch: 'Launch now', actionLabelCancel: 'Cancel', surfaceTheme: 'light' });
+  assert.equal(documentElement.dataset.surface, 'light');
   assert.equal(element('cyberbotCard').classList.contains('hidden'), false);
   assert.equal(avatarStates.at(-1)?.speechKey, 'imminent:task-1');
   assert.equal(speechRestarts, 0);
@@ -479,6 +486,11 @@ test('floating CyberBot keeps scheduled actions and release links usable', () =>
   assert.equal(avatarStates.at(-1)?.face, 'focused');
   assert.equal(element('cyberbotCard').classList.contains('alert'), false);
   assert.equal(element('cyberbotCard').classList.contains('storage'), false);
+  const avatarCountBeforeSurface = avatarStates.length;
+  receive({ type: 'surface', surfaceTheme: 'gray' });
+  assert.equal(documentElement.dataset.surface, 'gray');
+  assert.equal(avatarStates.length, avatarCountBeforeSurface, 'live theme updates must not re-render or restart speech');
+  assert.equal(speechRestarts, 1);
 });
 
 test('floating CyberBot keeps a compact, responsive bubble beside an 84px avatar', () => {
@@ -1792,7 +1804,7 @@ test('approved SVG uses valid lowercase gradient attributes, preserves the matte
     assert.ok(svg.includes(`class="${stopClass}"`), `Missing gradient stop class ${stopClass}`);
     assert.match(svg, new RegExp(`class="${stopClass}"[^>]*stop-color="#000000"`), `${stopClass} must keep the original dark base stop-color="#000000"`);
   }
-  assert.ok(svg.includes('stop-opacity="0.55"'));
+  assert.ok(svg.includes('stop-opacity="0.82"'));
 
   const crestIdx = svg.indexOf('id="crestVariants"');
   const rimIdx = svg.indexOf('class="cb-helmet-rim"');
@@ -1833,4 +1845,113 @@ test('floating CyberBot syncs surfaceTheme and uses sky-blue #38bdf8 chest equal
   assert.ok(preloadSource.includes("onSurfaceTheme: callback => subscribe('desktop-cyberbot:surface', callback)"));
   assert.ok(desktopSource.includes('document.documentElement.dataset.surface ='));
   assert.ok(desktopCss.includes('[data-surface="light"] .desktop-cyberbot-bubble'));
+});
+
+test('desktop toasts propagate surfaceTheme on show and live updates and style Gray/Light surfaces', () => {
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  assert.ok(mainSource.includes('function getCurrentDesktopSurfaceTheme(): SurfaceTheme'));
+  assert.ok(mainSource.includes('function refreshDesktopToastSurfaceTheme(surfaceTheme: SurfaceTheme)'));
+  assert.ok(mainSource.includes('surfaceTheme: getCurrentDesktopSurfaceTheme()'));
+  assert.ok(mainSource.includes("webContents.send('desktop-toast-data', { type: 'surface', surfaceTheme })"));
+  assert.ok(mainSource.includes('refreshDesktopToastSurfaceTheme(surfaceTheme)'));
+  assert.ok(mainSource.includes('refreshDesktopToastSurfaceTheme(normalizeSurfaceTheme(config?.surfaceTheme))'));
+
+  const toastCss = readFileSync('src/components/companion/desktop/toast-window.css', 'utf8');
+  assert.ok(toastCss.includes('html[data-surface="gray"]'));
+  assert.ok(toastCss.includes('html[data-surface="gray"] .cyberbot-bubble'));
+  assert.ok(toastCss.includes('html[data-surface="light"]'));
+  assert.ok(toastCss.includes('html[data-surface="light"] .cyberbot-bubble'));
+  assert.ok(toastCss.includes('html[data-surface="light"] .card-standard'));
+  assert.ok(toastCss.includes('html[data-surface="light"] .card-imminent'));
+});
+
+test('marquee renders static centered text without SMIL animation under reduced motion', () => {
+  const sample = 'CYBERLAUNCHER v1.19.0   ◆   12 apps';
+  const staticMarkup = renderToStaticMarkup(React.createElement(ApprovedCyberBotAvatar, {
+    face: 'marquee',
+    marqueeMode: 'screen',
+    speaking: false,
+    motion: false,
+    marqueeMessage: sample,
+  }));
+  assert.match(staticMarkup, /marquee-text-static/);
+  assert.match(staticMarkup, /text-anchor="middle"/);
+  assert.ok(staticMarkup.includes('CYBERLAUNCHER v1.19.0'));
+  assert.ok(staticMarkup.includes('12 apps'));
+  assert.doesNotMatch(staticMarkup, /<animate attributeName="x"/);
+
+  const componentSource = readFileSync('src/components/companion/approved/ApprovedCyberBotAvatar.tsx', 'utf8');
+  const reducedStart = componentSource.indexOf('if (reducedMotion)');
+  const reducedEnd = componentSource.indexOf("class: 'marquee-text-node', x: '78'", reducedStart);
+  assert.ok(reducedStart > 0 && reducedEnd > reducedStart);
+  const reducedBranch = componentSource.slice(reducedStart, reducedEnd);
+  assert.equal(reducedBranch.includes('beginElement'), false,
+    'reduced-motion marquee branch must not start SMIL animations');
+});
+
+test('floating CyberBot uses explicit 100:115 integer avatarHeight across layout, hitbox, and drag validation', () => {
+  assert.equal(DESKTOP_CYBERBOT_LAYOUT.avatarHeight, Math.ceil(DESKTOP_CYBERBOT_LAYOUT.avatarSize * 1.15));
+  assert.equal(DESKTOP_CYBERBOT_LAYOUT.avatarHeight, 97);
+
+  const bounds = desktopCyberBotAvatarBounds({ x: 100, y: 200 });
+  assert.deepEqual(bounds, { x: 86, y: 186, width: 112, height: 125 });
+
+  const area = { x: 0, y: 0, width: 800, height: 600 };
+  const clamped = constrainDesktopAvatar({ x: 900, y: 900 }, area);
+  assert.equal(clamped.y, area.height - DESKTOP_CYBERBOT_LAYOUT.avatarHeight - DESKTOP_CYBERBOT_LAYOUT.avatarPadding);
+
+  const below = desktopCyberBotBubbleLayout({ x: 400, y: 40 }, area, 200, 'below');
+  assert.equal(below.placement.side, 'below');
+  assert.ok(below.bounds.y + below.placement.top >= 40 + DESKTOP_CYBERBOT_LAYOUT.avatarHeight + DESKTOP_CYBERBOT_LAYOUT.gap);
+
+  const desktopSource = readFileSync('src/cyberbot-desktop.tsx', 'utf8');
+  assert.ok(desktopSource.includes('width: avatarSize, height: avatarHeight'));
+  const windowSource = readFileSync('electron/desktop-cyberbot-window.ts', 'utf8');
+  assert.ok(windowSource.includes('offset.y > avatarHeight'));
+  assert.ok(windowSource.includes('bottomPadding - avatarHeight'));
+});
+
+test('approved SVG and CSS prune dead lab variants while keeping active expressions and defaults', () => {
+  const svg = readFileSync('src/components/companion/approved/cyberbot-approved.svg', 'utf8');
+  const deadSvgIds = [
+    'halo-rings-flat', 'halo-core-abyss', 'halo-core-cyanglow', 'halo-core-rings',
+    'pod-left-cells', 'pod-right-cells', 'ladder-pyramid', 'ladder-barrel',
+    'eq-style-bars', 'eq-style-horizontal', 'keel-slot', 'keel-twin', 'keel-dot',
+    'crest-brow', 'crest-lines', 'alert-variant-concerned', 'alert-variant-triangles',
+    'alert-variant-bars', 'alert-variant-angry', 'pureCyanCoreGrad', 'abyssCoreGrad',
+  ];
+  for (const id of deadSvgIds) {
+    assert.equal(svg.includes(`id="${id}"`), false, `dead SVG id "${id}" should be removed`);
+  }
+  for (const activeId of ['halo-rings-perspective', 'halo-core-hollow', 'pod-left-filament', 'pod-right-filament', 'eq-style-ladder', 'ladder-trapezoid', 'keelVariants', 'keel-clean', 'crestVariants', 'crest-clean', 'alert-variant-exclamation', 'face-back-sentinel']) {
+    assert.ok(svg.includes(`id="${activeId}"`), `active SVG id "${activeId}" must remain`);
+  }
+
+  const css = readFileSync('src/components/companion/approved/cyberbot-approved.css', 'utf8');
+  assert.equal(css.includes('.eq-col-bar'), false);
+  assert.equal(css.includes('approved-eqBarPulse'), false);
+  assert.equal(css.includes('.pod-cell'), false);
+});
+
+test('createApprovedMarkup throws when any required SVG anchor is missing', () => {
+  const svg = readFileSync('src/components/companion/approved/cyberbot-approved.svg', 'utf8');
+  assert.throws(
+    () => createApprovedMarkup(svg.replace('<!-- CREST & FOREHEAD VARIANTS -->', ''), 't-', 'launcher', false, 'ok'),
+    /Missing approved CyberBot SVG anchor/,
+  );
+  assert.throws(
+    () => createApprovedMarkup(svg.replace('<g id="botAssembly" class="levitating">', '<g id="renamedAssembly">'), 't-', 'launcher', false, 'ok'),
+    /Missing approved CyberBot SVG anchor/,
+  );
+  assert.throws(
+    () => createApprovedMarkup(svg.replace('id="face-launcher"', 'id="face-removed"'), 't-', 'launcher', false, 'ok'),
+    /Missing approved CyberBot SVG anchor: face-launcher/,
+  );
+});
+
+test('CyberBotAvatar selects dragFace inside an effect rather than during render', () => {
+  const source = readFileSync('src/components/companion/CyberBotAvatar.tsx', 'utf8');
+  assert.equal(source.includes('dragFace.current = Math.random()'), false);
+  assert.match(source, /const \[dragFace, setDragFace\] = useState<'curious' \| 'flight'>\('flight'\);/);
+  assert.match(source, /useEffect\(\(\) => \{\s*if \(isDragging\) \{\s*setDragFace\(Math\.random\(\) < 0\.5 \? 'curious' : 'flight'\);/);
 });
