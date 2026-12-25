@@ -51,27 +51,13 @@
                   <stop class="cb-screen-stop-1" offset="100%" stop-color="#000000" />
                 </linearGradient>
 
-                <!-- High-Contrast Cyan Rim Lighting Gradient (Sharp definition on dark backgrounds) -->
+                <!-- Perimeter Rim Gradient (matte black on dark surfaces; teal override in Light) -->
                 <linearGradient id="rimCyanGrad" x1="0%" y1="0%" x2="0%" y2="100%">
                   <stop class="cb-rim-stop-0" offset="0%" stop-color="#000000" />
                   <stop class="cb-rim-stop-1" offset="45%" stop-color="#000000" />
                   <stop class="cb-rim-stop-2" offset="85%" stop-color="#000000" />
                   <stop class="cb-rim-stop-3" offset="100%" stop-color="#000000" />
                 </linearGradient>
-
-                <!-- Pure Cyan Core Gradient (No grey, 100% electric cyan plasma) -->
-                <radialGradient id="pureCyanCoreGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.55" />
-                  <stop offset="65%" stop-color="#00f0ff" stop-opacity="0.18" />
-                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="0" />
-                </radialGradient>
-
-                <!-- Abyss Singularity Gradient (Deep cosmic void) -->
-                <radialGradient id="abyssCoreGrad" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#020108" stop-opacity="0.96" />
-                  <stop offset="70%" stop-color="#03020e" stop-opacity="0.9" />
-                  <stop offset="100%" stop-color="#00f0ff" stop-opacity="0.25" />
-                </radialGradient>
 
                 <!-- Cyan Outer Depth Gradient (Seamless, luminous, zero dark spots) -->
                 <linearGradient id="cyanStrokeDepthGrad" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -111,23 +97,6 @@
                       filter="url(#haloGlow)"
                     />
                   </g>
-
-                  <!-- 2. FLAT 2D RINGS (Modo uniforme clásico sin fuga) -->
-                  <g id="halo-rings-flat" style="display: none;">
-                    <ellipse cx="50" cy="103" rx="38" ry="8.8"
-                      fill="none"
-                      stroke="#00f0ff"
-                      stroke-width="1.8"
-                      filter="url(#haloGlow)"
-                    />
-                    <ellipse cx="50" cy="103" rx="27" ry="6.0"
-                      fill="none"
-                      stroke="#38bdf8"
-                      stroke-width="1.1"
-                      stroke-dasharray="4 2"
-                      opacity="0.85"
-                    />
-                  </g>
                 </g>
 
                 <!-- Core Interior Variants (Switchable) -->
@@ -135,23 +104,6 @@
                   <!-- 1. Hueco Transparente (Recomendado: 100% transparente, cero círculos grises) -->
                   <g id="halo-core-hollow">
                     <!-- Centro limpio y transparente -->
-                  </g>
-
-                  <!-- 2. Abismo / Singularidad (Negro cósmico profundo de agujero de gusano) -->
-                  <g id="halo-core-abyss" style="display: none;">
-                    <ellipse cx="50" cy="103" rx="36" ry="8.0" fill="url(#abyssCoreGrad)" />
-                  </g>
-
-                  <!-- 3. Plasma Cian Neón (Glow saturado eléctrico, sin discos grises ni blancos opacos) -->
-                  <g id="halo-core-cyanglow" style="display: none;">
-                    <ellipse cx="50" cy="103" rx="28" ry="6.2" fill="url(#pureCyanCoreGrad)" filter="url(#haloGlow)" />
-                    <ellipse cx="50" cy="103" rx="14" ry="2.8" fill="#00f0ff" opacity="0.45" filter="drop-shadow(0 0 4px #00f0ff)" />
-                  </g>
-
-                  <!-- 4. Anillos Concéntricos (Vórtice geométrico de líneas puras sin rellenos) -->
-                  <g id="halo-core-rings" style="display: none;">
-                    <ellipse cx="50" cy="103" rx="16" ry="3.5" fill="none" stroke="#00f0ff" stroke-width="0.9" opacity="0.8" />
-                    <ellipse cx="50" cy="103" rx="8" ry="1.8" fill="none" stroke="#38bdf8" stroke-width="0.8" stroke-dasharray="2 2" opacity="0.9" />
                   </g>
                 </g>
               </g>
@@ -178,12 +130,6 @@
                     <line class="pod-rod" x1="17" y1="67" x2="17" y2="80" stroke="#00f0ff" stroke-width="1.6" stroke-linecap="round" />
                     <circle class="pod-rod-tip" cx="17" cy="80.5" r="1.2" fill="#00f0ff" />
                   </g>
-                  <!-- Core Style 2: Segmented Fission Cells (3 Micro-pills) -->
-                  <g class="pod-core-cells" id="pod-left-cells" style="display: none;">
-                    <rect class="pod-cell" x="15.8" y="66.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
-                    <rect class="pod-cell" x="15.8" y="71.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
-                    <rect class="pod-cell" x="15.8" y="76.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
-                  </g>
                 </g>
 
                 <!-- Lateral Thruster Pod (Right) -->
@@ -204,12 +150,6 @@
                   <g class="pod-core-filament" id="pod-right-filament">
                     <line class="pod-rod" x1="83" y1="67" x2="83" y2="80" stroke="#00f0ff" stroke-width="1.6" stroke-linecap="round" />
                     <circle class="pod-rod-tip" cx="83" cy="80.5" r="1.2" fill="#00f0ff" />
-                  </g>
-                  <!-- Core Style 2: Segmented Fission Cells (3 Micro-pills) -->
-                  <g class="pod-core-cells" id="pod-right-cells" style="display: none;">
-                    <rect class="pod-cell" x="81.8" y="66.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
-                    <rect class="pod-cell" x="81.8" y="71.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
-                    <rect class="pod-cell" x="81.8" y="76.5" width="2.4" height="3.2" rx="1.2" fill="#00f0ff" />
                   </g>
                 </g>
 
@@ -254,42 +194,6 @@
                           <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
                           <rect class="vu-rung-1" x="43.75" y="83.5" width="12.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
                         </g>
-
-                        <!-- Variante 1.2: Pirámide Foco Láser (Ancho abajo -> Estrecho arriba, torre de plasma) -->
-                        <g id="ladder-pyramid" style="display: none;">
-                          <rect class="vu-rung-5" x="45.25" y="65.5" width="9.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-4" x="44.5" y="70.0" width="11.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-3" x="43.75" y="74.5" width="12.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-2" x="43.0" y="79.0" width="14.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-1" x="42.25" y="83.5" width="15.5" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
-                        </g>
-
-                        <!-- Variante 1.3: Barril Equilibrado (Anterior simétrico) -->
-                        <g id="ladder-barrel" style="display: none;">
-                          <rect class="vu-rung-5" x="42.5" y="65.5" width="15.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-4" x="41.5" y="70.0" width="17.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-3" x="41.0" y="74.5" width="18.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-2" x="41.5" y="79.0" width="17.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.16" />
-                          <rect class="vu-rung-1" x="42.5" y="83.5" width="15.0" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.45" />
-                        </g>
-                      </g>
-
-                      <!-- 2. STYLE B: COLUMNAS DE ESPECTRO VERTICAL (Barras verticales que crecen de abajo hacia arriba) -->
-                      <g id="eq-style-bars" style="display: none;">
-                        <rect id="col-1" class="eq-col-bar" x="42.5" y="68.5" width="2.2" height="18" rx="1.1" fill="#38bdf8" />
-                        <rect id="col-2" class="eq-col-bar" x="46.0" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#38bdf8" />
-                        <rect id="col-3" class="eq-col-bar" x="48.8" y="65.5" width="2.4" height="21" rx="1.2" fill="#38bdf8" />
-                        <rect id="col-4" class="eq-col-bar" x="51.8" y="67.0" width="2.2" height="19.5" rx="1.1" fill="#38bdf8" />
-                        <rect id="col-5" class="eq-col-bar" x="55.3" y="68.5" width="2.2" height="18" rx="1.1" fill="#38bdf8" />
-                      </g>
-
-                      <!-- 3. STYLE C: PULSO HORIZONTAL (Versión anterior para comparativa) -->
-                      <g id="eq-style-horizontal" style="display: none;">
-                        <rect id="bar-1" x="42.5" y="66.5" width="15" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
-                        <rect id="bar-2" x="41" y="71" width="18" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
-                        <rect id="bar-3" x="40.5" y="75.5" width="19" height="2.4" rx="1.2" fill="#38bdf8" opacity="0.75" filter="drop-shadow(0 0 3px #38bdf8)" />
-                        <rect id="bar-4" x="41.5" y="80" width="17" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
-                        <rect id="bar-5" x="43.5" y="84.5" width="13" height="2.2" rx="1.1" fill="#38bdf8" opacity="0.25" />
                       </g>
                     </g>
                   </g>
@@ -299,22 +203,6 @@
                     <!-- 1. Quilla Lisa Blindada (Recomendada: Cero LEDs en zona baja, chasis sobrio) -->
                     <g id="keel-clean">
                       <!-- Fuselaje blindado limpio sin luces puntuales -->
-                    </g>
-
-                    <!-- 2. Ranura Difusora Horizontal (Tobera iónica plana) -->
-                    <g id="keel-slot" style="display: none;">
-                      <path d="M 43 92.5 Q 50 94.8 57 92.5" stroke="#00f0ff" stroke-width="1.8" stroke-linecap="round" fill="none" filter="drop-shadow(0 0 2px #00f0ff)" />
-                    </g>
-
-                    <!-- 3. Doble Tobera Angular Lateral (Escapes laterales, centro neutro) -->
-                    <g id="keel-twin" style="display: none;">
-                      <line x1="42" y1="91.5" x2="39" y2="87.5" stroke="#00f0ff" stroke-width="1.4" stroke-linecap="round" filter="drop-shadow(0 0 2px #00f0ff)" />
-                      <line x1="58" y1="91.5" x2="61" y2="87.5" stroke="#00f0ff" stroke-width="1.4" stroke-linecap="round" filter="drop-shadow(0 0 2px #00f0ff)" />
-                    </g>
-
-                    <!-- 4. LED Circular (Versión anterior para comparación) -->
-                    <g id="keel-dot" style="display: none;">
-                      <circle cx="50" cy="94.5" r="2" fill="#00f0ff" filter="drop-shadow(0 0 4px #00f0ff)" />
                     </g>
                   </g>
 
@@ -353,20 +241,6 @@
                         />
                         <!-- Flush Cyan Sensor Jewel -->
                         <rect class="helmet-sensor-light" x="44" y="15.3" width="12" height="2.1" rx="1.05" fill="#00f0ff" filter="drop-shadow(0 0 3px #00f0ff)" />
-                      </g>
-
-                      <!-- 2. Visera Blindada Angular -->
-                      <g id="crest-brow" style="display: none;">
-                        <path d="M 28 17 C 36 12, 64 12, 72 17 L 76 25 L 24 25 Z" fill="url(#foreheadCobaltGrad)" opacity="0.8" />
-                        <path d="M 24 24 L 50 20 L 76 24 L 72 26 L 50 22.5 L 28 26 Z" fill="#38bdf8" />
-                        <rect class="helmet-sensor-light" x="45" y="14" width="10" height="2.2" rx="1.1" fill="#00f0ff" />
-                      </g>
-
-                      <!-- 3. Versión con Líneas Múltiples (Causante del artefacto en el video) -->
-                      <g id="crest-lines" style="display: none;">
-                        <path d="M 43 13.5 Q 50 10.5 57 13.5 L 55 17 L 45 17 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="0.9" />
-                        <line class="helmet-sensor-light" x1="46" y1="13.5" x2="54" y2="13.5" stroke="#00f0ff" stroke-width="1.5" stroke-linecap="round" />
-                        <path d="M 31 18 Q 50 14 69 18 L 67 22 Q 50 18 33 22 Z" fill="url(#foreheadCobaltGrad)" stroke="#38bdf8" stroke-width="0.6" />
                       </g>
                     </g>
 
@@ -511,38 +385,6 @@
                         <rect x="62.5" y="29.5" width="3" height="8" rx="1.5" fill="#f59e0b" />
                         <circle cx="64" cy="41" r="1.6" fill="#f59e0b" />
                         <rect x="45.5" y="43.5" width="9" height="3.5" rx="1.75" fill="rgba(245, 158, 11, 0.15)" stroke="#fbbf24" stroke-width="1.3" />
-                      </g>
-
-                      <!-- Variante 2: Ojos Atentos / Preocupados (• •) -->
-                      <g id="alert-variant-concerned" style="display: none;">
-                        <path d="M 31 29.5 Q 36 27 41 29.5" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" fill="none" />
-                        <path d="M 69 29.5 Q 64 27 59 29.5" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round" fill="none" />
-                        <ellipse cx="36" cy="35.5" rx="4" ry="4.5" fill="#f59e0b" />
-                        <ellipse cx="64" cy="35.5" rx="4" ry="4.5" fill="#f59e0b" />
-                        <ellipse cx="50" cy="44.5" rx="2.5" ry="2" fill="rgba(245, 158, 11, 0.15)" stroke="#fbbf24" stroke-width="1.4" />
-                      </g>
-
-                      <!-- Variante 3: Triángulos HUD de Precaución (▲ ▲) -->
-                      <g id="alert-variant-triangles" style="display: none;">
-                        <path d="M 36 29.5 L 42.5 39.5 L 29.5 39.5 Z" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-                        <circle cx="36" cy="36.5" r="1.1" fill="#f59e0b" />
-                        <path d="M 64 29.5 L 70.5 39.5 L 57.5 39.5 Z" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
-                        <circle cx="64" cy="36.5" r="1.1" fill="#f59e0b" />
-                        <rect x="46" y="43" width="8" height="2.2" rx="1.1" fill="#fbbf24" opacity="0.85" />
-                      </g>
-
-                      <!-- Variante 4: Barras Ámbar Sobrias (▬ ▬) -->
-                      <g id="alert-variant-bars" style="display: none;">
-                        <rect x="29" y="34.5" width="14" height="4.5" rx="2.25" fill="#f59e0b" />
-                        <rect x="57" y="34.5" width="14" height="4.5" rx="2.25" fill="#f59e0b" />
-                        <rect x="45.5" y="43.5" width="9" height="3" rx="1.5" fill="rgba(245, 158, 11, 0.15)" stroke="#fbbf24" stroke-width="1.2" />
-                      </g>
-
-                      <!-- Variante 5: Robot Enojado (Anterior para comparar) -->
-                      <g id="alert-variant-angry" style="display: none;">
-                        <path d="M 30 33 L 42 37" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
-                        <path d="M 70 33 L 58 37" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" />
-                        <circle cx="50" cy="44" r="2" fill="#f59e0b" />
                       </g>
                     </g>
                   </g> <!-- end visorFaceContent -->

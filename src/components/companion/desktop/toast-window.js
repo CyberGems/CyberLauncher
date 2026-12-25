@@ -87,9 +87,20 @@ cyberbotActionBtn.addEventListener('click', (e) => { e.stopPropagation(); runBot
 cyberbotSecondaryBtn.addEventListener('click', (e) => { e.stopPropagation(); runBotAction(cyberbotSecondaryBtn.dataset.kind); });
 cyberbotDismissBtn.addEventListener('click', (e) => { e.stopPropagation(); window.desktopToast?.hide(); });
 
+function applySurfaceTheme(surfaceTheme) {
+  if (surfaceTheme && document.documentElement && document.documentElement.dataset) {
+    document.documentElement.dataset.surface = surfaceTheme;
+  }
+}
+
 if (window.desktopToast) {
   window.desktopToast.onData((data) => {
     if (!data) return;
+
+    if (data.type === 'surface') {
+      applySurfaceTheme(data.surfaceTheme);
+      return;
+    }
 
     if (data.type === 'hide') {
       imminentCard.classList.add('exiting');
@@ -102,6 +113,7 @@ if (window.desktopToast) {
     standardCard.classList.remove('exiting');
     cyberbotCard.classList.remove('exiting');
     document.documentElement.lang = data.htmlLang;
+    applySurfaceTheme(data.surfaceTheme);
     document.title = data.windowTitle;
     document.getElementById('timerLabel').textContent = data.timerLabel;
     currentTaskId = data.taskId || null;

@@ -10,7 +10,7 @@ import { useCyberBotLevitation } from './useCyberBotLevitation';
 import './cyberbot-approved.css';
 import './cyberbot-integration.css';
 import type { ApprovedCyberBotFace, CyberBotReviewState } from './CyberBotReviewContext';
-import { approvedCyberBotFace, approvedMarqueeTiming, createApprovedMarkup } from './approvedCyberBotBehavior';
+import { approvedCyberBotFace, approvedMarqueeTiming, approvedStaticMarqueeLayout, createApprovedMarkup } from './approvedCyberBotBehavior';
 
 interface Props extends CyberBotReviewState {
   isHovered?: boolean;
@@ -47,12 +47,12 @@ export default function ApprovedCyberBotAvatar({
   const wasMoving = useRef(false);
   const moving = !away && (isDragging || isTraveling);
   const message = marqueeMessage ?? [`CYBERLAUNCHER v${APP_VERSION}`, marqueeStatusMessages?.[0]].filter(Boolean).join('   ◆   ');
-  const initial = useRef({ face, speaking, message }).current;
+  const initial = useRef({ face, speaking, message, reducedMotion }).current;
   const durationCallback = useRef(onMarqueeDuration);
   durationCallback.current = onMarqueeDuration;
   // Only trusted repository artwork is inserted as HTML. This object's identity
   // remains stable: React must not reset SVG mutations after ordinary rerenders.
-  const markup = useMemo(() => createApprovedMarkup(artwork, prefix, initial.face, initial.speaking, initial.message, levitationRange), [prefix, initial, levitationRange]);
+  const markup = useMemo(() => createApprovedMarkup(artwork, prefix, initial.face, initial.speaking, initial.message, levitationRange, initial.reducedMotion), [prefix, initial, levitationRange]);
   const innerHTML = useMemo(() => ({ __html: markup }), [markup]);
   const returnReaction = useCyberBotReturnGesture(root, returnGesture,
     !away && portalPhase === 'awake' && face !== 'marquee' && face !== 'sleeping',
@@ -159,6 +159,38 @@ export default function ApprovedCyberBotAvatar({
     const group = root.current?.querySelector('[data-part="face-marquee-content"]');
     if (!group) return;
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    if (reducedMotion) {
+      const layout = approvedStaticMarqueeLayout(message);
+      const attrs = {
+        class: 'marquee-text-node marquee-text-static', x: '50', y: String(layout.firstY),
+        'text-anchor': 'middle', fill: '#00f0ff',
+        'font-family': "'JetBrains Mono', 'Segoe UI Emoji', monospace",
+        'font-size': String(layout.fontSize), 'font-weight': '800', 'letter-spacing': '0.02em',
+        filter: `url(#${prefix}neonGlow)`, 'data-cyberbot-marquee': message,
+        'data-cyberbot-marquee-run': String(marqueeRun),
+      };
+      Object.entries(attrs).forEach(([key, value]) => text.setAttribute(key, value));
+      layout.lines.forEach((line, index) => {
+        const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        span.setAttribute('x', '50');
+        span.setAttribute('dy', index === 0 ? '0' : String(layout.lineHeight));
+        span.textContent = line;
+        text.append(span);
+      });
+      group.replaceChildren(text);
+      durationCallback.current?.(message, approvedMarqueeTiming(message).durationMs);
+      let cancelled = false;
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        text.querySelectorAll('tspan').forEach(span => {
+          if (span.getComputedTextLength() > 50) {
+            span.setAttribute('textLength', '50');
+            span.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+          }
+        });
+      });
+      return () => { cancelled = true; };
+    }
     const attrs = {
       class: 'marquee-text-node', x: '78', y: '43', fill: '#00f0ff',
       'font-family': "'JetBrains Mono', 'Segoe UI Emoji', monospace",
@@ -184,7 +216,7 @@ export default function ApprovedCyberBotAvatar({
       const seconds = Math.max(6.5, Math.ceil(((78 - end) / 26) * 10) / 10);
       animation.setAttribute('to', String(end));
       animation.setAttribute('dur', `${seconds}s`);
-      const delay = marqueeMode === 'screen' && !reducedMotion ? 1050 : 0;
+      const delay = marqueeMode === 'screen' ? 1050 : 0;
       durationCallback.current?.(message, seconds * 1000 + delay + 150);
       timer = window.setTimeout(() => { if (!cancelled) animation.beginElement(); }, delay);
     });

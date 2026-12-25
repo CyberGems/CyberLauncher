@@ -82,7 +82,7 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
   const gestureRef = useRef<{ pointerId: number; x: number; y: number; grip: { x: number; y: number }; dragged: boolean } | null>(null);
   const suppressPointerClick = useRef(false);
   const t = useDesktopTranslation(language);
-  const { avatarPadding, avatarSize } = DESKTOP_CYBERBOT_LAYOUT;
+  const { avatarPadding, avatarSize, avatarHeight } = DESKTOP_CYBERBOT_LAYOUT;
   useCloseOnEscape();
 
   const wake = () => idle.current?.wake();
@@ -173,7 +173,7 @@ function DesktopAvatarWindow({ context }: { context: Extract<DesktopCyberBotSurf
       aria-label={t(expanded ? 'cyberbot_desktop_collapse' : 'cyberbot_desktop_expand')}
       aria-expanded={expanded}
       className="desktop-cyberbot-avatar absolute rounded-2xl focus-visible:outline-2 focus-visible:outline-cyan-400"
-      style={{ left: avatarPadding, top: avatarPadding, width: avatarSize, height: avatarSize }}
+      style={{ left: avatarPadding, top: avatarPadding, width: avatarSize, height: avatarHeight }}
       onPointerDown={startGesture}
       onPointerEnter={wake}
       onFocus={wake}

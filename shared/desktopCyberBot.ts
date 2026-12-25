@@ -8,6 +8,7 @@ export const DESKTOP_CYBERBOT_LAYOUT = {
   sidePadding: 36,
   bottomPadding: 20,
   avatarSize: 84,
+  avatarHeight: Math.ceil(84 * 1.15),
   avatarPadding: 14,
   gap: 18,
 } as const;

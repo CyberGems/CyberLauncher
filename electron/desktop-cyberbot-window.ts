@@ -332,9 +332,9 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     const session = getSession(event, 'avatar');
     if (!session?.requested || launcherVisible) return;
     if (phase === 'start') {
-      const { avatarSize } = DESKTOP_CYBERBOT_LAYOUT;
+      const { avatarSize, avatarHeight } = DESKTOP_CYBERBOT_LAYOUT;
       if (!offset || !Number.isFinite(offset.x) || !Number.isFinite(offset.y)
-        || offset.x < 0 || offset.x > avatarSize || offset.y < 0 || offset.y > avatarSize) return;
+        || offset.x < 0 || offset.x > avatarSize || offset.y < 0 || offset.y > avatarHeight) return;
       if (session.drag?.pending) clearImmediate(session.drag.pending);
       session.drag = {
         grip: { x: Math.round(offset.x), y: Math.round(offset.y) },
@@ -430,10 +430,10 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     const savedDisplay = saved && screen.getAllDisplays().find(display => display.id === saved.displayId);
     const display = savedDisplay || screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const { workArea } = display;
-    const { avatarSize, sidePadding, bottomPadding } = DESKTOP_CYBERBOT_LAYOUT;
+    const { avatarSize, avatarHeight, sidePadding, bottomPadding } = DESKTOP_CYBERBOT_LAYOUT;
     const avatar = constrainDesktopAvatar(saved && savedDisplay ? { x: workArea.x + saved.x, y: workArea.y + saved.y } : {
       x: workArea.x + workArea.width - 12 - sidePadding - 5 - avatarSize,
-      y: workArea.y + workArea.height - 12 - bottomPadding - avatarSize,
+      y: workArea.y + workArea.height - 12 - bottomPadding - avatarHeight,
     }, workArea);
     return { display, avatar };
   };
