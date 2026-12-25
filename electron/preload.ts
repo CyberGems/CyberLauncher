@@ -215,6 +215,7 @@ const electronAPI: ElectronAPI = {
 
   // --- App versions / updates ---
   getAppVersions: () => ipcRenderer.invoke('app:get-versions'),
+  copyDiagnostics: (language?: string) => ipcRenderer.invoke('app:copy-diagnostics', language),
   getUpdateStatus: () => ipcRenderer.invoke('update:get-status'),
   checkForUpdates: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: (version: string) => ipcRenderer.invoke('update:download', version),

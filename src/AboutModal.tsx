@@ -1,4 +1,5 @@
 import type { LanguageCode } from '../shared/i18n/languages';
+import { formatDiagnosticReport, type AppVersions } from '../shared/diagnostics';
 import { useGitHubStar } from './useGitHubStar';
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
@@ -14,17 +15,7 @@ import { TranslationKey } from './locales';
 export { cleanMarkdownChangelog, parseReleaseBlocks } from './releaseNotes';
 
 const REPO_URL = 'https://github.com/CyberGems/CyberLauncher';
-export type AppVersions = {
-  app: string;
-  electron: string;
-  chrome: string;
-  node: string;
-  platform: string;
-  arch: string;
-  osRelease: string;
-  osType: string;
-  isPortable?: boolean;
-};
+export type { AppVersions };
 
 type CheckStatus = 'idle' | 'checking' | 'available' | 'latest' | 'error';
 
@@ -37,13 +28,6 @@ type Props = {
   autoCheckSeq?: number;
   showSuiteRecommendations?: boolean;
 };
-
-function platformLabel(platform: string): string {
-  if (platform === 'win32') return 'Windows';
-  if (platform === 'darwin') return 'macOS';
-  if (platform === 'linux') return 'Linux';
-  return platform;
-}
 
 /** Tracks whether a scroll container is scrolled away from its top/bottom edges. */
 function useEdgeFades<T extends HTMLElement>() {
@@ -174,22 +158,17 @@ export default function AboutModal({
 
   const handleCopyDiagnostics = useCallback(async () => {
     if (!versions) return;
-    const lines = [
-      `CyberLauncher ${versions.app}${versions.isPortable ? ' (Portable)' : ''}`,
-      `Portable: ${versions.isPortable ? 'Yes' : 'No'}`,
-      `Electron: ${versions.electron}`,
-      `Chrome: ${versions.chrome}`,
-      `Node: ${versions.node}`,
-      `OS: ${platformLabel(versions.platform)} ${versions.osRelease} (${versions.arch})`,
-      `Locale: ${language}`,
-    ];
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      if (isElectron && window.electronAPI?.copyDiagnostics) {
+        await window.electronAPI.copyDiagnostics(language);
+      } else {
+        await navigator.clipboard.writeText(formatDiagnosticReport(versions, language));
+      }
       setDiagCopied(true);
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
       copiedTimer.current = setTimeout(() => setDiagCopied(false), 1800);
     } catch { /* ignore */ }
-  }, [versions, language]);
+  }, [versions, language, isElectron]);
 
   const openUrl = (url: string) => {
     if (isElectron && window.electronAPI?.openExternal) {

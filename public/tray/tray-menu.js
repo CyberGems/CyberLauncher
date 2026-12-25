@@ -9,6 +9,9 @@ const ICONS = {
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
   recent: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  bug: '<svg viewBox="0 0 24 24"><path d="M8 2l1.5 2M16 2l-1.5 2M9 7h6a3 3 0 0 1 3 3v4a6 6 0 0 1-12 0v-4a3 3 0 0 1 3-3z"/><path d="M3 13h3M18 13h3M4 6l2 2M20 6l-2 2M5 20l2-2M19 20l-2-2"/></svg>',
+  clipboard: '<svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M8 12h8M8 16h5"/></svg>',
   keyboard: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>',
   diamond: '<svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M9 3l3 6 3-6"/></svg>',
   quit: '<svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>',
@@ -478,18 +481,21 @@ function renderHelpFlyout() {
   const group = document.createElement('div');
   group.className = 'group group-bottom';
   group.replaceChildren(
-    makeItem({ action: 'help-star', icon: 'star', label: t('native_menu_star') }),
-    makeSeparator(),
-    makeItem({ action: 'help-pin', icon: 'pin', label: t('native_menu_pin') }),
-    makeSeparator(),
     makeItem({ action: 'open-shortcuts', icon: 'keyboard', label: t('native_menu_keyboardShortcuts') }),
+    makeItem({ action: 'help-docs', icon: 'book', label: t('native_menu_docs') }),
     makeItem({ action: 'help-faq', icon: 'faq', label: t('native_menu_faq') }),
     makeItem({ action: 'help-changelog', icon: 'tag', label: t('native_menu_changelog') }),
+    makeItem({ action: 'help-report-issue', icon: 'bug', label: t('native_menu_reportIssue') }),
+    makeItem({ action: 'help-copy-diagnostics', icon: 'clipboard', label: t('native_menu_copyDiagnostics') }),
+    makeSeparator(),
+    makeItem({ action: 'help-star', icon: 'star', label: t('native_menu_star') }),
     makeItem({ action: 'help-website', icon: 'diamond', label: t('native_menu_website') }),
     makeItem({ action: 'help-donate', icon: 'heart', label: t('native_menu_donate'), donate: true }),
     makeSeparator(),
-    makeItem({ action: 'about-modal', icon: 'about', label: t('native_menu_about') }),
-    makeItem({ action: 'check-updates', icon: 'update', label: t('native_menu_updates') })
+    makeItem({ action: 'help-pin', icon: 'pin', label: t('native_menu_pin') }),
+    makeSeparator(),
+    makeItem({ action: 'check-updates', icon: 'update', label: t('native_menu_updates') }),
+    makeItem({ action: 'about-modal', icon: 'about', label: t('native_menu_about') })
   );
   flyoutHelpEl.replaceChildren(group);
 }

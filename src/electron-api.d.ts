@@ -107,6 +107,7 @@ export interface ElectronAPI {
     platform: string; arch: string; osRelease: string; osType: string;
     isPortable?: boolean;
   }>;
+  copyDiagnostics: (language?: string) => Promise<boolean>;
   getUpdateStatus: () => Promise<PendingUpdate | null>;
   checkForUpdates: () => Promise<UpdateCheckResult>;
   downloadUpdate: (version: string) => Promise<void>;
