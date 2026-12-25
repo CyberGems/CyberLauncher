@@ -123,7 +123,7 @@ CyberLauncher streamlines app launching from the ground up: **type to search, ho
 - **Cyber Terminal**: Open a persistent, interactive PowerShell or CMD session in the panel with `Ctrl+J`, the top-bar terminal button, or `More options (⋯) → Cyber Terminal`. Type at the real shell prompt, use native history and interactive programs, and switch shells from the toolbar.
 
 ### 📂 Organization
-- **Multilingual Initial Setup**: Quick onboarding wizard lets you pick English, Spanish, German, French, Italian, or Portuguese (Brazil) with 5 starter categories, 5 default favorites, 5 essential Windows taskbar shortcuts, and optional CyberBot setup
+- **Quick Setup**: Pick English, Spanish, German, French, Italian, or Portuguese (Brazil) with 5 starter categories, 5 default favorites, 5 essential Windows taskbar shortcuts, and optional CyberBot setup
 - **Custom Categories**: Organize shortcuts into color-coded categories under `All Items`, with inline editing and automatic hiding of `Uncategorized` when empty
 - **Collapsible Sidebar**: Collapse the category sidebar to a compact 52px icon rail with `Alt+B` or the rail chevron
 - **Favorites & Drag-to-Reorder**: Pin frequent shortcuts under a collapsible Favorites header with fluid live drag & drop reordering
@@ -141,9 +141,9 @@ CyberLauncher streamlines app launching from the ground up: **type to search, ho
 - **Floating shortcut search**: Open or hide floating CyberBot from the tray or with `Alt+Shift+B` by default. In Settings, you can enable it independently and customize its shortcut. Switching between CyberLauncher and the widget hides the other surface first.
 - **Shared refined avatar**: A layered design with subtle reflections and focus/scan hover reactions appears in the launcher and floating desktop notices.
 - **Typed messages**: Conversations, launch comments, and tips appear progressively, with the chest equalizer active while writing. System notices and scheduled-task countdowns display their full text immediately.
-- **Personalize the experience**: Enter your name directly in onboarding or its bubble, choose a starting corner, drag it, set an interaction level and schedule quiet hours. Settings lets you reopen an empty-name invitation.
+- **Personalize the experience**: Enter your name directly in the quick setup or its bubble, choose a starting corner, drag it, set an interaction level and schedule quiet hours. Settings lets you reopen an empty-name invitation.
 - **Calmer and persistent presence**: Stays visible on the main panel during routine idle with facial expressions, status screens, and peaceful naps. CyberBot retires after speaking in dialogs or the terminal and returns after a short delay when they close.
-- **Optional companion**: Toggle CyberBot Assistant on or off during onboarding, in Settings, or from its quick command action. A visible bot gives a short farewell, and alternative banners can show notices in its place.
+- **Optional companion**: Toggle CyberBot Assistant on or off during the quick setup, in Settings, or from its quick command action. A visible bot gives a short farewell, and alternative banners can show notices in its place.
 
 ### 📊 System & Monitoring
 - **System Monitor**: Real-time RAM and disk usage in the top bar, with processor, core count and uptime details in the System HUD

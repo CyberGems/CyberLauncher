@@ -123,7 +123,7 @@ CyberLauncher agiliza el lanzamiento de apps desde cero: **escribe para buscar, 
 - **Cyber Terminal**: abre una sesión persistente e interactiva de PowerShell o CMD dentro del panel con `Ctrl+J`, el botón de terminal de la barra superior o `Más opciones (⋯) → Cyber Terminal`. Escribe en el prompt real del shell, usa el historial nativo y programas interactivos, y cambia de shell desde la barra.
 
 ### 📂 Organización
-- **Asistente inicial multilingüe**: configuración inicial rápida para elegir inglés, español, alemán, francés, italiano o portugués (Brasil) con 5 categorías base, 5 favoritos iniciales, 5 accesos esenciales en la barra de tareas y activación opcional de CyberBot
+- **Configuración rápida**: elige inglés, español, alemán, francés, italiano o portugués (Brasil) con 5 categorías base, 5 favoritos iniciales, 5 accesos esenciales en la barra de tareas y activación opcional de CyberBot
 - **Categorías personalizadas**: organiza tus accesos en categorías con código de color bajo `Todo`, edición en línea y ocultamiento automático de `Sin Categoría` cuando está vacía
 - **Barra lateral colapsable**: contrae la barra de categorías a un riel compacto de 52px con `Alt+B` o el chevron del riel
 - **Favoritos y reordenar con arrastrar**: fija tus accesos más usados bajo una cabecera plegable de Favoritos con arrastre fluido en tiempo real
@@ -141,9 +141,9 @@ CyberLauncher agiliza el lanzamiento de apps desde cero: **escribe para buscar, 
 - **Buscador flotante de accesos**: Abre u oculta CyberBot flotante desde la bandeja o con `Alt+Shift+B` de forma predeterminada. En Configuración puedes activarlo de forma independiente y personalizar su atajo. Al cambiar entre CyberLauncher y el widget, primero se oculta la otra superficie.
 - **Avatar refinado y compartido**: El diseño con profundidad visual, reflejos sutiles y reacciones de enfoque y escaneo aparece en el lanzador y los avisos flotantes.
 - **Mensajes progresivos**: Las conversaciones, los comentarios al abrir accesos y los consejos se escriben poco a poco, con el ecualizador activo durante la escritura. Los avisos del sistema y las cuentas regresivas muestran el texto completo desde el inicio.
-- **Personaliza la experiencia**: Introduce tu nombre desde el asistente inicial o el globo de invitación, elige la esquina inicial, arrástralo, ajusta su interacción y define un horario silencioso. Configuración permite reabrir la invitación cuando el nombre está vacío.
+- **Personaliza la experiencia**: Introduce tu nombre desde la configuración rápida o el globo de invitación, elige la esquina inicial, arrástralo, ajusta su interacción y define un horario silencioso. Configuración permite reabrir la invitación cuando el nombre está vacío.
 - **Presencia más tranquila y permanente**: Permanece visible en el panel principal durante la inactividad rutinaria con expresiones, pantallas de estado y siestas tranquilas. CyberBot se retira tras hablar en diálogos o la terminal y vuelve con una pequeña demora al cerrarlos.
-- **Compañero opcional**: Activa o desactiva el Asistente CyberBot desde el asistente inicial, en Configuración o desde su menú rápido. Si está visible, se despide brevemente y los banners alternativos muestran los avisos en su lugar.
+- **Compañero opcional**: Activa o desactiva el Asistente CyberBot desde la configuración rápida, en Configuración o desde su menú rápido. Si está visible, se despide brevemente y los banners alternativos muestran los avisos en su lugar.
 
 ### 📊 Sistema y monitorización
 - **Monitor del sistema**: uso de RAM y disco en tiempo real en la barra superior, con detalles de procesador, núcleos y tiempo de actividad en el HUD del sistema
