@@ -142,10 +142,6 @@
       "value": "Cyber Terminal",
       "reason": "Brand or Windows tool name"
     },
-    "more_menu_website": {
-      "value": "Website",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
     "app_field_name": {
       "value": "Name",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
@@ -278,10 +274,6 @@
       "value": "PowerShell (Admin)",
       "reason": "Brand or Windows tool name"
     },
-    "native_tray_homepage": {
-      "value": "Website",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
     "native_pin_bodyPunct": {
       "value": ".",
       "reason": "Punctuation or numeric placeholder"
@@ -305,6 +297,18 @@
     "app_tint_cyan": {
       "value": "Cyan",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
+    },
+    "more_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_tray_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
     }
   },
   "fr": {
@@ -443,6 +447,18 @@
     "app_tint_rose": {
       "value": "Rose",
       "reason": "Accepted identical spelling for a technical term or cognate in Français"
+    },
+    "more_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_tray_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
     }
   },
   "it": {
@@ -569,6 +585,18 @@
     "native_toast_timer": {
       "value": "TIMER",
       "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
+    },
+    "more_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_menu_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
+    },
+    "native_tray_faq": {
+      "value": "FAQ",
+      "reason": "Standard FAQ acronym used in this language"
     }
   },
   "pt": {

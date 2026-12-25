@@ -13,7 +13,8 @@ import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
-import { app, BrowserWindow, ipcMain, shell, Tray, Menu, globalShortcut, screen, nativeImage, dialog, protocol, net, powerMonitor, Notification } from 'electron';
+import { formatDiagnosticReport } from '../shared/diagnostics';
+import { app, BrowserWindow, clipboard, ipcMain, shell, Tray, Menu, globalShortcut, screen, nativeImage, dialog, protocol, net, powerMonitor, Notification } from 'electron';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -35,7 +36,7 @@ import { createDisplayDiagnostics } from './display-diagnostics';
 import { resolveTargetDisplay } from './display-resolve';
 import { HotspotGesture, type HotspotPosition } from './hotspot-gesture';
 import { createWindowsHotspotCursor } from './windows-hotspot-cursor';
-import { initUpdater } from './updater';
+import { initUpdater, getAppVersions } from './updater';
 import { initSystemAlerts, updateSystemAlertsConfig, stopSystemAlerts } from './system-alerts';
 import { cyberBotSpeechLifetime } from '../src/components/companion/cyberBotTyping';
 import { chooseNotificationChannel, type NotificationDeliverySettings } from '../src/notificationRouting';
@@ -68,6 +69,10 @@ protocol.registerSchemesAsPrivileged([
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberLauncher'));
 ipcMain.handle('github:star', () => starRepository());
+
+function copyDiagnosticReport(language: LanguageCode = getTrayLanguage()) {
+  clipboard.writeText(formatDiagnosticReport(getAppVersions(), language));
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1466,14 +1471,6 @@ function getTrayMenuTemplate(): Electron.MenuItemConstructorOptions[] {
       label: t.help,
       ...(iconHelp ? { icon: iconHelp } : {}),
       submenu: [
-        { label: nativeText('native_star_on_github'), click: () => { void starRepository().catch(console.error); } },
-        { type: 'separator' },
-        {
-          label: t.pinTrayIcon,
-          ...(iconSettings ? { icon: iconSettings } : {}),
-          click: () => { openTaskbarIconSettings(); },
-        },
-        { type: 'separator' },
         {
           label: t.keyboardShortcuts,
           ...(iconHelp ? { icon: iconHelp } : {}),
@@ -1483,7 +1480,7 @@ function getTrayMenuTemplate(): Electron.MenuItemConstructorOptions[] {
           },
         },
         {
-          label: t.help,
+          label: t.docs,
           ...(iconHelp ? { icon: iconHelp } : {}),
           click: () => { void shell.openExternal('https://github.com/CyberGems/CyberLauncher/wiki'); },
         },
@@ -1495,8 +1492,18 @@ function getTrayMenuTemplate(): Electron.MenuItemConstructorOptions[] {
         {
           label: t.changelog,
           ...(iconChangelog ? { icon: iconChangelog } : {}),
-          click: () => { void shell.openExternal('https://github.com/CyberGems/CyberLauncher/releases'); },
+          click: () => { void shell.openExternal('https://github.com/CyberGems/CyberLauncher/blob/main/CHANGELOG.md'); },
         },
+        {
+          label: t.reportIssue,
+          click: () => { void shell.openExternal('https://github.com/CyberGems/CyberLauncher/issues'); },
+        },
+        {
+          label: t.copyDiagnostics,
+          click: () => { copyDiagnosticReport(lang); },
+        },
+        { type: 'separator' },
+        { label: nativeText('native_star_on_github'), click: () => { void starRepository().catch(console.error); } },
         {
           label: t.homepage,
           ...(iconHome ? { icon: iconHome } : {}),
@@ -1509,19 +1516,25 @@ function getTrayMenuTemplate(): Electron.MenuItemConstructorOptions[] {
         },
         { type: 'separator' },
         {
-          label: t.about,
-          ...(iconAbout ? { icon: iconAbout } : {}),
-          click: () => {
-            pendingTrayAction = null;
-            triggerOpenAbout(false);
-          },
+          label: t.pinTrayIcon,
+          ...(iconSettings ? { icon: iconSettings } : {}),
+          click: () => { openTaskbarIconSettings(); },
         },
+        { type: 'separator' },
         {
           label: t.checkUpdates,
           ...(iconUpdate ? { icon: iconUpdate } : {}),
           click: () => {
             pendingTrayAction = null;
             triggerOpenAbout(true);
+          },
+        },
+        {
+          label: t.about,
+          ...(iconAbout ? { icon: iconAbout } : {}),
+          click: () => {
+            pendingTrayAction = null;
+            triggerOpenAbout(false);
           },
         },
       ],
@@ -1579,7 +1592,7 @@ let trayMenuShowFallback: ReturnType<typeof setTimeout> | null = null;
 let trayMenuPendingGeo: Electron.Rectangle | null = null;
 let trayMenuLastShown = 0;
 const TRAY_MENU_CARD_WIDTH = 292;
-const TRAY_MENU_FLYOUT_WIDTH = 292;
+const TRAY_MENU_FLYOUT_WIDTH = 360;
 const TRAY_MENU_FLYOUT_GAP = 4;
 const TRAY_MENU_FLYOUT_SPAN = TRAY_MENU_FLYOUT_GAP + TRAY_MENU_FLYOUT_WIDTH;
 const TRAY_MENU_SHADOW_PAD = 24;
@@ -2615,18 +2628,34 @@ ipcMain.on('tray-menu-action', (_event, action, payload) => {
     void starRepository().catch(console.error);
     return;
   }
+
+  if (action === 'help-docs') {
+    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/wiki');
+    return;
+  }
+
   if (action === 'help-faq') {
-    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/wiki#faq');
+    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/wiki/FAQ');
     return;
   }
 
   if (action === 'help-changelog') {
-    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/releases');
+    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/blob/main/CHANGELOG.md');
+    return;
+  }
+
+  if (action === 'help-report-issue') {
+    void shell.openExternal('https://github.com/CyberGems/CyberLauncher/issues');
+    return;
+  }
+
+  if (action === 'help-copy-diagnostics') {
+    copyDiagnosticReport();
     return;
   }
 
   if (action === 'help-website') {
-    void shell.openExternal('https://cybergems.org/apps/cyberlauncher/');
+    void shell.openExternal('https://cybergems.org');
     return;
   }
 

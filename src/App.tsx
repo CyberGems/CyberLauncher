@@ -89,7 +89,7 @@ import {
   RefreshCw, Calculator, Activity, FileText, PackagePlus,
   MoreHorizontal, Heart, User, HelpCircle, Tag, BookOpen, Copy, Check, Calendar, ArrowDown, ChevronUp, LoaderCircle,
   Archive, Database, Sparkles, FolderSearch, Moon, LogOut, Command, PanelLeft, PanelRight, AlertTriangle,
-  Bot, BotOff, Zap, BrushCleaning, type LucideIcon
+  Bot, BotOff, Zap, BrushCleaning, Bug, Gem, ClipboardCopy, type LucideIcon
 } from 'lucide-react';
 import { CyberBot } from './components/companion/CyberBot';
 import { CyberBotPrompt } from './components/companion/CyberBotPrompt';
@@ -2714,6 +2714,20 @@ export default function App() {
     }
   }, []);
 
+  const closeMoreHelp = useCallback(() => {
+    setIsMoreMenuOpen(false);
+    setIsHelpSubmenuOpen(false);
+  }, []);
+
+  const copyDiagnosticInfo = useCallback(async () => {
+    closeMoreHelp();
+    try {
+      await window.electronAPI?.copyDiagnostics?.(language);
+    } catch (error) {
+      console.error('[HELP] Could not copy diagnostic info:', error);
+    }
+  }, [closeMoreHelp, language]);
+
   useEffect(() => {
     if (isMoreMenuOpen && focusMoreMenuOnOpen.current) focusMoreMenuItem(0);
   }, [isMoreMenuOpen, focusMoreMenuItem]);
@@ -2854,18 +2868,24 @@ export default function App() {
       const el = helpItemRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const width = 224;
+      const width = Math.min(360, Math.max(0, window.innerWidth - 16));
       const gap = 6;
       let left = rect.left - width - gap;
       if (left < 8) left = Math.min(rect.right + gap, window.innerWidth - width - 8);
-      let top = rect.top;
+      left = Math.max(8, left);
       const maxTop = window.innerHeight - 8;
-      if (top + 280 > maxTop) top = Math.max(8, maxTop - 280);
+      const panelHeight = helpSubmenuRef.current?.offsetHeight || 0;
+      let top = Math.max(8, rect.top);
+      if (panelHeight > 0) top = Math.max(8, Math.min(top, maxTop - panelHeight));
       setHelpSubmenuPos({ top, left });
     };
     place();
+    const raf = requestAnimationFrame(place);
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', place);
+    };
   }, [isHelpSubmenuOpen]);
 
   const [isStoreImporterOpen, setIsStoreImporterOpen] = useState(false);
@@ -9975,17 +9995,102 @@ export default function App() {
                     transition={{ duration: 0.12 }}
                     onMouseEnter={keepHelpSubmenuOpen}
                     onMouseLeave={scheduleHelpSubmenuClose}
-                    className="fixed z-[80] w-[224px] p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
-                    style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left }}
+                    className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                    style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
                     role="menu"
                   >
                     <button
                       type="button"
                       role="menuitem"
                       tabIndex={-1}
+                      aria-keyshortcuts="Control+/"
                       onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
+                        const opener = moreMenuButtonRef.current ?? searchInputRef.current;
+                        closeMoreHelp();
+                        openShortcutsSheet(opener);
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <Keyboard className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span className="flex-1">{t('more_menu_shortcuts')}</span>
+                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">{shortcutsSheetChord}</kbd>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
+                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/wiki');
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_docs')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
+                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/wiki/FAQ');
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_faq')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
+                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/blob/main/CHANGELOG.md');
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <Tag className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_changelog')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
+                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/issues');
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <Bug className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_report_issue')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => { void copyDiagnosticInfo(); }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <ClipboardCopy className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('about_copy_diagnostics')}</span>
+                    </button>
+
+                    <div className="h-px bg-white/10 my-1 mx-1.5" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
                         void window.electronAPI!.starRepository().catch(console.error);
                       }}
                       className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
@@ -9993,14 +10098,29 @@ export default function App() {
                       <Star className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
                       <span>{t('github_star_idle')}</span>
                     </button>
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
+
                     <button
                       type="button"
                       role="menuitem"
                       tabIndex={-1}
                       onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
+                        closeMoreHelp();
+                        openExternalUrl('https://cybergems.org');
+                      }}
+                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                    >
+                      <Gem className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_website')}</span>
+                    </button>
+
+                    <div className="h-px bg-white/10 my-1 mx-1.5" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => {
+                        closeMoreHelp();
                         if (window.electronAPI?.showTrayPinTip) {
                           void window.electronAPI.showTrayPinTip();
                         } else {
@@ -10020,32 +10140,14 @@ export default function App() {
                       role="menuitem"
                       tabIndex={-1}
                       onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/wiki');
+                        closeMoreHelp();
+                        setAboutAutoCheckSeq(prev => prev + 1);
+                        setIsAboutOpen(true);
                       }}
                       className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
                     >
-                      <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_docs')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      aria-keyshortcuts="Control+/"
-                      onClick={() => {
-                        const opener = moreMenuButtonRef.current ?? searchInputRef.current;
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        openShortcutsSheet(opener);
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Keyboard className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span className="flex-1">{t('more_menu_shortcuts')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">{shortcutsSheetChord}</kbd>
+                      <Download className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                      <span>{t('more_menu_updates')}</span>
                     </button>
 
                     <button
@@ -10053,55 +10155,7 @@ export default function App() {
                       role="menuitem"
                       tabIndex={-1}
                       onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/issues');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <HelpCircle className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_faq')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/releases');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Tag className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_changelog')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        openExternalUrl('https://cybergems.org');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Globe className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_website')}</span>
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
+                        closeMoreHelp();
                         setIsAboutOpen(true);
                       }}
                       className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"

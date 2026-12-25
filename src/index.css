@@ -981,6 +981,11 @@ button[disabled] .btn-kbd {
   cursor: pointer;
 }
 
+/* Help labels stay on one line; the flyout grows to fit every shipped locale. */
+.help-submenu-item > span:not(.tooltip-shortcut) {
+  white-space: nowrap;
+}
+
 /* CustomSelect portal listbox thin scrollbar */
 .cyber-select-listbox {
   scrollbar-width: thin;

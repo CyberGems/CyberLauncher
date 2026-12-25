@@ -95,7 +95,7 @@ html, body {
 
 .flyout-slot {
   position: relative;
-  width: 292px;
+  width: 360px;
   height: 100%;
   flex-shrink: 0;
   pointer-events: none;
@@ -106,7 +106,7 @@ html, body {
   left: 0;
   right: 0;
   bottom: 0;
-  width: 292px;
+  width: 360px;
   opacity: 0;
   pointer-events: none;
   transform: translateX(8px) scale(0.985);
@@ -122,7 +122,8 @@ html, body {
   top: 0;
 }
 
-.flyout.is-open {
+.flyout.is-open,
+.stage[data-flyout-side="right"] .flyout.is-open {
   opacity: 1;
   pointer-events: auto;
   transform: translateX(0) scale(1);
@@ -521,6 +522,12 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#flyoutHelp .item-label {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .item-shortcut {

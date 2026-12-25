@@ -1,8 +1,9 @@
 import { translate } from '../shared/i18n/translate';
 import { resolveLanguage, type LanguageCode } from '../shared/i18n/languages';
+import { formatDiagnosticReport, type AppVersions } from '../shared/diagnostics';
 import electronUpdater from 'electron-updater';
 import { CancellationToken } from 'builder-util-runtime';
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron';
 import os from 'node:os';
 import type { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor';
 import type { PendingUpdate, UpdateCheckResult } from '../src/updateState';
@@ -17,6 +18,20 @@ let autoUpdateEnabled = false;
 let currentStatus: PendingUpdate | null = null;
 let activeCheck: Promise<UpdateCheckResult> | null = null;
 let activeDownload: { token: CancellationToken; requests: Set<Electron.ClientRequest> } | null = null;
+
+export function getAppVersions(): AppVersions {
+  return {
+    app: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    arch: process.arch,
+    osRelease: os.release(),
+    osType: os.type(),
+    isPortable,
+  };
+}
 
 function broadcast(status: PendingUpdate | null): void {
   currentStatus = status;
@@ -200,17 +215,12 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     }
   });
 
-  ipcMain.handle('app:get-versions', () => ({
-    app: app.getVersion(),
-    electron: process.versions.electron,
-    chrome: process.versions.chrome,
-    node: process.versions.node,
-    platform: process.platform,
-    arch: process.arch,
-    osRelease: os.release(),
-    osType: os.type(),
-    isPortable,
-  }));
+  ipcMain.handle('app:get-versions', () => getAppVersions());
+  ipcMain.handle('app:copy-diagnostics', (_event, language?: unknown) => {
+    const resolved = resolveLanguage(typeof language === 'string' ? language : undefined, getLanguage());
+    clipboard.writeText(formatDiagnosticReport(getAppVersions(), resolved));
+    return true;
+  });
 
   ipcMain.handle('open-external', async (_event, url: string) => {
     if (typeof url === 'string' && (/^https?:\/\//i.test(url) || /^ms-windows-store:\/\//i.test(url))) {
