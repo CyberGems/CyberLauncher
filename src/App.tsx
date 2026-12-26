@@ -7,6 +7,7 @@ import { formatRelativeTime } from './historyRelativeTime';
 import { applyRefreshedIcons } from './iconRefresh';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
+import { shortcutFromKeyEvent } from '../shared/shortcuts';
 import { BrandIcon, BrandWordmark } from './components/BrandIcon';
 import { IndexerDriveButton } from './components/IndexerDriveButton';
 import {
@@ -2062,6 +2063,8 @@ export default function App() {
   const [activationShortcut, setActivationShortcut] = useState(() => localStorage.getItem('activationShortcut')?.trim() ?? DEFAULT_ACTIVATION_SHORTCUT);
   const [cyberBotShortcut, setCyberBotShortcut] = useState(() => localStorage.getItem('cyberBotShortcut')?.trim() ?? DEFAULT_CYBERBOT_SHORTCUT);
   const [isRecordingCyberBotShortcut, setIsRecordingCyberBotShortcut] = useState(false);
+  const lastWorkingActivationShortcutRef = useRef(DEFAULT_ACTIVATION_SHORTCUT);
+  const lastWorkingCyberBotShortcutRef = useRef(DEFAULT_CYBERBOT_SHORTCUT);
   const [hotspotCorners, setHotspotCorners] = useState<string[]>(() => {
     const saved = localStorage.getItem('hotspotCorners');
     return saved ? JSON.parse(saved) : [];
@@ -3249,11 +3252,45 @@ export default function App() {
     if (isConfigLoaded) window.electronAPI?.setDesktopCyberBotPreload?.(cyberBot.preloadFloating);
   }, [isConfigLoaded, cyberBot.preloadFloating]);
   useEffect(() => {
-    if (isConfigLoaded) void window.electronAPI?.registerShortcut(activationShortcut);
-  }, [isConfigLoaded, activationShortcut]);
+    if (!isConfigLoaded || !window.electronAPI) return;
+    let cancelled = false;
+    void Promise.resolve(window.electronAPI.registerShortcut(activationShortcut)).then((result) => {
+      if (cancelled || !result) return;
+      if (result.success) {
+        lastWorkingActivationShortcutRef.current = activationShortcut;
+        return;
+      }
+      const fallback = lastWorkingActivationShortcutRef.current;
+      setNotification({
+        message: t('notif_shortcut_register_failed', { shortcut: activationShortcut || t('shortcut_disabled') }),
+        type: 'error',
+      });
+      if (fallback !== activationShortcut) setActivationShortcut(fallback);
+    }).catch((error) => {
+      console.error('[SHORTCUT] Failed to register activation shortcut:', error);
+    });
+    return () => { cancelled = true; };
+  }, [isConfigLoaded, activationShortcut, t]);
   useEffect(() => {
-    if (isConfigLoaded) void window.electronAPI?.registerCyberBotShortcut?.(cyberBotShortcut, cyberBot.floatingEnabled);
-  }, [isConfigLoaded, cyberBotShortcut, cyberBot.floatingEnabled]);
+    if (!isConfigLoaded || !window.electronAPI?.registerCyberBotShortcut) return;
+    let cancelled = false;
+    void Promise.resolve(window.electronAPI.registerCyberBotShortcut(cyberBotShortcut, cyberBot.floatingEnabled)).then((result) => {
+      if (cancelled || !result) return;
+      if (result.success) {
+        lastWorkingCyberBotShortcutRef.current = cyberBotShortcut;
+        return;
+      }
+      const fallback = lastWorkingCyberBotShortcutRef.current;
+      setNotification({
+        message: t('notif_shortcut_register_failed', { shortcut: cyberBotShortcut || t('shortcut_disabled') }),
+        type: 'error',
+      });
+      if (fallback !== cyberBotShortcut) setCyberBotShortcut(fallback);
+    }).catch((error) => {
+      console.error('[SHORTCUT] Failed to register CyberBot shortcut:', error);
+    });
+    return () => { cancelled = true; };
+  }, [isConfigLoaded, cyberBotShortcut, cyberBot.floatingEnabled, t]);
   useEffect(() => { if (!isWindowVisible) botFarewellCancel(); }, [isWindowVisible, botFarewellCancel]);
 
   const lastPinnedLaunchAtRef = useRef(0);
@@ -10948,23 +10985,24 @@ export default function App() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        aria-pressed={isRecordingAppShortcut}
                         onClick={() => setIsRecordingAppShortcut(true)}
                         onKeyDown={(e) => {
-                          if (isRecordingAppShortcut) {
-                            e.preventDefault();
-                            const keys = [];
-                            if (e.ctrlKey) keys.push('Ctrl');
-                            if (e.altKey) keys.push('Alt');
-                            if (e.shiftKey) keys.push('Shift');
-                            if (e.metaKey) keys.push('Meta');
-
-                            if (e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Shift' && e.key !== 'Meta') {
-                                const keyName = e.code === 'Space' ? 'Space' : e.key.toUpperCase();
-                                keys.push(keyName);
-                                const newShortcut = keys.join('+');
-                                setEditForm(prev => ({ ...prev, shortcut: newShortcut }));
-                                setIsRecordingAppShortcut(false);
-                            }
+                          if (!isRecordingAppShortcut) return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const result = shortcutFromKeyEvent(e);
+                          if (result.status === 'cancel') {
+                            setIsRecordingAppShortcut(false);
+                            return;
+                          }
+                          if (result.status === 'complete') {
+                            setEditForm(prev => ({ ...prev, shortcut: result.shortcut }));
+                            setIsRecordingAppShortcut(false);
+                            return;
+                          }
+                          if (result.status === 'invalid') {
+                            setNotification({ message: t('shortcut_recording_needs_modifier'), type: 'error' });
                           }
                         }}
                         onBlur={() => setIsRecordingAppShortcut(false)}
@@ -10986,6 +11024,9 @@ export default function App() {
                         }}
                       />
                     </div>
+                    {isRecordingAppShortcut && (
+                      <p role="status" className="text-[11px] text-amber-300/80 leading-snug">{t('shortcut_recording_hint')}</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -11608,7 +11649,7 @@ export default function App() {
                       <p className="settings-page-desc">{t(settingsTabDescription)}</p>
                     </div>
                     {(settingsSearching || settingsTab === 'indexer') && (
-                      <section data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="shrink-0">
+                      <section data-settings-search-skip hidden={settingsTab !== 'indexer'} className="shrink-0">
                       <div className="flex items-center gap-3 shrink-0">
                         <span
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-cyber font-bold border tracking-wider ${
@@ -11684,23 +11725,25 @@ export default function App() {
                   <p className="text-xs text-slate-400">{t('general_shortcutSectionDesc')}</p>
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
+                      aria-pressed={isRecordingShortcut}
                       onClick={() => setIsRecordingShortcut(true)}
                       onKeyDown={(e) => {
-                        if (isRecordingShortcut) {
-                          e.preventDefault();
-                          const keys = [];
-                          if (e.ctrlKey) keys.push('Ctrl');
-                          if (e.altKey) keys.push('Alt');
-                          if (e.shiftKey) keys.push('Shift');
-                          if (e.metaKey) keys.push('Meta');
-                          
-                          if (e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Shift' && e.key !== 'Meta') {
-                              const keyName = e.code === 'Space' ? 'Space' : e.key.toUpperCase();
-                              keys.push(keyName);
-                              const newShortcut = keys.join('+');
-                              setActivationShortcut(newShortcut);
-                              setIsRecordingShortcut(false);
-                          }
+                        if (!isRecordingShortcut) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const result = shortcutFromKeyEvent(e);
+                        if (result.status === 'cancel') {
+                          setIsRecordingShortcut(false);
+                          return;
+                        }
+                        if (result.status === 'complete') {
+                          setActivationShortcut(result.shortcut);
+                          setIsRecordingShortcut(false);
+                          return;
+                        }
+                        if (result.status === 'invalid') {
+                          setNotification({ message: t('shortcut_recording_needs_modifier'), type: 'error' });
                         }
                       }}
                       onBlur={() => setIsRecordingShortcut(false)}
@@ -11730,6 +11773,9 @@ export default function App() {
                       }}
                     />
                   </div>
+                  {isRecordingShortcut && (
+                    <p role="status" className="text-xs text-amber-300">{t('shortcut_recording_hint')}</p>
+                  )}
                   <p className="text-xs text-slate-400">{t('general_shortcut_desc')}</p>
                 </div>
 
@@ -11804,6 +11850,93 @@ export default function App() {
                       }}
                       ariaLabel={t('general_tooltips')}
                     />
+                  </div>
+                </div>
+
+                {/* Hotspots Section */}
+                <div className="space-y-4">
+                  <h3 className="settings-section-title">
+                    <MousePointer2 aria-hidden="true" />
+                    {t('general_hotspots')}
+                  </h3>
+                  <p className="text-xs text-slate-400">{t('general_hotspotsDesc')}</p>
+                  
+                  <div className="flex flex-col gap-4 settings-card">
+                    <div className="flex flex-col md:flex-row gap-6 items-center">
+                      
+                      {/* Interactive Screen Preview */}
+                      <div className="relative w-48 h-32 bg-black/40 border-2 border-white/10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                        <Monitor className="absolute text-slate-700 w-16 h-16 opacity-50" />
+                        
+                        {/* Corners */}
+                        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => (
+                          <button
+                            key={corner}
+                            aria-label={t(HOTSPOT_CORNER_LABEL_KEYS[corner])}
+                            onClick={() => {
+                              if (hotspotCorners.includes(corner)) {
+                                setHotspotCorners(hotspotCorners.filter(c => c !== corner));
+                              } else {
+                                setHotspotCorners([...hotspotCorners, corner]);
+                              }
+                            }}
+                            className={`absolute w-10 h-10 flex items-center justify-center transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
+                              hotspotCorners.includes(corner) 
+                                ? 'bg-cyan-500/30 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] z-10' 
+                                : 'bg-white/5 border-white/20 hover:bg-white/10'
+                            } ${
+                              corner === 'top-left' ? 'top-0 left-0 rounded-br-2xl border-b border-r' :
+                              corner === 'top-right' ? 'top-0 right-0 rounded-bl-2xl border-b border-l' :
+                              corner === 'bottom-left' ? 'bottom-0 left-0 rounded-tr-2xl border-t border-r' :
+                              'bottom-0 right-0 rounded-tl-2xl border-t border-l'
+                            }`}
+                          >
+                            <div className={`w-2.5 h-2.5 rounded-full ${hotspotCorners.includes(corner) ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'bg-slate-500'}`} />
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex-1 space-y-4 w-full">
+                        <div>
+                          <h4 className="text-sm font-medium text-slate-200 mb-1">{t('general_hotspots_corners')}</h4>
+                          <p className="settings-row-desc">{t('general_hotspots_corners_desc')}</p>
+                        </div>
+                        
+                        <div className="space-y-2 pt-2 border-t border-white/5">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm font-medium text-slate-300">{t('general_hotspots_delay')}</span>
+                            <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">{hotspotDelay}ms</span>
+                          </div>
+                          <input 
+                            type="range" 
+                            min="0" 
+                            max="1000" 
+                            step="50"
+                            value={hotspotDelay}
+                            onChange={(e) => setHotspotDelay(parseInt(e.target.value))}
+                            className="settings-slider w-full mt-3"
+                          />
+                          <p className="text-[11px] text-slate-400 text-right mt-1">{t('general_hotspots_delay_desc')}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-6 w-full">
+                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
+                        <div className="settings-icon" aria-hidden="true">
+                          <Monitor />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="settings-row-title">{t('general_hotspots_disable_fullscreen')}</h4>
+                          <p className="settings-row-desc">{t('general_hotspots_disable_fullscreen_desc')}</p>
+                        </div>
+                      </div>
+                      <ToggleSwitch
+                        checked={hotspotsDisableInFullscreen}
+                        onChange={() => setHotspotsDisableInFullscreen(!hotspotsDisableInFullscreen)}
+                        ariaLabel={t('general_hotspots_disable_fullscreen')}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -12321,96 +12454,6 @@ export default function App() {
                     </div>
                   )}
 
-                </div>
-
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'general') && (<section data-settings-search-tab="general" hidden={settingsTab !== 'general'} className="space-y-6">
-                {/* Hotspots Section */}
-                <div className="space-y-4">
-                  <h3 className="settings-section-title">
-                    <MousePointer2 aria-hidden="true" />
-                    {t('general_hotspots')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_hotspotsDesc')}</p>
-                  
-                  <div className="flex flex-col gap-4 settings-card">
-                    <div className="flex flex-col md:flex-row gap-6 items-center">
-                      
-                      {/* Interactive Screen Preview */}
-                      <div className="relative w-48 h-32 bg-black/40 border-2 border-white/10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
-                        <Monitor className="absolute text-slate-700 w-16 h-16 opacity-50" />
-                        
-                        {/* Corners */}
-                        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => (
-                          <button
-                            key={corner}
-                            aria-label={t(HOTSPOT_CORNER_LABEL_KEYS[corner])}
-                            onClick={() => {
-                              if (hotspotCorners.includes(corner)) {
-                                setHotspotCorners(hotspotCorners.filter(c => c !== corner));
-                              } else {
-                                setHotspotCorners([...hotspotCorners, corner]);
-                              }
-                            }}
-                            className={`absolute w-10 h-10 flex items-center justify-center transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
-                              hotspotCorners.includes(corner) 
-                                ? 'bg-cyan-500/30 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] z-10' 
-                                : 'bg-white/5 border-white/20 hover:bg-white/10'
-                            } ${
-                              corner === 'top-left' ? 'top-0 left-0 rounded-br-2xl border-b border-r' :
-                              corner === 'top-right' ? 'top-0 right-0 rounded-bl-2xl border-b border-l' :
-                              corner === 'bottom-left' ? 'bottom-0 left-0 rounded-tr-2xl border-t border-r' :
-                              'bottom-0 right-0 rounded-tl-2xl border-t border-l'
-                            }`}
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full ${hotspotCorners.includes(corner) ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'bg-slate-500'}`} />
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex-1 space-y-4 w-full">
-                        <div>
-                          <h4 className="text-sm font-medium text-slate-200 mb-1">{t('general_hotspots_corners')}</h4>
-                          <p className="settings-row-desc">{t('general_hotspots_corners_desc')}</p>
-                        </div>
-                        
-                        <div className="space-y-2 pt-2 border-t border-white/5">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm font-medium text-slate-300">{t('general_hotspots_delay')}</span>
-                            <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">{hotspotDelay}ms</span>
-                          </div>
-                          <input 
-                            type="range" 
-                            min="0" 
-                            max="1000" 
-                            step="50"
-                            value={hotspotDelay}
-                            onChange={(e) => setHotspotDelay(parseInt(e.target.value))}
-                            className="settings-slider w-full mt-3"
-                          />
-                          <p className="text-[11px] text-slate-400 text-right mt-1">{t('general_hotspots_delay_desc')}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-6 w-full">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Monitor />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_hotspots_disable_fullscreen')}</h4>
-                          <p className="settings-row-desc">{t('general_hotspots_disable_fullscreen_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={hotspotsDisableInFullscreen}
-                        onChange={() => setHotspotsDisableInFullscreen(!hotspotsDisableInFullscreen)}
-                        ariaLabel={t('general_hotspots_disable_fullscreen')}
-                      />
-                    </div>
-                  </div>
                 </div>
 
                 </section>)}
@@ -13110,25 +13153,26 @@ export default function App() {
                           <button
                             type="button"
                             disabled={!cyberBot.floatingEnabled}
+                            aria-pressed={isRecordingCyberBotShortcut}
                             onClick={() => {
                               if (cyberBot.floatingEnabled) setIsRecordingCyberBotShortcut(true);
                             }}
                             onKeyDown={(e) => {
-                              if (isRecordingCyberBotShortcut && cyberBot.floatingEnabled) {
-                                e.preventDefault();
-                                const keys = [];
-                                if (e.ctrlKey) keys.push('Ctrl');
-                                if (e.altKey) keys.push('Alt');
-                                if (e.shiftKey) keys.push('Shift');
-                                if (e.metaKey) keys.push('Meta');
-
-                                if (e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Shift' && e.key !== 'Meta') {
-                                  const keyName = e.code === 'Space' ? 'Space' : e.key.toUpperCase();
-                                  keys.push(keyName);
-                                  const newShortcut = keys.join('+');
-                                  setCyberBotShortcut(newShortcut);
-                                  setIsRecordingCyberBotShortcut(false);
-                                }
+                              if (!isRecordingCyberBotShortcut || !cyberBot.floatingEnabled) return;
+                              e.preventDefault();
+                              e.stopPropagation();
+                              const result = shortcutFromKeyEvent(e);
+                              if (result.status === 'cancel') {
+                                setIsRecordingCyberBotShortcut(false);
+                                return;
+                              }
+                              if (result.status === 'complete') {
+                                setCyberBotShortcut(result.shortcut);
+                                setIsRecordingCyberBotShortcut(false);
+                                return;
+                              }
+                              if (result.status === 'invalid') {
+                                setNotification({ message: t('shortcut_recording_needs_modifier'), type: 'error' });
                               }
                             }}
                             onBlur={() => setIsRecordingCyberBotShortcut(false)}
@@ -13161,6 +13205,9 @@ export default function App() {
                             }}
                           />
                         </div>
+                        {isRecordingCyberBotShortcut && (
+                          <p role="status" className="text-xs text-amber-300 sm:pl-12">{t('shortcut_recording_hint')}</p>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between gap-6 settings-card">

@@ -205,12 +205,36 @@ test('mounted search supports tab jumps, Escape, Ctrl+F, changing text, highligh
   }
 });
 
+test('blocks marked as skipped stay out of search and clear stale hidden state', async () => {
+  const win = new Window();
+  try {
+    const root = win.document.createElement('div');
+    root.innerHTML = '<section data-settings-search-tab="indexer">'
+      + '<div id="skip" data-settings-search-skip><span>Indexer header</span><button>Toggle</button></div>'
+      + '<div id="body"><span>Index depth</span></div></section>';
+    let result = searchSettingsCards(root as unknown as HTMLElement, [{ id: 'indexer', label: 'Indexer' }], 'header');
+    assert.equal(result.counts.indexer, 0);
+    assert.equal(root.querySelector('#skip')!.hasAttribute('data-settings-search-hidden'), false);
+    assert.equal(root.querySelector('#body')!.hasAttribute('data-settings-search-hidden'), true);
+    result = searchSettingsCards(root as unknown as HTMLElement, [{ id: 'indexer', label: 'Indexer' }], 'index depth');
+    assert.equal(result.counts.indexer, 1);
+    assert.equal(root.querySelector('#skip')!.hasAttribute('data-settings-search-hidden'), false);
+    assert.equal(root.querySelector('#body')!.hasAttribute('data-settings-search-hidden'), false);
+  } finally { await win.happyDOM.abort(); win.close(); }
+});
+
 test('the app exposes all six settings tabs to search and preserves Escape priority', () => {
   const source = readFileSync('src/App.tsx', 'utf8');
   const tabs = [...source.matchAll(/data-settings-search-tab="([a-z]+)"/g)].map(match => match[1]);
-  assert.equal(tabs.length, 8, 'Seven tab bodies and the indexer header control must all be indexed');
-  assert.equal(tabs.filter(tab => tab === 'indexer').length, 2);
+  assert.equal(tabs.length, 6, 'Each of the six settings tabs must be a single indexed section');
+  assert.equal(tabs.filter(tab => tab === 'general').length, 1);
+  assert.equal(tabs.filter(tab => tab === 'indexer').length, 1);
   assert.deepEqual(new Set(tabs), new Set(['general', 'appearance', 'system', 'cyberbot', 'backup', 'indexer']));
+  const skipStart = source.indexOf('data-settings-search-skip');
+  assert.ok(skipStart > 0, 'The indexer header control must be excluded from search');
+  const header = source.slice(skipStart, source.indexOf('</header>', skipStart));
+  assert.ok(header.includes('data-settings-search-skip'), 'The indexer header control must be excluded from search');
+  assert.equal(header.includes('data-settings-search-tab'), false);
   assert.match(source, /if \(settingsSearchQuery\) \{\s*setSettingsSearchQuery\(''\)/);
   assert.ok(source.indexOf('if (isFactoryResetModalOpen)') < source.lastIndexOf('if (settingsSearchQuery)'));
 });

@@ -12,6 +12,7 @@ import {
 import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
+import { isValidShortcut } from '../shared/shortcuts';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
 import { formatDiagnosticReport } from '../shared/diagnostics';
 import { app, BrowserWindow, clipboard, ipcMain, shell, Tray, Menu, globalShortcut, screen, nativeImage, dialog, protocol, net, powerMonitor, Notification } from 'electron';
@@ -227,6 +228,10 @@ function registerAppShortcutsList(shortcutsList: Array<AppShortcutItem>) {
   // Now, register the new list
   for (const item of shortcutsList) {
     if (!item.shortcut) continue;
+    if (!isValidShortcut(item.shortcut)) {
+      console.warn(`[GLOBAL HOTKEY] Ignoring invalid custom shortcut: ${item.shortcut}`);
+      continue;
+    }
     try {
       const electronShortcut = item.shortcut
         .replace(/Meta/g, 'Super')
@@ -2997,11 +3002,15 @@ function unregisterCyberBotShortcut() {
   }
 }
 
-function registerGlobalShortcut(shortcut: string) {
+function registerGlobalShortcut(shortcut: string): boolean {
   unregisterMainShortcut();
 
   currentShortcut = shortcut.trim();
-  if (!currentShortcut) return;
+  if (!currentShortcut) return true;
+  if (!isValidShortcut(currentShortcut)) {
+    console.warn(`[SHORTCUT] Rejecting invalid global shortcut: ${currentShortcut}`);
+    return false;
+  }
   const electronShortcut = toElectronAccelerator(currentShortcut);
 
   try {
@@ -3015,11 +3024,13 @@ function registerGlobalShortcut(shortcut: string) {
 
     if (!success) {
       console.warn(`No se pudo registrar el atajo global: ${electronShortcut}`);
-    } else {
-      registeredMainShortcut = electronShortcut;
+      return false;
     }
+    registeredMainShortcut = electronShortcut;
+    return true;
   } catch (err) {
     console.error('Error registrando atajo global:', err);
+    return false;
   }
 }
 
@@ -3051,7 +3062,7 @@ function setFloatingCyberBotEnabled(enabled: boolean): void {
   if (enabled) desktopCyberBot?.show();
 }
 
-function registerCyberBotGlobalShortcut(shortcut: string, enabled: boolean) {
+function registerCyberBotGlobalShortcut(shortcut: string, enabled: boolean): boolean {
   unregisterCyberBotShortcut();
   floatingCyberBotEnabled = enabled;
   currentCyberBotShortcut = shortcut.trim();
@@ -3060,13 +3071,18 @@ function registerCyberBotGlobalShortcut(shortcut: string, enabled: boolean) {
     desktopCyberBot?.setPreloadEnabled(false);
     desktopCyberBot?.destroy();
     updateCustomTrayMenuState();
-    return;
+    return true;
   }
 
   desktopCyberBot?.setPreloadEnabled(cyberBotPreloadEnabled);
   if (!currentCyberBotShortcut) {
     updateCustomTrayMenuState();
-    return;
+    return true;
+  }
+  if (!isValidShortcut(currentCyberBotShortcut)) {
+    console.warn(`[SHORTCUT] Rejecting invalid CyberBot shortcut: ${currentCyberBotShortcut}`);
+    updateCustomTrayMenuState();
+    return false;
   }
   const electronShortcut = toElectronAccelerator(currentCyberBotShortcut);
 
@@ -3084,10 +3100,13 @@ function registerCyberBotGlobalShortcut(shortcut: string, enabled: boolean) {
     } else {
       registeredCyberBotShortcut = electronShortcut;
     }
+    updateCustomTrayMenuState();
+    return success;
   } catch (err) {
     console.error('Error registrando atajo global de CyberBot:', err);
+    updateCustomTrayMenuState();
+    return false;
   }
-  updateCustomTrayMenuState();
 }
 
 function getDesktopCyberBotCatalog(): DesktopCyberBotContext {
@@ -4710,14 +4729,14 @@ ConvertTo-Json -InputObject \$uwpApps
 
   // --- Registrar atajo global desde React ---
   ipcMain.handle('register-shortcut', (_event, shortcut: string) => {
-    registerGlobalShortcut(shortcut);
+    const success = registerGlobalShortcut(shortcut);
     rebuildTrayMenu();
-    return { success: true, shortcut: currentShortcut };
+    return { success, shortcut: currentShortcut };
   });
 
   ipcMain.handle('register-cyberbot-shortcut', (_event, shortcut: string, enabled: boolean) => {
-    registerCyberBotGlobalShortcut(shortcut, enabled);
-    return { success: !enabled || !currentCyberBotShortcut || Boolean(registeredCyberBotShortcut), shortcut: currentCyberBotShortcut };
+    const success = registerCyberBotGlobalShortcut(shortcut, enabled);
+    return { success, shortcut: currentCyberBotShortcut };
   });
 
   // --- Controles de ventana (minimizar, maximizar, cerrar) ---

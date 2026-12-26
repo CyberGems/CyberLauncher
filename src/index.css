@@ -383,6 +383,7 @@ body,
 /* Light/Gray overrides for the hand-written blocks above that use literal
    colors instead of utilities (variables cannot reach them). */
 [data-surface="light"] ::highlight(cyberlauncher-settings-matches) { background: rgb(var(--color-accent-rgb) / 0.18); color: var(--color-accent-strong); }
+[data-surface="light"] ::highlight(cyberlauncher-settings-current) { background: rgb(217 119 6 / 0.28); color: #451a03; }
 [data-surface="light"] .btn-kbd-secondary,
 [data-surface="light"] .btn-kbd.btn-kbd-secondary { background: rgb(51 65 85 / 0.08); border-color: rgb(51 65 85 / 0.18); }
 [data-surface="light"] .btn-kbd-primary,

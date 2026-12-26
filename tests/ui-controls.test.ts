@@ -22,6 +22,7 @@ import { MissingShortcutModal } from '../src/components/MissingShortcutModal';
 import { CommandPalette } from '../src/CommandPalette';
 import { CyberBotPrompt } from '../src/components/companion/CyberBotPrompt';
 import { TextFieldContextMenu } from '../src/components/TextFieldContextMenu';
+import { isValidShortcut, shortcutFromKeyEvent } from '../shared/shortcuts';
 
 test('CustomSelect renders accessible combobox trigger without native select element', () => {
   const markup = renderToStaticMarkup(
@@ -836,5 +837,25 @@ test('Right rail lists keep a readable minimum height instead of crushing', () =
   assert.ok(appSource.includes('flex-1 min-h-[280px] flex flex-col group/recents'));
   assert.ok(appSource.includes('flex-1 min-h-[26px]" aria-hidden'));
   assert.ok(appSource.includes('w-full flex-1 min-h-[26px] flex items-center justify-between'));
+});
+
+test('shortcut recording cancels on Escape and requires a modifier plus a key', () => {
+  assert.deepEqual(shortcutFromKeyEvent({ key: 'Escape', ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }), { status: 'cancel' });
+  assert.deepEqual(shortcutFromKeyEvent({ key: 'Control', ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }), { status: 'incomplete' });
+  assert.deepEqual(shortcutFromKeyEvent({ key: 'a', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }), { status: 'invalid' });
+  assert.deepEqual(shortcutFromKeyEvent({ key: 'a', ctrlKey: true, altKey: false, shiftKey: false, metaKey: false }), { status: 'complete', shortcut: 'Ctrl+A' });
+  assert.deepEqual(shortcutFromKeyEvent({ key: 'ArrowUp', ctrlKey: true, altKey: false, shiftKey: true, metaKey: false }), { status: 'complete', shortcut: 'Ctrl+Shift+Up' });
+  assert.deepEqual(shortcutFromKeyEvent({ key: ' ', code: 'Space', ctrlKey: false, altKey: true, shiftKey: false, metaKey: false }), { status: 'complete', shortcut: 'Alt+Space' });
+  assert.equal(isValidShortcut('Alt+Shift+L'), true);
+  assert.equal(isValidShortcut('Ctrl+A'), true);
+  assert.equal(isValidShortcut('Ctrl+Shift'), false);
+  assert.equal(isValidShortcut('A'), false);
+  assert.equal(isValidShortcut(''), false);
+  assert.equal(isValidShortcut('Ctrl++'), false);
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  assert.ok(appSource.includes('shortcutFromKeyEvent(e)'));
+  assert.ok(mainSource.includes('const success = registerGlobalShortcut(shortcut)'));
+  assert.ok(mainSource.includes('const success = registerCyberBotGlobalShortcut(shortcut, enabled)'));
 });
 
