@@ -851,7 +851,7 @@ async function main() {
     const settings = page.locator('[role="dialog"][aria-labelledby="settings-title"]');
     await settings.waitFor({ state: 'visible', timeout: 15000 });
     await dismissCyberBotBubble(page, locale);
-    await settings.getByRole('button', { name: locale.tab_appearance, exact: true }).click();
+    await settings.getByRole('tab', { name: locale.tab_appearance, exact: true }).click();
     const clockToggle = settings.getByRole('switch', { name: locale.sys_show_header_clock });
     assert.equal(
       await clockToggle.getAttribute('aria-checked'),
