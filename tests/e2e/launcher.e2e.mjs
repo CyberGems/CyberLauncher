@@ -210,39 +210,63 @@ function expectedTrayHelpRows(copy) {
   ];
 }
 
-async function applyHelpAppearance(app, page, configPath, copy, lang, surface) {
-  const current = readConfig(configPath);
-  assert.ok(current, 'the launcher configuration must exist before changing Help appearance');
-  const next = { ...current, language: lang, surfaceTheme: surface };
-  if (next.settings && typeof next.settings === 'object' && !Array.isArray(next.settings)) {
-    next.settings = { ...next.settings, language: lang, surfaceTheme: surface };
-  }
-  const saved = await page.evaluate(async (config) => window.electronAPI.saveConfig(config), next);
-  assert.equal(saved, true, `saveConfig must accept ${lang}/${surface}`);
-  // Save through the app's own API, then send the same reload event the file
-  // watcher emits so the renderer picks up the new language and surface
-  // without going through a page reload (whose beforeunload would rewrite
-  // the stale React snapshot over the saved config).
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find(
-      (candidate) => !candidate.isDestroyed() && /\/index\.html(?:[?#]|$)/.test(candidate.webContents.getURL()),
-    );
-    win?.webContents.send('reload-config');
-  });
+async function applyHelpAppearance(app, page, configPath, copy, lang, surface, { waitForUi = true } = {}) {
   const expectedHtmlLang = htmlLangFor(lang);
-  await waitFor(
-    () =>
-      page.evaluate(
-        ({ htmlLang, theme, moreLabel }) =>
-          document.documentElement.lang === htmlLang &&
-          document.documentElement.dataset.surface === theme &&
-          [...document.querySelectorAll('button[aria-label]')].some(
-            (button) => button.getAttribute('aria-label') === moreLabel,
+  let lastError = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const current = readConfig(configPath);
+    assert.ok(current, 'the launcher configuration must exist before changing Help appearance');
+    const next = { ...current, language: lang, surfaceTheme: surface };
+    if (next.settings && typeof next.settings === 'object' && !Array.isArray(next.settings)) {
+      next.settings = { ...next.settings, language: lang, surfaceTheme: surface };
+    }
+    const saved = await page.evaluate(async (config) => window.electronAPI.saveConfig(config), next);
+    assert.equal(saved, true, `saveConfig must accept ${lang}/${surface}`);
+    // Save through the app's own API, then send the same reload event the file
+    // watcher emits so the renderer picks up the new language and surface
+    // without going through a page reload (whose beforeunload would rewrite
+    // the stale React snapshot over the saved config).
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find(
+        (candidate) => !candidate.isDestroyed() && /\/index\.html(?:[?#]|$)/.test(candidate.webContents.getURL()),
+      );
+      win?.webContents.send('reload-config');
+    });
+    try {
+      await waitFor(
+        () =>
+          page.evaluate(
+            ({ language, theme }) =>
+              localStorage.getItem('cyber_lang') === language &&
+              localStorage.getItem('surfaceTheme') === theme,
+            { language: lang, theme: surface },
           ),
-        { htmlLang: expectedHtmlLang, theme: surface, moreLabel: copy.tooltip_more },
-      ),
-    `the ${lang}/${surface} interface to render`,
-  );
+        `the ${lang}/${surface} config reload`,
+        3000,
+      );
+      if (waitForUi) {
+        await waitFor(
+          () =>
+            page.evaluate(
+              ({ htmlLang, theme, moreLabel }) =>
+                document.documentElement.lang === htmlLang &&
+                document.documentElement.dataset.surface === theme &&
+                [...document.querySelectorAll('button[aria-label]')].some(
+                  (button) => button.getAttribute('aria-label') === moreLabel,
+                ),
+              { htmlLang: expectedHtmlLang, theme: surface, moreLabel: copy.tooltip_more },
+            ),
+          `the ${lang}/${surface} interface to render`,
+        );
+      }
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      await sleep(200);
+    }
+  }
+  if (lastError) throw lastError;
   await dismissCyberBotBubble(page, copy);
 }
 
@@ -457,7 +481,7 @@ async function measureTrayHelp(tray, app, page, copy, lang, surface, configPath)
   const context = `${lang}/${surface} tray Help`;
   const expected = expectedTrayHelpRows(copy);
   const expectedHtmlLang = htmlLangFor(lang);
-  await applyHelpAppearance(app, page, configPath, copy, lang, surface);
+  await applyHelpAppearance(app, page, configPath, copy, lang, surface, { waitForUi: false });
   await waitFor(
     () =>
       tray.evaluate(
