@@ -2871,10 +2871,13 @@ export default function App() {
       const el = helpItemRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      // Anchor horizontally to the More menu card, not the row inside it: the
+      // card border and padding would otherwise eat into the suite's 6px gap.
+      const menuRect = moreMenuRef.current?.querySelector<HTMLElement>('[role="menu"]')?.getBoundingClientRect() ?? rect;
       const width = Math.min(360, Math.max(0, window.innerWidth - 16));
       const gap = 6;
-      let left = rect.left - width - gap;
-      if (left < 8) left = Math.min(rect.right + gap, window.innerWidth - width - 8);
+      let left = menuRect.left - width - gap;
+      if (left < 8) left = Math.min(menuRect.right + gap, window.innerWidth - width - 8);
       left = Math.max(8, left);
       const maxTop = window.innerHeight - 8;
       const panelHeight = helpSubmenuRef.current?.offsetHeight || 0;

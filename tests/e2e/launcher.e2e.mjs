@@ -70,6 +70,29 @@ const ADDED_APP = {
   path: 'C:\\Windows\\System32\\calc.exe',
 };
 
+const HELP_LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'pt'];
+const HELP_SURFACES = ['default', 'gray', 'light'];
+const htmlLangFor = (code) =>
+  LANGUAGE_REGISTRY.languages.find((entry) => entry.code === code)?.htmlLang ?? code;
+const HELP_COPY = Object.fromEntries(
+  HELP_LANGUAGES.map((code) => [
+    code,
+    JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'shared', 'i18n', 'locales', `${code}.json`), 'utf8'),
+    ),
+  ]),
+);
+const HELP_SURFACE_BG = {
+  default: 'rgba(12, 18, 30, 0.95)',
+  gray: 'rgb(17, 17, 19)',
+  light: 'rgb(255, 255, 255)',
+};
+const HELP_TRAY_CARD_BG = {
+  default: 'rgba(15, 23, 42, 0.97)',
+  gray: 'rgba(24, 24, 27, 0.97)',
+  light: 'rgba(255, 255, 255, 0.98)',
+};
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message) => console.log(`[e2e] ${message}`);
 
@@ -78,6 +101,18 @@ function readConfig(configPath) {
     return JSON.parse(fs.readFileSync(configPath, 'utf8'));
   } catch {
     return null;
+  }
+}
+
+async function waitFor(check, message, timeoutMs = 20000) {
+  const started = Date.now();
+  for (;;) {
+    const value = await Promise.resolve()
+      .then(() => check())
+      .catch(() => null);
+    if (value) return value;
+    if (Date.now() - started > timeoutMs) throw new Error(`Timed out: ${message}`);
+    await sleep(100);
   }
 }
 
@@ -136,6 +171,479 @@ async function dismissCyberBotBubble(page, locale) {
   await close.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
 }
 
+function expectedMoreHelpRows(copy) {
+  return [
+    { kind: 'item', label: copy.more_menu_shortcuts },
+    { kind: 'item', label: copy.more_menu_docs },
+    { kind: 'item', label: copy.more_menu_faq },
+    { kind: 'item', label: copy.more_menu_changelog },
+    { kind: 'item', label: copy.more_menu_report_issue },
+    { kind: 'item', label: copy.about_copy_diagnostics },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.github_star_idle },
+    { kind: 'item', label: copy.more_menu_website },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.more_menu_pin_tray },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.more_menu_updates },
+    { kind: 'item', label: copy.more_menu_about },
+  ];
+}
+
+function expectedTrayHelpRows(copy) {
+  return [
+    { kind: 'item', label: copy.native_menu_keyboardShortcuts },
+    { kind: 'item', label: copy.native_menu_docs },
+    { kind: 'item', label: copy.native_menu_faq },
+    { kind: 'item', label: copy.native_menu_changelog },
+    { kind: 'item', label: copy.native_menu_reportIssue },
+    { kind: 'item', label: copy.native_menu_copyDiagnostics },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.native_menu_star },
+    { kind: 'item', label: copy.native_menu_website },
+    { kind: 'item', label: copy.native_menu_donate },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.native_menu_pin },
+    { kind: 'separator' },
+    { kind: 'item', label: copy.native_menu_updates },
+    { kind: 'item', label: copy.native_menu_about },
+  ];
+}
+
+async function writeHelpAppearance(configPath, lang, surface) {
+  const current = readConfig(configPath);
+  assert.ok(current, 'the launcher configuration must exist before changing Help appearance');
+  const next = { ...current, language: lang, surfaceTheme: surface };
+  if (next.settings && typeof next.settings === 'object' && !Array.isArray(next.settings)) {
+    next.settings = { ...next.settings, language: lang, surfaceTheme: surface };
+  }
+  fs.writeFileSync(configPath, JSON.stringify(next, null, 2), 'utf8');
+}
+
+async function applyHelpAppearance(page, configPath, copy, lang, surface) {
+  const expectedHtmlLang = htmlLangFor(lang);
+  let lastError = null;
+  // The app watches its config file and sends a reload event; rewrite the
+  // snapshot if a self-triggered save made the watcher skip the first write.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await writeHelpAppearance(configPath, lang, surface);
+    try {
+      await waitFor(
+        () =>
+          page.evaluate(
+            ({ htmlLang, theme, moreLabel }) =>
+              document.documentElement.lang === htmlLang &&
+              document.documentElement.dataset.surface === theme &&
+              [...document.querySelectorAll('button[aria-label]')].some(
+                (button) => button.getAttribute('aria-label') === moreLabel,
+              ),
+            { htmlLang: expectedHtmlLang, theme: surface, moreLabel: copy.tooltip_more },
+          ),
+        `the ${lang}/${surface} interface to render`,
+        4000,
+      );
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      await sleep(200);
+    }
+  }
+  if (lastError) throw lastError;
+  await dismissCyberBotBubble(page, copy);
+}
+
+async function openTrayHelpWindow(app) {
+  await app.evaluate(() => globalThis.__cyberLauncherShots?.showTrayMenu());
+  const tray = await waitFor(
+    () =>
+      app
+        .windows()
+        .find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html')),
+    'the tray menu window',
+    20000,
+  );
+  await tray.waitForLoadState('domcontentloaded');
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
+    const ready = await tray
+      .evaluate(() => {
+        const stage = document.getElementById('stage');
+        return Boolean(
+          stage &&
+            !stage.classList.contains('is-offscreen') &&
+            document.querySelectorAll('#flyoutHelp .item-label').length > 0,
+        );
+      })
+      .catch(() => false);
+    if (ready) break;
+    await sleep(250);
+  }
+  await tray.waitForFunction(
+    () => {
+      const stage = document.getElementById('stage');
+      return Boolean(
+        stage &&
+          !stage.classList.contains('is-offscreen') &&
+          document.querySelectorAll('#flyoutHelp .item-label').length > 0,
+      );
+    },
+    undefined,
+    { timeout: 10000 },
+  );
+  return tray;
+}
+
+async function hideTrayHelpWindow(app) {
+  await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
+  await waitFor(
+    () => app.windows().every((candidate) => candidate.isClosed() || !candidate.url().includes('tray-menu.html')),
+    'the tray menu window to close',
+    10000,
+  );
+}
+
+function assertHelpRowGeometry(report, rows, expected, context) {
+  const actual = rows.map((row) =>
+    row.kind === 'separator' ? { kind: 'separator' } : { kind: 'item', label: row.label },
+  );
+  assert.deepEqual(actual, expected, `${context} rows differ from the standard: ${JSON.stringify(actual)}`);
+  for (const row of rows.filter((entry) => entry.kind === 'item')) {
+    assert.ok(
+      row.labelScroll <= row.labelClient + 1,
+      `${context} label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
+    );
+    assert.notEqual(row.textOverflow, 'ellipsis', `${context} label uses ellipsis: ${row.label}`);
+    assert.equal(row.whiteSpace, 'nowrap', `${context} label is not nowrap: ${row.label}`);
+    assert.ok(
+      row.rowLeft >= report.flyout.left - 1 &&
+        row.rowRight <= report.flyout.right + 1 &&
+        row.labelRight <= report.flyout.right + 1,
+      `${context} row leaves the flyout: ${row.label}`,
+    );
+  }
+}
+
+async function measureMoreHelp(page, copy, lang, surface) {
+  const context = `${lang}/${surface} More Help`;
+  const expected = expectedMoreHelpRows(copy);
+  const moreButton = page.getByRole('button', { name: copy.tooltip_more, exact: true }).first();
+  await moreButton.click();
+  const moreMenu = page
+    .locator('[role="menu"]')
+    .filter({ has: page.locator('button.more-menu-item') })
+    .first();
+  await moreMenu.waitFor({ state: 'visible', timeout: 5000 });
+  await sleep(180);
+  const menuBefore = await moreMenu.evaluate((element) => ({
+    height: element.getBoundingClientRect().height,
+    rows: element.querySelectorAll(':scope > button').length,
+    directChildren: element.children.length,
+  }));
+  const firstTopRow = await moreMenu.locator('button.more-menu-item').first().textContent();
+  assert.equal(firstTopRow?.trim(), copy.more_menu_donate, `${context} should keep Donate first`);
+
+  // The row opens on pointer hover and the click toggles, so a real mouse
+  // click both opens (mouseenter) and closes it again. Activate the click
+  // handler without moving the pointer over the row.
+  await moreMenu.locator('button[aria-haspopup="true"]').first().evaluate((button) => button.click());
+  const flyout = page
+    .locator('[role="menu"]')
+    .filter({ has: page.locator('.help-submenu-item') })
+    .first();
+  await flyout.waitFor({ state: 'visible', timeout: 5000 });
+  await sleep(220);
+
+  const report = await page.evaluate(() => {
+    const menus = [...document.querySelectorAll('[role="menu"]')];
+    const mainMenu = menus.find((menu) => menu.querySelector('button.more-menu-item'));
+    const flyoutNode = menus.find((menu) => menu.querySelector('.help-submenu-item'));
+    if (!mainMenu || !flyoutNode) return { error: 'missing More Help nodes' };
+    const mainRect = mainMenu.getBoundingClientRect();
+    const flyoutRect = flyoutNode.getBoundingClientRect();
+    const gap =
+      flyoutRect.left >= mainRect.right
+        ? flyoutRect.left - mainRect.right
+        : mainRect.left - flyoutRect.right;
+    const overlaps = !(
+      flyoutRect.right <= mainRect.left + 0.5 ||
+      flyoutRect.left >= mainRect.right - 0.5 ||
+      flyoutRect.bottom <= mainRect.top + 0.5 ||
+      flyoutRect.top >= mainRect.bottom - 0.5
+    );
+    const rows = [...flyoutNode.children].map((child) => {
+      if (!child.classList.contains('help-submenu-item')) return { kind: 'separator' };
+      const label = child.querySelector('span:not(.tooltip-shortcut)') ?? child.querySelector('span');
+      const icon = child.querySelector('svg');
+      const rowRect = child.getBoundingClientRect();
+      const labelRect = label?.getBoundingClientRect();
+      const labelStyle = label ? getComputedStyle(label) : null;
+      return {
+        kind: 'item',
+        label: label?.textContent?.trim() ?? '',
+        icon: icon?.getAttribute('class') ?? '',
+        labelScroll: label?.scrollWidth ?? 0,
+        labelClient: label?.clientWidth ?? 0,
+        rowLeft: rowRect.left,
+        rowRight: rowRect.right,
+        labelRight: labelRect?.right ?? 0,
+        whiteSpace: labelStyle?.whiteSpace ?? '',
+        textOverflow: labelStyle?.textOverflow ?? '',
+      };
+    });
+    return {
+      parentIsBody: flyoutNode.parentElement === document.body,
+      surface: document.documentElement.dataset.surface,
+      surfaceBg: getComputedStyle(flyoutNode).backgroundColor,
+      rows,
+      flyout: {
+        left: flyoutRect.left,
+        right: flyoutRect.right,
+        top: flyoutRect.top,
+        bottom: flyoutRect.bottom,
+        width: flyoutRect.width,
+        scrollWidth: flyoutNode.scrollWidth,
+        clientWidth: flyoutNode.clientWidth,
+      },
+      menuAfter: {
+        height: mainRect.height,
+        rows: mainMenu.querySelectorAll(':scope > button').length,
+        directChildren: mainMenu.children.length,
+      },
+      gap,
+      overlaps,
+      insideViewport:
+        flyoutRect.left >= -0.5 &&
+        flyoutRect.top >= -0.5 &&
+        flyoutRect.right <= window.innerWidth + 0.5 &&
+        flyoutRect.bottom <= window.innerHeight + 0.5,
+      noHorizontalOverflow: flyoutNode.scrollWidth <= flyoutNode.clientWidth + 1,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+    };
+  });
+  assert.ok(!report.error, `${context}: ${report.error}`);
+  assert.ok(report.parentIsBody, `${context} must portal to body`);
+  assert.equal(report.surface, surface, `${context} surface attribute mismatch`);
+  assert.equal(report.surfaceBg, HELP_SURFACE_BG[surface], `${context} surface background mismatch`);
+  assert.ok(
+    Math.abs(report.menuAfter.height - menuBefore.height) <= 0.5,
+    `${context} changed the More menu height: ${menuBefore.height} -> ${report.menuAfter.height}`,
+  );
+  assert.equal(report.menuAfter.rows, menuBefore.rows, `${context} changed the More menu rows`);
+  assert.equal(report.menuAfter.directChildren, menuBefore.directChildren, `${context} changed the More menu children`);
+  assert.ok(Math.abs(report.gap - 6) <= 1, `${context} gap is ${report.gap}px`);
+  assert.ok(!report.overlaps, `${context} overlaps the More menu`);
+  assert.ok(report.insideViewport, `${context} leaves the window`);
+  assert.ok(report.noHorizontalOverflow, `${context} overflows horizontally`);
+  assertHelpRowGeometry(report, report.rows, expected, context);
+  const website = report.rows.find((row) => row.kind === 'item' && row.label === copy.more_menu_website);
+  assert.ok(
+    website && website.icon.includes('lucide-gem') && !website.icon.includes('globe'),
+    `${context} website row must use the suite gem icon`,
+  );
+
+  await page.keyboard.press('Escape');
+  await waitFor(
+    () => page.locator('.help-submenu-item').count().then((count) => count === 0),
+    `${context} flyout to close on Escape`,
+  );
+  assert.ok(
+    (await page.locator('[role="menu"]').filter({ has: page.locator('button.more-menu-item') }).count()) > 0,
+    `${context} first Escape must keep the More menu open`,
+  );
+  await page.keyboard.press('Escape');
+  await waitFor(
+    () => page.locator('[role="menu"]').count().then((count) => count === 0),
+    `${context} More menu to close on the second Escape`,
+  );
+  return report;
+}
+
+async function measureTrayHelp(tray, page, copy, lang, surface, configPath) {
+  const context = `${lang}/${surface} tray Help`;
+  const expected = expectedTrayHelpRows(copy);
+  const expectedHtmlLang = htmlLangFor(lang);
+  await applyHelpAppearance(page, configPath, copy, lang, surface);
+  await waitFor(
+    () =>
+      tray.evaluate(
+        ({ surfaceTheme, firstLabel, htmlLang }) =>
+          document.documentElement.dataset.surface === surfaceTheme &&
+          document.documentElement.lang === htmlLang &&
+          document.querySelector('#flyoutHelp .item-label')?.textContent === firstLabel,
+        { surfaceTheme: surface, firstLabel: expected[0].label, htmlLang: expectedHtmlLang },
+      ),
+    `${context} labels`,
+  );
+
+  await tray.evaluate(() => {
+    const flyout = document.getElementById('flyoutHelp');
+    if (flyout?.classList.contains('is-open')) {
+      document.querySelector('[data-flyout-trigger="help"]')?.click();
+    }
+  });
+  await waitFor(
+    () => tray.evaluate(() => !document.getElementById('flyoutHelp')?.classList.contains('is-open')),
+    `${context} flyout to start closed`,
+  );
+  await tray.evaluate(() => {
+    document.querySelector('[data-flyout-trigger="help"]')?.click();
+  });
+  await waitFor(
+    () =>
+      tray.evaluate(() => {
+        const flyout = document.getElementById('flyoutHelp');
+        if (!flyout?.classList.contains('is-open')) return false;
+        const style = getComputedStyle(flyout);
+        return (
+          style.opacity === '1' &&
+          (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)')
+        );
+      }),
+    `${context} flyout to settle open`,
+  );
+
+  const report = await tray.evaluate(() => {
+    const card = document.getElementById('card');
+    const slot = document.getElementById('flyoutSlot');
+    const flyoutNode = document.getElementById('flyoutHelp');
+    const group = flyoutNode?.querySelector('.group');
+    if (!card || !slot || !flyoutNode || !group) return { error: 'missing tray Help nodes' };
+    const cardRect = card.getBoundingClientRect();
+    const slotRect = slot.getBoundingClientRect();
+    const flyoutRect = flyoutNode.getBoundingClientRect();
+    const rows = [...group.children].map((child) => {
+      if (child.classList.contains('submenu-divider')) return { kind: 'separator' };
+      const label = child.querySelector('.item-label');
+      const icon = child.querySelector('.item-ico svg');
+      const rowRect = child.getBoundingClientRect();
+      const labelRect = label?.getBoundingClientRect();
+      const labelStyle = label ? getComputedStyle(label) : null;
+      return {
+        kind: 'item',
+        label: label?.textContent?.trim() ?? '',
+        icon: icon?.outerHTML ?? '',
+        labelScroll: label?.scrollWidth ?? 0,
+        labelClient: label?.clientWidth ?? 0,
+        rowLeft: rowRect.left,
+        rowRight: rowRect.right,
+        labelRight: labelRect?.right ?? 0,
+        whiteSpace: labelStyle?.whiteSpace ?? '',
+        textOverflow: labelStyle?.textOverflow ?? '',
+      };
+    });
+    return {
+      rows,
+      surface: document.documentElement.dataset.surface,
+      htmlLang: document.documentElement.lang,
+      cardBackground: getComputedStyle(card).backgroundImage,
+      flyout: {
+        left: flyoutRect.left,
+        right: flyoutRect.right,
+        top: flyoutRect.top,
+        bottom: flyoutRect.bottom,
+        width: flyoutRect.width,
+        scrollWidth: flyoutNode.scrollWidth,
+        clientWidth: flyoutNode.clientWidth,
+      },
+      card: { left: cardRect.left, right: cardRect.right, width: cardRect.width },
+      slot: { left: slotRect.left, right: slotRect.right, width: slotRect.width },
+      side: document.getElementById('stage')?.dataset.flyoutSide,
+      insideViewport:
+        flyoutRect.left >= -0.5 &&
+        flyoutRect.top >= -0.5 &&
+        flyoutRect.right <= window.innerWidth + 0.5 &&
+        flyoutRect.bottom <= window.innerHeight + 0.5,
+      noHorizontalOverflow: flyoutNode.scrollWidth <= flyoutNode.clientWidth + 1,
+    };
+  });
+  assert.ok(!report.error, `${context}: ${report.error}`);
+  assert.equal(report.surface, surface, `${context} surface attribute mismatch`);
+  assert.equal(report.htmlLang, expectedHtmlLang, `${context} html lang mismatch`);
+  assert.ok(
+    report.cardBackground.includes(HELP_TRAY_CARD_BG[surface]),
+    `${context} card background is ${report.cardBackground}`,
+  );
+  assert.ok(
+    report.flyout.left >= report.slot.left - 1 &&
+      report.flyout.right <= report.slot.right + 1 &&
+      Math.abs(report.slot.width - 360) <= 1,
+    `${context} flyout does not fit its 360px slot: ${JSON.stringify(report.slot)}`,
+  );
+  assert.ok(report.flyout.width <= report.slot.width + 1, `${context} flyout is wider than its slot`);
+  assert.ok(Math.abs(report.card.width - 292) <= 1, `${context} card width is ${report.card.width}px`);
+  const gap =
+    report.side === 'left' ? report.card.left - report.flyout.right : report.flyout.left - report.card.right;
+  assert.ok(Math.abs(gap - 4) <= 1, `${context} gap is ${gap}px`);
+  assert.ok(report.insideViewport, `${context} leaves the window`);
+  assert.ok(report.noHorizontalOverflow, `${context} overflows horizontally`);
+  assertHelpRowGeometry(report, report.rows, expected, context);
+  const website = report.rows.find((row) => row.kind === 'item' && row.label === copy.native_menu_website);
+  assert.ok(
+    website && website.icon.includes('M6 3h12l4 6-10 12L2 9z') && !website.icon.includes('<circle'),
+    `${context} website row must use the suite diamond icon`,
+  );
+
+  await tray.evaluate(() => {
+    document.querySelector('[data-flyout-trigger="help"]')?.click();
+  });
+  await waitFor(
+    () => tray.evaluate(() => !document.getElementById('flyoutHelp')?.classList.contains('is-open')),
+    `${context} flyout to close`,
+  );
+  return report;
+}
+
+async function checkHelpMenus(app, page, configPath, restoreLanguage, restoreSurface) {
+  const results = {};
+  for (const lang of HELP_LANGUAGES) {
+    for (const surface of HELP_SURFACES) {
+      const copy = HELP_COPY[lang];
+      await applyHelpAppearance(page, configPath, copy, lang, surface);
+      results[`${lang}/${surface}`] = {
+        more: await measureMoreHelp(page, copy, lang, surface),
+      };
+    }
+  }
+  const tray = await openTrayHelpWindow(app);
+  try {
+    for (const lang of HELP_LANGUAGES) {
+      for (const surface of HELP_SURFACES) {
+        const copy = HELP_COPY[lang];
+        results[`${lang}/${surface}`].tray = await measureTrayHelp(
+          tray,
+          page,
+          copy,
+          lang,
+          surface,
+          configPath,
+        );
+      }
+    }
+  } finally {
+    await hideTrayHelpWindow(app);
+  }
+  await applyHelpAppearance(
+    page,
+    configPath,
+    HELP_COPY[restoreLanguage],
+    restoreLanguage,
+    restoreSurface,
+  );
+  for (const lang of HELP_LANGUAGES) {
+    for (const surface of HELP_SURFACES) {
+      const entry = results[`${lang}/${surface}`];
+      console.log(
+        `[e2e] Help ${lang}/${surface}: More ${Math.round(entry.more.flyout.width)}px, ` +
+          `tray card ${Math.round(entry.tray.card.width)}px / slot ${Math.round(entry.tray.slot.width)}px ` +
+          `(flyout ${Math.round(entry.tray.flyout.width)}px)`,
+      );
+    }
+  }
+  log('Help menus match the suite standard in six languages and three themes without clipping');
+}
+
 async function main() {
   const { lang, packaged, exe } = parseArgs(process.argv.slice(2));
   const language = LANGUAGE_REGISTRY.languages.find((entry) => entry.code === lang);
@@ -159,7 +667,13 @@ async function main() {
   let page = null;
 
   const launch = async () => {
-    const env = { ...process.env, CYBERLAUNCHER_USER_DATA_DIR: dataDir };
+    const env = {
+      ...process.env,
+      CYBERLAUNCHER_USER_DATA_DIR: dataDir,
+      // Exposes the app's own tray show/reveal paths so the Help flyout can be
+      // measured in the real tray window without a physical tray click.
+      CYBERLAUNCHER_SHOTS_HOOK: '1',
+    };
     // Force the built renderer/main pair and a plain Electron process.
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.VITE_DEV_SERVER_URL;
@@ -244,6 +758,14 @@ async function main() {
     const seededCard = page.locator('[data-app-card="true"]').filter({ hasText: SEEDED_APP.name });
     await seededCard.waitFor({ state: 'visible', timeout: 30000 });
     log('seeded shortcut is rendered after relaunch');
+
+    await checkHelpMenus(
+      app,
+      page,
+      configPath,
+      initial.language ?? lang,
+      initial.surfaceTheme ?? 'default',
+    );
 
     // ---- Phase 3: add a shortcut through real UI events ----
     await page.keyboard.press('Control+n');
