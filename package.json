@@ -26,7 +26,7 @@
     "test:tray-tooltip": "node --import tsx --test tests/tray-tooltip.test.ts",
     "test:drop-target": "node --import tsx --test tests/drop-target.test.ts",
     "test:release-notes": "node --import tsx --test tests/release-notes.test.ts",
-    "test:ui": "node --import tsx --test tests/ui-controls.test.ts tests/indexer-settings.test.tsx tests/accessible-names.test.ts tests/keyboard-inventory.test.ts tests/shortcuts-sheet.test.tsx tests/cyberbot-return-gesture.test.tsx tests/help-standard.test.ts",
+    "test:ui": "node --import tsx --test tests/ui-controls.test.ts tests/indexer-settings.test.tsx tests/settings-tabs.test.ts tests/accessible-names.test.ts tests/keyboard-inventory.test.ts tests/shortcuts-sheet.test.tsx tests/cyberbot-return-gesture.test.tsx tests/help-standard.test.ts",
     "test:hotspots": "node --import tsx --test tests/hotspot-gesture.test.ts tests/windows-hotspot-cursor.test.ts",
     "test:cyberbot": "node --import ./scripts/cyberbot-test-assets.mjs --import tsx --test tests/cyberbot.test.ts",
     "test:cybermanager": "node --import tsx --test tests/cybermanager-recommendation.test.ts",

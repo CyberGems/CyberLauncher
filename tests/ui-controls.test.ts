@@ -750,6 +750,60 @@ test('UI text keeps an 11px floor in renderer and tray stylesheets', () => {
   }
 });
 
+test('Settings tabs expose tablist/tabpanel semantics and keyboard navigation', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsStart = appSource.indexOf('settings-panel');
+  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
+  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+
+  assert.ok(settingsRegion.includes('role="tablist" aria-labelledby="settings-title"'));
+  assert.ok(settingsRegion.includes('role="tab"'));
+  assert.ok(settingsRegion.includes('aria-selected={active}'));
+  assert.ok(settingsRegion.includes('aria-controls={`settings-panel-${id}`}'));
+  assert.ok(settingsRegion.includes('tabIndex={active ? 0 : -1}'));
+  assert.ok(settingsRegion.includes('onKeyDown={event => handleSettingsTabKeyDown(event, id)}'));
+  assert.ok(appSource.includes('nextSettingsTab(visibleSettingsTabIds, currentTab, event.key)'));
+  assert.ok(appSource.includes('document.getElementById(`settings-tab-${next}`)?.focus()'));
+  assert.equal((settingsRegion.match(/role="tabpanel"/g) ?? []).length, 6);
+  for (const id of ['general', 'appearance', 'system', 'cyberbot', 'backup', 'indexer']) {
+    assert.ok(
+      settingsRegion.includes(`<section id="settings-panel-${id}" role="tabpanel" aria-labelledby="settings-tab-${id}"`),
+      `${id} panel must be labelled by its own tab`,
+    );
+  }
+});
+
+test('Settings sections share one wrapping header and accent-token selection states', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsStart = appSource.indexOf('settings-panel');
+  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
+  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+
+  assert.equal(settingsRegion.includes('blue-'), false, 'Settings panel must not hardcode blue utilities');
+  assert.equal(settingsRegion.includes('rgba(59,130,246'), false, 'Settings panel must not hardcode blue glow literals');
+  for (const className of ['settings-preset-selected', 'settings-preset-overlay', 'settings-accent-solid', 'settings-recording-state']) {
+    assert.ok(settingsRegion.includes(className), `${className} must drive the panel selection and recording states`);
+  }
+  assert.ok(settingsRegion.includes('settings-section-header'));
+  assert.ok(settingsRegion.includes('settings-section-heading'));
+  assert.ok(settingsRegion.includes('settings-section-desc'));
+  for (const match of settingsRegion.matchAll(/<h3[^>]*className="settings-section-title"/g)) {
+    const before = settingsRegion.slice(Math.max(0, (match.index ?? 0) - 320), match.index);
+    assert.ok(before.includes('settings-section-heading'), `section heading must sit in settings-section-heading: ${match[0]}`);
+  }
+
+  const css = readFileSync('src/index.css', 'utf8');
+  assert.match(css, /\.settings-section-header\s*\{[^}]*flex-wrap/);
+  assert.match(css, /\.settings-section-heading\s*\{[^}]*flex-1/);
+  for (const selector of ['.settings-preset-selected', '.settings-preset-overlay', '.settings-accent-solid', '.settings-recording-state']) {
+    const start = css.indexOf(`${selector} {`);
+    assert.ok(start > 0, `${selector} must be styled`);
+    const block = css.slice(start, css.indexOf('}', start));
+    assert.ok(block.includes('--color-accent'), `${selector} must use accent tokens`);
+    assert.equal(block.includes('blue-'), false, `${selector} must not use blue utilities`);
+  }
+});
+
 test('Settings navigation stacks into a tab bar on narrow windows', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
 

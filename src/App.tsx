@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { translations, TranslationKey } from './locales';
 import { formatRelativeTime } from './historyRelativeTime';
 import { applyRefreshedIcons } from './iconRefresh';
+import { getVisibleSettingsTabs, nextSettingsTab } from './settingsTabs';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
 import { shortcutFromKeyEvent } from '../shared/shortcuts';
@@ -2169,6 +2170,14 @@ export default function App() {
   const settingsContentRef = useRef<HTMLDivElement>(null);
   const settingsSearchInputRef = useRef<HTMLInputElement>(null);
   const settingsSearching = settingsSearchQuery.trim().length > 0;
+  const visibleSettingsTabIds = getVisibleSettingsTabs(SETTINGS_TAB_IDS, settingsTab, settingsSearching, settingsSearchMatches);
+  const handleSettingsTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentTab: SettingsTab) => {
+    const next = nextSettingsTab(visibleSettingsTabIds, currentTab, event.key);
+    if (!next) return;
+    event.preventDefault();
+    if (next !== currentTab) setSettingsTab(next);
+    document.getElementById(`settings-tab-${next}`)?.focus();
+  };
   const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].label) })), [t]);
   const handleSettingsSearchMatches = useCallback((counts: Record<string, number>) => {
     setSettingsSearchMatches(previous => Object.keys(counts).length === Object.keys(previous).length
@@ -11595,17 +11604,23 @@ export default function App() {
                     tabs={settingsSearchTabs} activeTab={settingsTab} onSelectTab={setSettingsTab}
                     captureFindShortcut={!isRecordingShortcut && !isRecordingCyberBotShortcut && !isRecordingAppShortcut}
                     onMatches={handleSettingsSearchMatches} contentRef={settingsContentRef} inputRef={settingsSearchInputRef} t={t} />
-                  <div className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
-                    {SETTINGS_TAB_IDS.filter(id => !settingsSearching || id === settingsTab || settingsSearchMatches[id] > 0).map(id => {
+                  <div role="tablist" aria-labelledby="settings-title" className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
+                    {visibleSettingsTabIds.map(id => {
                       const { label, icon: IconComponent } = SETTINGS_TABS[id];
+                      const active = settingsTab === id;
                       return (
                         <button
                           key={id}
+                          id={`settings-tab-${id}`}
                           type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-controls={`settings-panel-${id}`}
+                          tabIndex={active ? 0 : -1}
                           onClick={() => setSettingsTab(id)}
-                          aria-current={settingsTab === id ? 'true' : undefined}
+                          onKeyDown={event => handleSettingsTabKeyDown(event, id)}
                           className={`flex items-center gap-2.5 px-4 py-3.5 text-[13px] font-cyber font-semibold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
-                            settingsTab === id
+                            active
                               ? 'border-cyan-400 text-cyan-400 bg-cyan-500/5'
                               : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.01]'
                           }`}
@@ -11673,14 +11688,18 @@ export default function App() {
                     )}
                   </header>
 
-                {(settingsSearching || settingsTab === 'general') && (<section data-settings-search-tab="general" hidden={settingsTab !== 'general'} className="space-y-6">
+                {(settingsSearching || settingsTab === 'general') && (<section id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-search-tab="general" hidden={settingsTab !== 'general'} className="space-y-6">
                 {/* Language Selection Config */}
                 <div className="space-y-3">
-                  <h3 className="settings-section-title">
-                    <Globe aria-hidden="true" />
-                    {t('general_language')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_languageSectionDesc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 className="settings-section-title">
+                        <Globe aria-hidden="true" />
+                        {t('general_language')}
+                      </h3>
+                      <p className="settings-section-desc">{t('general_languageSectionDesc')}</p>
+                    </div>
+                  </div>
                   <div className="settings-choice-group">
                     {LANGUAGES.map(item => {
                       const isActive = language === item.code;
@@ -11699,7 +11718,6 @@ export default function App() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-slate-400">{t('general_language_desc')}</p>
                 </div>
 
                 <div className="flex items-center justify-between gap-6 settings-card">
@@ -11721,11 +11739,15 @@ export default function App() {
 
                 {/* Keyboard Shortcut Config */}
                 <div className="space-y-3">
-                  <h3 className="settings-section-title">
-                    <Keyboard aria-hidden="true" />
-                    {t('general_shortcut')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_shortcutSectionDesc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 className="settings-section-title">
+                        <Keyboard aria-hidden="true" />
+                        {t('general_shortcut')}
+                      </h3>
+                      <p className="settings-section-desc">{t('general_shortcutSectionDesc')}</p>
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -11752,7 +11774,7 @@ export default function App() {
                       onBlur={() => setIsRecordingShortcut(false)}
                       className={`flex-1 text-center px-4 py-3 rounded-xl text-sm font-medium outline-none transition-all ${
                         isRecordingShortcut 
-                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/50 shadow-[0_0_15px_rgba(59,130,246,0.3)]' 
+                          ? 'settings-recording-state' 
                           : 'bg-black/40 text-slate-300 hover:bg-white/5 border border-white/10 shadow-inner'
                       }`}
                     >
@@ -11779,16 +11801,19 @@ export default function App() {
                   {isRecordingShortcut && (
                     <p role="status" className="text-xs text-amber-300">{t('shortcut_recording_hint')}</p>
                   )}
-                  <p className="text-xs text-slate-400">{t('general_shortcut_desc')}</p>
                 </div>
 
                 {/* Monitor Selection */}
                 <div className="space-y-3">
-                  <h3 className="settings-section-title">
-                    <Monitor aria-hidden="true" />
-                    {t('general_monitor')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_monitorSectionDesc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 className="settings-section-title">
+                        <Monitor aria-hidden="true" />
+                        {t('general_monitor')}
+                      </h3>
+                      <p className="settings-section-desc">{t('general_monitorSectionDesc')}</p>
+                    </div>
+                  </div>
                   <div className="settings-choice-group flex-wrap">
                     <button
                       type="button"
@@ -11822,47 +11847,43 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-400">{t('general_monitor_desc')}</p>
                 </div>
 
                 {/* Help Tooltips Section */}
-                <div className="space-y-3">
-                  <h3 className="settings-section-title">
-                    <HelpCircle aria-hidden="true" />
-                    {t('general_tooltips')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_tooltipsSectionDesc')}</p>
-                  <div className="flex items-center justify-between gap-6 settings-card">
-                    <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                      <div className="settings-icon" aria-hidden="true">
-                        <HelpCircle />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="settings-row-title">{t('general_tooltips')}</h4>
-                        <p className="settings-row-desc">{t('general_tooltips_desc')}</p>
-                      </div>
+                <div className="flex items-center justify-between gap-6 settings-card">
+                  <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
+                    <div className="settings-icon" aria-hidden="true">
+                      <HelpCircle />
                     </div>
-                    <ToggleSwitch
-                      checked={enableTooltips}
-                      onChange={() => {
-                        const next = !enableTooltips;
-                        setEnableTooltips(next);
-                        if (!next) {
-                          window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
-                        }
-                      }}
-                      ariaLabel={t('general_tooltips')}
-                    />
+                    <div className="min-w-0">
+                      <h4 className="settings-row-title">{t('general_tooltips')}</h4>
+                      <p className="settings-row-desc">{t('general_tooltips_desc')}</p>
+                    </div>
                   </div>
+                  <ToggleSwitch
+                    checked={enableTooltips}
+                    onChange={() => {
+                      const next = !enableTooltips;
+                      setEnableTooltips(next);
+                      if (!next) {
+                        window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
+                      }
+                    }}
+                    ariaLabel={t('general_tooltips')}
+                  />
                 </div>
 
                 {/* Hotspots Section */}
                 <div className="space-y-4">
-                  <h3 className="settings-section-title">
-                    <MousePointer2 aria-hidden="true" />
-                    {t('general_hotspots')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('general_hotspotsDesc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 className="settings-section-title">
+                        <MousePointer2 aria-hidden="true" />
+                        {t('general_hotspots')}
+                      </h3>
+                      <p className="settings-section-desc">{t('general_hotspotsDesc')}</p>
+                    </div>
+                  </div>
                   
                   <div className="flex flex-col gap-4 settings-card">
                     <div className="flex flex-col md:flex-row gap-6 items-center">
@@ -11945,17 +11966,21 @@ export default function App() {
 
                 </section>)}
 
-                {(settingsSearching || settingsTab === 'appearance') && (<section data-settings-search-tab="appearance" hidden={settingsTab !== 'appearance'} className="space-y-6">
+                {(settingsSearching || settingsTab === 'appearance') && (<section id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-search-tab="appearance" hidden={settingsTab !== 'appearance'} className="space-y-6">
                 {/* Theme and accent tint share one card: the theme preview is
                     painted with the tint, so the two choices read together. */}
                 <div className="settings-card appearance-card space-y-5">
                 {/* Surface Theme Selector */}
                 <div className="space-y-3">
-                  <h3 id="settings-surface-theme" className="settings-section-title">
-                    <Layers aria-hidden="true" />
-                    {t('app_surface_title')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('app_surface_desc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 id="settings-surface-theme" className="settings-section-title">
+                        <Layers aria-hidden="true" />
+                        {t('app_surface_title')}
+                      </h3>
+                      <p className="settings-section-desc">{t('app_surface_desc')}</p>
+                    </div>
+                  </div>
                   <div role="group" aria-labelledby="settings-surface-theme" className="surface-theme-grid">
                     {([
                       { id: 'default', label: t('app_surface_default') },
@@ -12011,11 +12036,15 @@ export default function App() {
 
                 {/* Accent Tint Selector (kept active across all surface themes) */}
                 <div className="space-y-3">
-                  <h3 id="settings-accent-tint" className="settings-section-title">
-                    <Palette aria-hidden="true" />
-                    {t('app_tint_title')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('app_tint_desc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 id="settings-accent-tint" className="settings-section-title">
+                        <Palette aria-hidden="true" />
+                        {t('app_tint_title')}
+                      </h3>
+                      <p className="settings-section-desc">{t('app_tint_desc')}</p>
+                    </div>
+                  </div>
                   <div
                     role="radiogroup"
                     aria-labelledby="settings-accent-tint"
@@ -12066,11 +12095,15 @@ export default function App() {
                 <div className="space-y-4 settings-section-divider">
                   {/* Scale Selection */}
                   <div className="space-y-3">
-                    <h3 className="settings-section-title">
-                      <LayoutGrid aria-hidden="true" />
-                      {t('general_scale')}
-                    </h3>
-                    <p className="text-xs text-slate-400">{t('general_scaleSectionDesc')}</p>
+                    <div className="settings-section-header">
+                      <div className="settings-section-heading">
+                        <h3 className="settings-section-title">
+                          <LayoutGrid aria-hidden="true" />
+                          {t('general_scale')}
+                        </h3>
+                        <p className="settings-section-desc">{t('general_scaleSectionDesc')}</p>
+                      </div>
+                    </div>
                     <div className="flex items-center gap-4">
                       <input
                         type="range"
@@ -12081,15 +12114,18 @@ export default function App() {
                       />
                       <span className="text-xs text-cyan-400 font-mono w-10 text-right">{cardScale}%</span>
                     </div>
-                    <p className="text-xs text-slate-400">{t('general_scale_desc')}</p>
                   </div>
 
                   <div className="space-y-3 settings-section-divider">
-                    <h3 className="settings-section-title">
-                      <Eye aria-hidden="true" />
-                      {t('appearance_visible_items_title')}
-                    </h3>
-                    <p className="text-xs text-slate-400">{t('appearance_visibleItemsDesc')}</p>
+                    <div className="settings-section-header">
+                      <div className="settings-section-heading">
+                        <h3 className="settings-section-title">
+                          <Eye aria-hidden="true" />
+                          {t('appearance_visible_items_title')}
+                        </h3>
+                        <p className="settings-section-desc">{t('appearance_visibleItemsDesc')}</p>
+                      </div>
+                    </div>
                     <div className="space-y-2">
                       {/* Header Clock Toggle */}
                       <div className="flex items-center justify-between gap-6 settings-card">
@@ -12184,11 +12220,15 @@ export default function App() {
 
                 {/* Background Type Selector */}
                 <div className="space-y-3 settings-section-divider">
-                  <h3 id="settings-background-type" className="settings-section-title">
-                    <Wallpaper aria-hidden="true" />
-                    {t('app_bg_type')}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t('app_bg_typeDesc')}</p>
+                  <div className="settings-section-header">
+                    <div className="settings-section-heading">
+                      <h3 id="settings-background-type" className="settings-section-title">
+                        <Wallpaper aria-hidden="true" />
+                        {t('app_bg_type')}
+                      </h3>
+                      <p className="settings-section-desc">{t('app_bg_typeDesc')}</p>
+                    </div>
+                  </div>
                   <div role="group" aria-labelledby="settings-background-type" className="settings-choice-group flex-wrap">
                     {[
                       { id: 'image', icon: ImageIcon, label: t('app_bg_image') },
@@ -12215,11 +12255,15 @@ export default function App() {
                   {bgType === 'image' && (
                     <div className="space-y-4">
                       <div className="space-y-3">
-                        <h3 className="settings-section-title">
-                          <ImageIcon aria-hidden="true" />
-                          {t('app_bg_presets')}
-                        </h3>
-                        <p className="text-xs text-slate-400 -mt-1">{t('app_bg_presets_hint')}</p>
+                        <div className="settings-section-header">
+                          <div className="settings-section-heading">
+                            <h3 className="settings-section-title">
+                              <ImageIcon aria-hidden="true" />
+                              {t('app_bg_presets')}
+                            </h3>
+                            <p className="settings-section-desc">{t('app_bg_presets_hint')}</p>
+                          </div>
+                        </div>
                         <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                           {PRESET_IMAGES.map((img, i) => (
                             <button
@@ -12231,7 +12275,7 @@ export default function App() {
                               }}
                               aria-label={`${t('app_bg_image')} ${i + 1}`}
                               className={`aspect-video rounded-xl border-2 transition-all overflow-hidden relative cursor-pointer bg-[#0a0f18] ${
-                                bgImage === img ? 'border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]' : 'border-transparent hover:border-white/20'
+                                bgImage === img ? 'settings-preset-selected' : 'border-transparent hover:border-white/20'
                               }`}
                             >
                               <img
@@ -12241,7 +12285,7 @@ export default function App() {
                                 draggable={false}
                                 className="w-full h-full object-cover block select-none"
                               />
-                              {bgImage === img && <div className="absolute inset-0 bg-blue-500/20 pointer-events-none" />}
+                              {bgImage === img && <div className="absolute inset-0 settings-preset-overlay pointer-events-none" />}
                             </button>
                           ))}
 
@@ -12249,7 +12293,7 @@ export default function App() {
                           <div
                             className={`aspect-video rounded-xl border-2 transition-all overflow-hidden relative group/customslot ${
                               customSlotImage && bgImage === customSlotImage
-                                ? 'border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]'
+                                ? 'settings-preset-selected'
                                 : customSlotImage
                                   ? 'border-transparent hover:border-white/20'
                                   : 'border-dashed border-white/15 bg-black/40 hover:border-white/30 hover:bg-white/5'
@@ -12288,9 +12332,9 @@ export default function App() {
                                   )}
                                 </button>
 
-                                {/* Active selection blue tint overlay */}
+                                {/* Active selection accent tint overlay */}
                                 {bgImage === customSlotImage && (
-                                  <div className="absolute inset-0 bg-blue-500/20 pointer-events-none z-[1]" />
+                                  <div className="absolute inset-0 settings-preset-overlay pointer-events-none z-[1]" />
                                 )}
 
                                 {/* Permanent small X button in corner (top-right) */}
@@ -12327,7 +12371,7 @@ export default function App() {
                                         triggerPeek();
                                       }
                                     }}
-                                    className="flex items-center gap-1.5 bg-blue-600/90 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium shadow-lg hover:shadow-blue-500/30 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                                    className="settings-accent-solid flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer hover:scale-105 active:scale-95"
                                   >
                                     <FolderSearch className="w-3.5 h-3.5" />
                                     <span>{t('app_bg_browse')}</span>
@@ -12356,10 +12400,14 @@ export default function App() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                         <h3 className="settings-section-title">
-                           <Link aria-hidden="true" /> {t('app_bg_custom_url')}
-                         </h3>
-                         <p className="text-xs text-slate-400">{t('app_bg_customUrlDesc')}</p>
+                        <div className="settings-section-header">
+                          <div className="settings-section-heading">
+                            <h3 className="settings-section-title">
+                              <Link aria-hidden="true" /> {t('app_bg_custom_url')}
+                            </h3>
+                            <p className="settings-section-desc">{t('app_bg_customUrlDesc')}</p>
+                          </div>
+                        </div>
                          <div className="flex gap-2">
                            <input 
                              type="text" 
@@ -12385,11 +12433,13 @@ export default function App() {
                       </div>
                       
                       <div className="space-y-3 pt-4 border-t border-white/5">
-                        <div className="flex justify-between items-center">
-                          <h3 className="settings-section-title">
-                            {t('appearance_glass_level')}
-                          </h3>
-                          <p className="text-xs text-slate-400">{t('appearance_glassLevelDesc')}</p>
+                        <div className="settings-section-header">
+                          <div className="settings-section-heading">
+                            <h3 className="settings-section-title">
+                              {t('appearance_glass_level')}
+                            </h3>
+                            <p className="settings-section-desc">{t('appearance_glassLevelDesc')}</p>
+                          </div>
                           <span className="text-xs text-cyan-400 font-mono">{glassIntensity}%</span>
                         </div>
                         <input 
@@ -12403,15 +12453,17 @@ export default function App() {
                           }}
                           className="settings-slider w-full"
                         />
-                        <p className="text-xs text-slate-400">
+                        <p className="settings-section-desc">
                           {t('appearance_glass_hint')}
                         </p>
                       </div>
 
                       <div className="space-y-3 pt-4 border-t border-white/5">
-                        <div className="flex justify-between items-center">
-                          <h3 className="settings-section-title">{t('app_opacity')}</h3>
-                          <p className="text-xs text-slate-400">{t('app_opacityDesc')}</p>
+                        <div className="settings-section-header">
+                          <div className="settings-section-heading">
+                            <h3 className="settings-section-title">{t('app_opacity')}</h3>
+                            <p className="settings-section-desc">{t('app_opacityDesc')}</p>
+                          </div>
                           <span className="text-xs text-cyan-400 font-mono">{bgOpacity}%</span>
                         </div>
                         <input 
@@ -12425,7 +12477,7 @@ export default function App() {
                           }}
                           className="settings-slider w-full"
                         />
-                        <p className="text-xs text-slate-400">
+                        <p className="settings-section-desc">
                           {t('appearance_opacity_hint')}
                         </p>
                       </div>
@@ -12434,11 +12486,15 @@ export default function App() {
 
                   {bgType === 'gradient' && (
                     <div className="space-y-3">
-                      <h3 className="settings-section-title">
-                        <Palette aria-hidden="true" />
-                        {t('appearance_gradients')}
-                      </h3>
-                      <p className="text-xs text-slate-400">{t('appearance_gradientsDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <Palette aria-hidden="true" />
+                            {t('appearance_gradients')}
+                          </h3>
+                          <p className="settings-section-desc">{t('appearance_gradientsDesc')}</p>
+                        </div>
+                      </div>
                       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                         {PRESET_GRADIENTS.map((grad, i) => (
                           <button
@@ -12448,7 +12504,7 @@ export default function App() {
                               triggerPeek();
                             }}
                             className={`h-20 rounded-xl border-2 transition-all cursor-pointer ${
-                              bgGradient === grad ? 'border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.3)]' : 'border-transparent hover:border-white/20'
+                              bgGradient === grad ? 'settings-preset-selected' : 'border-transparent hover:border-white/20'
                             }`}
                             style={{ backgroundImage: surfaceTheme === 'light' ? PRESET_GRADIENTS_LIGHT[i] : grad }}
                           />
@@ -12461,7 +12517,7 @@ export default function App() {
 
                 </section>)}
 
-                {(settingsSearching || settingsTab === 'system') && (<section data-settings-search-tab="system" hidden={settingsTab !== 'system'} className="space-y-6">
+                {(settingsSearching || settingsTab === 'system') && (<section id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" data-settings-search-tab="system" hidden={settingsTab !== 'system'} className="space-y-6">
                 {/* Sistema Section */}
                 <div className="space-y-3 pb-2">
                   <div className="flex flex-col gap-2">
@@ -12688,12 +12744,14 @@ export default function App() {
 
                     {/* System Health Alerts Section */}
                     <div className="space-y-3 settings-section-divider">
-                      <div className="flex justify-between items-center">
-                        <h3 className="settings-section-title">
-                          <Activity aria-hidden="true" />
-                          {t('sys_alerts_title')}
-                        </h3>
-                        <p className="text-xs text-slate-400">{t('sys_alertsSectionDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <Activity aria-hidden="true" />
+                            {t('sys_alerts_title')}
+                          </h3>
+                          <p className="settings-section-desc">{t('sys_alertsSectionDesc')}</p>
+                        </div>
                       </div>
 
                       <div className="flex flex-col gap-2">
@@ -12841,13 +12899,17 @@ export default function App() {
 
                 </section>)}
 
-                {(settingsSearching || settingsTab === 'cyberbot') && (<section data-settings-search-tab="cyberbot" hidden={settingsTab !== 'cyberbot'} className="space-y-6">
+                {(settingsSearching || settingsTab === 'cyberbot') && (<section id="settings-panel-cyberbot" role="tabpanel" aria-labelledby="settings-tab-cyberbot" data-settings-search-tab="cyberbot" hidden={settingsTab !== 'cyberbot'} className="space-y-6">
                 <div className="space-y-6 pb-2">
                   <section className="space-y-3" aria-labelledby="settings-integrated-cyberbot">
-                    <h3 id="settings-integrated-cyberbot" className="settings-section-title">
-                      <Bot aria-hidden="true" />
-                      {t('cyberbot_settings_title')}
-                    </h3>
+                    <div className="settings-section-header">
+                      <div className="settings-section-heading">
+                        <h3 id="settings-integrated-cyberbot" className="settings-section-title">
+                          <Bot aria-hidden="true" />
+                          {t('cyberbot_settings_title')}
+                        </h3>
+                      </div>
+                    </div>
                     <div className="flex items-center justify-between gap-6 settings-card">
                       <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="settings-row-desc">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
                       <ToggleSwitch
@@ -13120,10 +13182,14 @@ export default function App() {
                   </section>
                   {isElectron && (
                     <section className="space-y-3 settings-section-divider" aria-labelledby="settings-floating-cyberbot">
-                      <h3 id="settings-floating-cyberbot" className="settings-section-title">
-                        <Monitor aria-hidden="true" />
-                        {t('cyberbot_floating_title')}
-                      </h3>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 id="settings-floating-cyberbot" className="settings-section-title">
+                            <Monitor aria-hidden="true" />
+                            {t('cyberbot_floating_title')}
+                          </h3>
+                        </div>
+                      </div>
                       <div className="flex items-center justify-between gap-6 settings-card">
                         <p className="settings-row-desc">{t('cyberbot_floating_desc')}</p>
                         <ToggleSwitch
@@ -13241,15 +13307,19 @@ export default function App() {
                 </div>
                 </section>)}
 
-                {(settingsSearching || settingsTab === 'backup') && (<section data-settings-search-tab="backup" hidden={settingsTab !== 'backup'} className="space-y-6">
+                {(settingsSearching || settingsTab === 'backup') && (<section id="settings-panel-backup" role="tabpanel" aria-labelledby="settings-tab-backup" data-settings-search-tab="backup" hidden={settingsTab !== 'backup'} className="space-y-6">
                   <div className="space-y-6">
                     {/* Sección 1: Copias de Seguridad */}
                     <div className="space-y-3">
-                      <h3 className="settings-section-title">
-                        <FileJson aria-hidden="true" />
-                        {t('backup_section_backup')}
-                      </h3>
-                      <p className="text-xs text-slate-400">{t('backup_section_backupDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <FileJson aria-hidden="true" />
+                            {t('backup_section_backup')}
+                          </h3>
+                          <p className="settings-section-desc">{t('backup_section_backupDesc')}</p>
+                        </div>
+                      </div>
 
                       <div className="flex flex-col gap-2">
                         {/* Exportar */}
@@ -13301,12 +13371,14 @@ export default function App() {
 
                     {/* Sección Respaldo Automático Programado */}
                     <div className="space-y-3 settings-section-divider">
-                      <div className="flex items-center justify-between">
-                        <h3 className="settings-section-title">
-                          <Archive aria-hidden="true" />
-                          {t('backup_auto_title')}
-                        </h3>
-                        <p className="text-xs text-slate-400">{t('backup_autoDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <Archive aria-hidden="true" />
+                            {t('backup_auto_title')}
+                          </h3>
+                          <p className="settings-section-desc">{t('backup_autoDesc')}</p>
+                        </div>
                         {isElectron && (
                           <button
                             type="button"
@@ -13320,10 +13392,6 @@ export default function App() {
                       </div>
 
                       <div className="settings-card space-y-4">
-                        <p className="settings-row-desc">
-                          {t('backup_auto_desc')}
-                        </p>
-
                         {/* Switch Activar/Desactivar Respaldo Programado */}
                         <div className="flex items-center justify-between gap-4 pt-1">
                           <div className="space-y-0.5 flex-1 min-w-0 pr-4">
@@ -13534,10 +13602,14 @@ export default function App() {
 
                     {/* Sección 2: Mantenimiento de Caché de Iconos */}
                     <div className="space-y-3 settings-section-divider">
-                      <h3 className="settings-section-title">
-                        <RefreshCw aria-hidden="true" />
-                        {t('backup_section_maintenance')}
-                      </h3>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <RefreshCw aria-hidden="true" />
+                            {t('backup_section_maintenance')}
+                          </h3>
+                        </div>
+                      </div>
 
                       <div className="flex flex-col gap-4 settings-card">
                         <p className="settings-row-desc">
@@ -13600,11 +13672,15 @@ export default function App() {
 
                     {/* Sección 3: Almacenamiento y Diagnóstico */}
                     <div className="space-y-3 settings-section-divider">
-                      <h3 className="settings-section-title">
-                        <FolderOpen aria-hidden="true" />
-                        {t('backup_section_storage')}
-                      </h3>
-                      <p className="text-xs text-slate-400">{t('backup_section_storageDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <FolderOpen aria-hidden="true" />
+                            {t('backup_section_storage')}
+                          </h3>
+                          <p className="settings-section-desc">{t('backup_section_storageDesc')}</p>
+                        </div>
+                      </div>
 
                       <div className="flex flex-col gap-2">
                         {/* Carpeta de Datos */}
@@ -13668,11 +13744,15 @@ export default function App() {
 
                     {/* Sección 4: Restablecimiento de fábrica */}
                     <div className="space-y-3 settings-section-divider">
-                      <h3 className="settings-section-title">
-                        <AlertTriangle aria-hidden="true" />
-                        {t('backup_section_reset')}
-                      </h3>
-                      <p className="text-xs text-slate-400">{t('backup_section_resetDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <AlertTriangle aria-hidden="true" />
+                            {t('backup_section_reset')}
+                          </h3>
+                          <p className="settings-section-desc">{t('backup_section_resetDesc')}</p>
+                        </div>
+                      </div>
 
                       <div className="flex flex-col gap-3 bg-amber-500/[0.04] p-4 rounded-xl border border-amber-500/20 hover:border-amber-500/35 transition-colors">
                         <div className="flex items-start justify-between gap-4">
@@ -13703,7 +13783,7 @@ export default function App() {
                 </section>)}
 
                 {(settingsSearching || settingsTab === 'indexer') && (
-                  <div data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="space-y-6">
+                  <section id="settings-panel-indexer" role="tabpanel" aria-labelledby="settings-tab-indexer" data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="space-y-6">
                     {/* Stats Card */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="settings-card flex flex-col items-start gap-1">
@@ -13736,12 +13816,14 @@ export default function App() {
 
                     {/* Slider for Depth */}
                     <div className="settings-card space-y-3 text-left">
-                      <div className="flex justify-between items-center">
-                        <h3 className="settings-section-title">
-                          <SlidersHorizontal aria-hidden="true" />
-                          {t('idx_scan_depth')}
-                        </h3>
-                        <p className="text-xs text-slate-400">{t('idx_scanDepthDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <SlidersHorizontal aria-hidden="true" />
+                            {t('idx_scan_depth')}
+                          </h3>
+                          <p className="settings-section-desc">{t('idx_scanDepthDesc')}</p>
+                        </div>
                         <span className="text-xs font-cyber font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
                           {t('idx_level')} {indexerSettings.maxDepth}
                         </span>
@@ -13807,11 +13889,15 @@ export default function App() {
 
                     {/* Discovered System Drives */}
                     <div className="space-y-3.5 text-left">
-                      <h3 className="settings-section-title">
-                        <HardDrive aria-hidden="true" />
-                        {t('idx_drives_detected')}
-                      </h3>
-                      <p className="text-xs text-slate-400">{t('idx_drivesDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <HardDrive aria-hidden="true" />
+                            {t('idx_drives_detected')}
+                          </h3>
+                          <p className="settings-section-desc">{t('idx_drivesDesc')}</p>
+                        </div>
+                      </div>
                       <div className="flex flex-wrap gap-2.5">
                         {systemDrives.map((drive) => {
                           const coverage = driveIndexCoverage(drive, indexerSettings.paths);
@@ -13854,12 +13940,14 @@ export default function App() {
 
                     {/* Authorized Folders Chip List */}
                     <div className="space-y-3 text-left">
-                      <div className="flex justify-between items-center">
-                        <h3 className="settings-section-title">
-                          <FolderOpen aria-hidden="true" />
-                          {t('idx_folders_authorized')}
-                        </h3>
-                        <p className="text-xs text-slate-400">{t('idx_foldersDesc')}</p>
+                      <div className="settings-section-header">
+                        <div className="settings-section-heading">
+                          <h3 className="settings-section-title">
+                            <FolderOpen aria-hidden="true" />
+                            {t('idx_folders_authorized')}
+                          </h3>
+                          <p className="settings-section-desc">{t('idx_foldersDesc')}</p>
+                        </div>
                         <button
                           onClick={handleAddFolder}
                           disabled={!indexerSettings.enabled}
@@ -13901,7 +13989,7 @@ export default function App() {
                         </div>
                       )}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {/* (CyberTray Section removed) */}
