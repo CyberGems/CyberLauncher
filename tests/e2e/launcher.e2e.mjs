@@ -116,6 +116,21 @@ async function waitFor(check, message, timeoutMs = 20000) {
   }
 }
 
+async function waitForMenuSettled(locator, label) {
+  await waitFor(
+    () =>
+      locator.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return (
+          style.opacity === '1' &&
+          (style.transform === 'none' || style.transform === 'matrix(1, 0, 0, 1, 0, 0)')
+        );
+      }),
+    label,
+    5000,
+  );
+}
+
 async function waitForConfig(configPath, predicate, label, timeoutMs = 20000) {
   const started = Date.now();
   let last = null;
@@ -351,7 +366,7 @@ async function measureMoreHelp(page, copy, lang, surface) {
     .filter({ has: page.locator('button.more-menu-item') })
     .first();
   await moreMenu.waitFor({ state: 'visible', timeout: 5000 });
-  await sleep(180);
+  await waitForMenuSettled(moreMenu, `${context} More menu to settle`);
   const menuBefore = await moreMenu.evaluate((element) => ({
     height: element.getBoundingClientRect().height,
     rows: element.querySelectorAll(':scope > button').length,
@@ -369,7 +384,7 @@ async function measureMoreHelp(page, copy, lang, surface) {
     .filter({ has: page.locator('.help-submenu-item') })
     .first();
   await flyout.waitFor({ state: 'visible', timeout: 5000 });
-  await sleep(220);
+  await waitForMenuSettled(flyout, `${context} More Help flyout to settle`);
 
   const report = await page.evaluate(() => {
     const menus = [...document.querySelectorAll('[role="menu"]')];
