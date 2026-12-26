@@ -166,10 +166,6 @@
       "value": "https://example.com/background.jpg",
       "reason": "Literal URL example"
     },
-    "idx_status_online": {
-      "value": "System online",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
     "stat_online": {
       "value": "ONLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"

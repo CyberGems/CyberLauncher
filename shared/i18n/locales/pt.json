@@ -330,7 +330,7 @@
   "idx_title": "Índice global",
   "idx_master": "SERVIÇO DE PESQUISA INDEXADA",
   "idx_master_desc": "Ativar indexação global de arquivos em segundo plano com velocidade comparável ao Everything.",
-  "idx_status_online": "Sistema online",
+  "idx_status_online": "Ativo",
   "idx_status_offline": "Desativado",
   "idx_status_label": "Status do mecanismo",
   "idx_status_registered": "Arquivos indexados",

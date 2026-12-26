@@ -794,7 +794,17 @@ test('Settings sections share one wrapping header and accent-token selection sta
 
   const css = readFileSync('src/index.css', 'utf8');
   assert.match(css, /\.settings-section-header\s*\{[^}]*flex-wrap/);
+  assert.match(css, /\.settings-section-header\s*\{[^}]*border-bottom/);
   assert.match(css, /\.settings-section-heading\s*\{[^}]*flex-1/);
+  const sectionTitleStart = css.indexOf('.settings-section-title {');
+  const sectionTitleBlock = css.slice(sectionTitleStart, css.indexOf('}', sectionTitleStart));
+  assert.match(sectionTitleBlock, /font-size:\s*15px/);
+  assert.match(sectionTitleBlock, /text-slate-100/);
+  const sectionTitleIconStart = css.indexOf('.settings-section-title > svg {');
+  assert.ok(sectionTitleIconStart > 0, 'section title icons need their own accent tile style');
+  const sectionTitleIconBlock = css.slice(sectionTitleIconStart, css.indexOf('}', sectionTitleIconStart));
+  assert.ok(sectionTitleIconBlock.includes('--color-accent'), 'section title icons must use accent tokens');
+  assert.ok(sectionTitleIconBlock.includes('background-color'), 'section title icons must sit in a visible chip');
   for (const selector of ['.settings-preset-selected', '.settings-preset-overlay', '.settings-accent-solid', '.settings-recording-state']) {
     const start = css.indexOf(`${selector} {`);
     assert.ok(start > 0, `${selector} must be styled`);
