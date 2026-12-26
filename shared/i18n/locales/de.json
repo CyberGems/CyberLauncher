@@ -330,7 +330,7 @@
   "idx_title": "Globaler Index",
   "idx_master": "INDEXIERTER SUCHDIENST",
   "idx_master_desc": "Globale Dateiindexierung im Hintergrund mit Everything-ähnlicher Geschwindigkeit aktivieren.",
-  "idx_status_online": "System online",
+  "idx_status_online": "Aktiv",
   "idx_status_offline": "Deaktiviert",
   "idx_status_label": "Status der Suchmaschine",
   "idx_status_registered": "Indexierte Dateien",

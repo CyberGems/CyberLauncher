@@ -330,7 +330,7 @@
   "idx_title": "Index global",
   "idx_master": "SERVICE DE RECHERCHE INDEXÉE",
   "idx_master_desc": "Activer l’indexation globale en arrière-plan avec une vitesse comparable à Everything.",
-  "idx_status_online": "Système en ligne",
+  "idx_status_online": "Actif",
   "idx_status_offline": "Désactivé",
   "idx_status_label": "État du moteur",
   "idx_status_registered": "Fichiers indexés",
