@@ -63,7 +63,12 @@ export function searchSettingsCards(root: HTMLElement, tabs: readonly SettingsSe
   for (const section of root.querySelectorAll<HTMLElement>('[data-settings-search-tab]')) {
     const tab = section.dataset.settingsSearchTab!;
     const label = tabs.find(item => item.id === tab)?.label ?? '';
+    if (section.closest('[data-settings-search-skip]')) continue;
     for (const card of settingBlocks(section)) {
+      if (card.closest('[data-settings-search-skip]')) {
+        card.removeAttribute('data-settings-search-hidden');
+        continue;
+      }
       if (!searchable(card, card)) { card.removeAttribute('data-settings-search-hidden'); continue; }
       const nodes: Text[] = [];
       const walker = root.ownerDocument.createTreeWalker(card, 4);
