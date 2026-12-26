@@ -210,46 +210,39 @@ function expectedTrayHelpRows(copy) {
   ];
 }
 
-async function writeHelpAppearance(configPath, lang, surface) {
+async function applyHelpAppearance(app, page, configPath, copy, lang, surface) {
   const current = readConfig(configPath);
   assert.ok(current, 'the launcher configuration must exist before changing Help appearance');
   const next = { ...current, language: lang, surfaceTheme: surface };
   if (next.settings && typeof next.settings === 'object' && !Array.isArray(next.settings)) {
     next.settings = { ...next.settings, language: lang, surfaceTheme: surface };
   }
-  fs.writeFileSync(configPath, JSON.stringify(next, null, 2), 'utf8');
-}
-
-async function applyHelpAppearance(page, configPath, copy, lang, surface) {
+  const saved = await page.evaluate(async (config) => window.electronAPI.saveConfig(config), next);
+  assert.equal(saved, true, `saveConfig must accept ${lang}/${surface}`);
+  // Save through the app's own API, then send the same reload event the file
+  // watcher emits so the renderer picks up the new language and surface
+  // without going through a page reload (whose beforeunload would rewrite
+  // the stale React snapshot over the saved config).
+  await app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find(
+      (candidate) => !candidate.isDestroyed() && /\/index\.html(?:[?#]|$)/.test(candidate.webContents.getURL()),
+    );
+    win?.webContents.send('reload-config');
+  });
   const expectedHtmlLang = htmlLangFor(lang);
-  let lastError = null;
-  // The app watches its config file and sends a reload event; rewrite the
-  // snapshot if a self-triggered save made the watcher skip the first write.
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    await writeHelpAppearance(configPath, lang, surface);
-    try {
-      await waitFor(
-        () =>
-          page.evaluate(
-            ({ htmlLang, theme, moreLabel }) =>
-              document.documentElement.lang === htmlLang &&
-              document.documentElement.dataset.surface === theme &&
-              [...document.querySelectorAll('button[aria-label]')].some(
-                (button) => button.getAttribute('aria-label') === moreLabel,
-              ),
-            { htmlLang: expectedHtmlLang, theme: surface, moreLabel: copy.tooltip_more },
+  await waitFor(
+    () =>
+      page.evaluate(
+        ({ htmlLang, theme, moreLabel }) =>
+          document.documentElement.lang === htmlLang &&
+          document.documentElement.dataset.surface === theme &&
+          [...document.querySelectorAll('button[aria-label]')].some(
+            (button) => button.getAttribute('aria-label') === moreLabel,
           ),
-        `the ${lang}/${surface} interface to render`,
-        4000,
-      );
-      lastError = null;
-      break;
-    } catch (error) {
-      lastError = error;
-      await sleep(200);
-    }
-  }
-  if (lastError) throw lastError;
+        { htmlLang: expectedHtmlLang, theme: surface, moreLabel: copy.tooltip_more },
+      ),
+    `the ${lang}/${surface} interface to render`,
+  );
   await dismissCyberBotBubble(page, copy);
 }
 
@@ -460,11 +453,11 @@ async function measureMoreHelp(page, copy, lang, surface) {
   return report;
 }
 
-async function measureTrayHelp(tray, page, copy, lang, surface, configPath) {
+async function measureTrayHelp(tray, app, page, copy, lang, surface, configPath) {
   const context = `${lang}/${surface} tray Help`;
   const expected = expectedTrayHelpRows(copy);
   const expectedHtmlLang = htmlLangFor(lang);
-  await applyHelpAppearance(page, configPath, copy, lang, surface);
+  await applyHelpAppearance(app, page, configPath, copy, lang, surface);
   await waitFor(
     () =>
       tray.evaluate(
@@ -600,7 +593,7 @@ async function checkHelpMenus(app, page, configPath, restoreLanguage, restoreSur
   for (const lang of HELP_LANGUAGES) {
     for (const surface of HELP_SURFACES) {
       const copy = HELP_COPY[lang];
-      await applyHelpAppearance(page, configPath, copy, lang, surface);
+      await applyHelpAppearance(app, page, configPath, copy, lang, surface);
       results[`${lang}/${surface}`] = {
         more: await measureMoreHelp(page, copy, lang, surface),
       };
@@ -613,6 +606,7 @@ async function checkHelpMenus(app, page, configPath, restoreLanguage, restoreSur
         const copy = HELP_COPY[lang];
         results[`${lang}/${surface}`].tray = await measureTrayHelp(
           tray,
+          app,
           page,
           copy,
           lang,
@@ -625,6 +619,7 @@ async function checkHelpMenus(app, page, configPath, restoreLanguage, restoreSur
     await hideTrayHelpWindow(app);
   }
   await applyHelpAppearance(
+    app,
     page,
     configPath,
     HELP_COPY[restoreLanguage],
