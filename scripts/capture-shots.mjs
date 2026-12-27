@@ -238,6 +238,42 @@ async function assertScene(page, check, what, arg) {
 }
 
 /**
+ * Refuses to publish the Settings -> General capture unless the drawer is
+ * open on the General tab, in the requested language, with its real title,
+ * search field and selected language visible (SUITE-CAPTURES "Verify before
+ * saving").
+ */
+async function assertSettingsGeneralScene(page, lang, locale) {
+  const state = await page.evaluate(() => {
+    const panel = document.querySelector('.settings-panel');
+    if (!panel) return { ok: false, why: 'the settings panel is not open' };
+    const active = panel.querySelector('[role="tab"][aria-selected="true"]');
+    const search = panel.querySelector('.settings-search-input');
+    return {
+      ok: true,
+      title: panel.querySelector('#settings-title')?.textContent?.trim() || '',
+      activeId: active?.id || '',
+      activeLabel: active?.textContent?.trim() || '',
+      pageTitle: panel.querySelector('.settings-page-title')?.textContent?.trim() || '',
+      pageDesc: panel.querySelector('.settings-page-desc')?.textContent?.trim() || '',
+      searchPlaceholder: search?.getAttribute('placeholder') || '',
+      selectedLanguage: panel.querySelector('#settings-panel-general .settings-choice-group button[aria-pressed="true"]')?.textContent?.trim() || '',
+      visible: panel.getBoundingClientRect().width > 0,
+    };
+  });
+  if (!state.ok) throw new Error(`Capture assertion failed: ${state.why}.`);
+  const problems = [];
+  if (!state.visible) problems.push('the settings drawer has no size');
+  if (state.title !== locale.settings_title) problems.push(`title ${JSON.stringify(state.title)} != ${JSON.stringify(locale.settings_title)}`);
+  if (state.activeId !== 'settings-tab-general' || state.activeLabel !== locale.tab_general) problems.push(`active tab ${state.activeId}/${state.activeLabel}`);
+  if (state.pageTitle !== locale.tab_general) problems.push(`page title ${JSON.stringify(state.pageTitle)}`);
+  if (state.pageDesc !== locale.tab_general_desc) problems.push(`page description ${JSON.stringify(state.pageDesc)}`);
+  if (state.searchPlaceholder !== locale.settings_search_placeholder) problems.push(`search placeholder ${JSON.stringify(state.searchPlaceholder)}`);
+  if (state.selectedLanguage !== LANG_LABELS[lang]) problems.push(`selected language ${JSON.stringify(state.selectedLanguage)}`);
+  if (problems.length) throw new Error(`Capture assertion failed: ${problems.join('; ')}.`);
+}
+
+/**
  * Switches the live surface and waits for the shell attribute (and its
  * first-paint token) to follow. The config file is patched directly: the
  * main process only broadcasts reload-config for external file changes
@@ -699,14 +735,31 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // windows: hiding and re-showing the main window destabilizes focus,
     // and the settings capture needs it stable.
     await page.keyboard.press('Control+,');
-    const activeTab = page.locator('button[aria-current="true"]');
-    await activeTab.waitFor({ state: 'visible' });
+    const settingsPanel = page.locator('.settings-panel');
+    await settingsPanel.waitFor({ state: 'visible', timeout: 10000 });
+    await settingsPanel.locator('[role="tab"][aria-selected="true"]').waitFor({ state: 'visible' });
     await dismissToast();
+    await assertSettingsGeneralScene(page, lang, locale);
     await capture(page, outDir, `settings-general-${lang}.png`, { lang, view: 'settings-general' }, manifest);
 
-    const tabs = activeTab.locator('..').locator('button');
-    await tabs.nth(1).click();
-    await page.waitForTimeout(250);
+    await page.locator('#settings-tab-appearance').click();
+    await page.waitForTimeout(350);
+    await assertScene(
+      page,
+      (expected) => {
+        const panel = document.querySelector('.settings-panel');
+        const active = panel?.querySelector('[role="tab"][aria-selected="true"]');
+        const section = panel?.querySelector('#settings-panel-appearance');
+        if (!panel || active?.id !== 'settings-tab-appearance' || !section || section.hidden) {
+          return { ok: false, why: 'the Appearance tab is not active' };
+        }
+        const title = panel.querySelector('.settings-page-title')?.textContent?.trim();
+        if (title !== expected.title) return { ok: false, why: `page title ${JSON.stringify(title)}` };
+        return { ok: true };
+      },
+      'settings appearance scene',
+      { title: locale.tab_appearance },
+    );
     await dismissToast();
     await capture(page, outDir, `settings-appearance-${lang}.png`, { lang, view: 'settings-appearance' }, manifest);
 
@@ -815,6 +868,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await exportWebsiteWebp(outDir, webpOut, lang, 'terminal', `terminal-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'system', `system-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'storage', `storage-${lang}.png`);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'settings', `settings-general-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'cyberbot', `cyberbot-${lang}.png`, null);
       await exportWebsiteWebp(outDir, webpOut, lang, 'tray-menu', `tray-menu-${lang}.png`, null);
       await exportWebsiteWebp(outDir, webpOut, lang, 'tray-menu-light', `tray-menu-light-${lang}.png`, null);
