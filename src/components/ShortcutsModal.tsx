@@ -199,8 +199,8 @@ export function ShortcutsModal({
         </div>
 
         <div className="shrink-0 border-b border-white/10 px-5 py-3">
-          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 focus-within:border-cyan-500/50">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <div className="cl-search-field flex items-center gap-2 rounded-xl px-3 py-2">
+            <Search className="cl-search-icon h-4 w-4 shrink-0" aria-hidden="true" />
             <input
               ref={searchRef}
               type="search"
@@ -210,11 +210,12 @@ export function ShortcutsModal({
               aria-label={t('shortcuts_sheet_search_label')}
               autoComplete="off"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent text-sm text-slate-100 outline-none placeholder:text-slate-400"
+              className="min-w-0 flex-1 text-sm"
             />
             {query && (
               <button
                 type="button"
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={clearQuery}
                 aria-label={t('clear_search')}
                 className="rounded-md p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer"
@@ -222,6 +223,7 @@ export function ShortcutsModal({
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
+            <span className="cl-search-underline" aria-hidden="true" />
           </div>
         </div>
 

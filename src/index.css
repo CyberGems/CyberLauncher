@@ -31,6 +31,102 @@
   @apply bg-amber-400/35 text-amber-100;
 }
 
+/* Search field highlight pattern (suite standard): hover and focus lift the
+   container, the icon and caret take the active accent, and a 2px underline
+   opens from the centre. Surfaces read their tokens from data-surface. */
+.cl-search-field {
+  --cl-search-accent: var(--color-accent);
+  --cl-search-line: var(--color-line);
+  --cl-search-bg: color-mix(in srgb, var(--color-surface-0) 20%, transparent);
+  position: relative;
+  min-inline-size: min(140px, 100%);
+  border: 1px solid var(--cl-search-line);
+  background-color: var(--cl-search-bg);
+  transition:
+    background-color 0.3s ease-out,
+    border-color 0.3s ease-out,
+    box-shadow 0.3s ease-out;
+}
+.cl-search-field[data-search-accent='emerald'] { --cl-search-accent: #34d399; }
+.cl-search-field[data-search-accent='cyan'] {
+  --cl-search-accent: #22d3ee;
+  --cl-search-line: color-mix(in srgb, var(--cl-search-accent) 35%, transparent);
+  --cl-search-bg: color-mix(in srgb, var(--color-slate-950) 75%, transparent);
+}
+[data-surface='light'] .cl-search-field[data-search-accent='emerald'] { --cl-search-accent: #047857; }
+[data-surface='light'] .cl-search-field[data-search-accent='cyan'] { --cl-search-accent: #0e7490; }
+.cl-search-field:hover {
+  border-color: color-mix(in srgb, var(--cl-search-accent) 22%, var(--cl-search-line));
+  background-color: color-mix(in srgb, var(--cl-search-accent) 4%, var(--cl-search-bg));
+}
+.cl-search-field:focus-within {
+  border-color: color-mix(in srgb, var(--cl-search-accent) 30%, var(--cl-search-line));
+  background-color: color-mix(in srgb, var(--cl-search-accent) 6%, var(--cl-search-bg));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cl-search-accent) 16%, transparent);
+}
+.cl-search-field .cl-search-icon {
+  color: var(--color-slate-400);
+  transition: color 0.2s ease-out;
+}
+.cl-search-field:focus-within .cl-search-icon {
+  color: var(--cl-search-accent);
+}
+.cl-search-field[data-search-accent='emerald'] .cl-search-icon {
+  color: color-mix(in srgb, var(--cl-search-accent) 85%, transparent);
+}
+.cl-search-field[data-search-accent='emerald']:focus-within .cl-search-icon {
+  color: var(--cl-search-accent);
+}
+.cl-search-field input {
+  background-color: transparent;
+  border: 0;
+  outline: none;
+  color: var(--color-slate-100);
+  caret-color: var(--cl-search-accent);
+  user-select: text;
+}
+.cl-search-field input::placeholder {
+  color: var(--color-slate-400);
+}
+.cl-search-field input::-webkit-search-cancel-button,
+.cl-search-field input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  display: none;
+}
+.cl-search-underline {
+  pointer-events: none;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--cl-search-accent) 14%,
+    var(--cl-search-accent) 86%,
+    transparent
+  );
+  box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--cl-search-accent) 65%, transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.3s ease-out;
+}
+.cl-search-field:focus-within .cl-search-underline {
+  opacity: 1;
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-search-field,
+  .cl-search-field .cl-search-icon,
+  .cl-search-underline {
+    transition: none;
+  }
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;

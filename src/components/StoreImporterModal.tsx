@@ -209,8 +209,8 @@ export function StoreImporterModal({
             <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
               {isPreview && <p className="text-xs text-slate-400">{t('uwp_preview')}</p>}
               <div className="flex flex-wrap items-center gap-2">
-                <label className="flex min-w-36 flex-1 items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-3 focus-within:border-cyan-500/50">
-                  <Search className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                <label className="cl-search-field flex min-w-36 flex-1 items-center gap-2 rounded-lg px-3">
+                  <Search className="cl-search-icon size-4 shrink-0" aria-hidden="true" />
                   <input
                     ref={searchRef}
                     type="search"
@@ -218,8 +218,9 @@ export function StoreImporterModal({
                     onChange={event => setQuery(event.target.value)}
                     aria-label={t('uwp_search_placeholder')}
                     placeholder={t('uwp_search_placeholder')}
-                    className="w-full min-w-0 bg-transparent py-2 text-sm text-slate-100 outline-none placeholder:text-slate-400"
+                    className="w-full min-w-0 py-2 text-sm"
                   />
+                  <span className="cl-search-underline" aria-hidden="true" />
                 </label>
                 <Tooltip label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} placement="top">
                   <button type="button" onClick={() => setAscending(value => !value)} aria-label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} className="rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10">
