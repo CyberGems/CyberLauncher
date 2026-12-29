@@ -15,11 +15,12 @@ import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
 import { formatDiagnosticReport } from '../shared/diagnostics';
+import { MAX_LOCAL_IMAGE_BYTES, imageMimeTypeForPath, resolveAllowedImagePath } from './local-assets';
 import { app, BrowserWindow, clipboard, ipcMain, shell, Tray, Menu, globalShortcut, screen, nativeImage, dialog, protocol, net, powerMonitor, Notification } from 'electron';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { exec, execSync, spawn, execFile } from 'node:child_process';
+import { execSync, spawn, execFile } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -63,22 +64,25 @@ import {
   extractIconCacheFileName,
 } from '../shared/backupIcons';
 
-// Registrar el protocolo antes de que la app esté lista
+// Registrar el protocolo antes de que la app esté lista. Only the allowlisted
+// image handler below serves content; it must not bypass CSP or fetch rules.
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'local-resource', privileges: { bypassCSP: true, secure: true, supportFetchAPI: true, allowServiceWorkers: true } }
+  { scheme: 'local-resource', privileges: { secure: true } }
 ]);
 
 const starRepository = createGitHubStarAction(() => shell.openExternal('https://github.com/CyberGems/CyberLauncher'));
-ipcMain.handle('github:star', () => starRepository());
+ipcMain.handle('github:star', (event) => {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+    throw new Error('Unauthorized IPC sender');
+  }
+  return starRepository();
+});
 
 function copyDiagnosticReport(language: LanguageCode = getTrayLanguage()) {
   clipboard.writeText(formatDiagnosticReport(getAppVersions(), language));
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-// Ocultar advertencias de seguridad para modo de desarrollo en local
-process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true';
 
 // Forzar mismo nombre en dev y produccion para compartir userData
 app.setName('CyberLauncher');
@@ -115,6 +119,14 @@ if (process.platform === 'win32') {
 
 
 let mainWindow: BrowserWindow | null = null;
+
+function isMainWindowSender(sender: Electron.WebContents): boolean {
+  return Boolean(mainWindow && !mainWindow.isDestroyed() && sender === mainWindow.webContents);
+}
+
+function requireMainWindowSender(event: Electron.IpcMainInvokeEvent): void {
+  if (!isMainWindowSender(event.sender)) throw new Error('Unauthorized IPC sender');
+}
 
 function displayWindowState() {
   if (!mainWindow || mainWindow.isDestroyed()) return { window: 'missing' };
@@ -165,6 +177,17 @@ let desktopCyberBot: ReturnType<typeof createDesktopCyberBotWindow> | null = nul
 let desktopCyberBotCatalog: DesktopCyberBotCatalog | null = null;
 let hotspotCorners: string[] = [];
 let hotspotDelay = 300;
+const VALID_HOTSPOT_CORNERS = new Set(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
+
+function sanitizeHotspotCorners(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((corner): corner is string => typeof corner === 'string' && VALID_HOTSPOT_CORNERS.has(corner)))];
+}
+
+function sanitizeHotspotDelay(value: unknown, fallback = 300): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(10_000, Math.floor(value)));
+}
 let hotspotsDisableInFullscreen = true;
 let hotspotTimer: NodeJS.Timeout | null = null;
 const hotspotGesture = new HotspotGesture();
@@ -420,6 +443,63 @@ function getWallpapersDir(): string {
   return path.join(app.getPath('userData'), 'wallpapers');
 }
 
+/** Directories the renderer may read image bytes from through local-resource/get-image-data. */
+function getLocalImageRoots(): string[] {
+  return [
+    getIconCacheDir(),
+    getWallpapersDir(),
+    path.join(__dirname, '../dist'),
+    path.join(__dirname, '../public'),
+  ];
+}
+
+/** Copy a user-picked image into the managed wallpapers directory and return its path. */
+function importSelectedImage(sourcePath: string): string | null {
+  try {
+    const resolved = fs.realpathSync.native(sourcePath);
+    const mime = imageMimeTypeForPath(resolved);
+    if (!mime) return null;
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile() || stat.size > MAX_LOCAL_IMAGE_BYTES) return null;
+    const wallpapersDir = getWallpapersDir();
+    fs.mkdirSync(wallpapersDir, { recursive: true });
+    if (isPathInsideRoot(resolved, wallpapersDir)) return resolved;
+    const extension = path.extname(resolved).toLowerCase();
+    const base = path.basename(resolved, path.extname(resolved)).replace(/[^a-zA-Z0-9._ -]/g, '').trim() || 'image';
+    const destination = path.join(wallpapersDir, `${base}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}${extension}`);
+    fs.copyFileSync(resolved, destination);
+    return destination;
+  } catch (error) {
+    console.error('[IMAGES] Could not import selected image:', error);
+    return null;
+  }
+}
+
+function isPathInsideRoot(filePath: string, root: string): boolean {
+  const normalize = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value;
+  const resolvedRoot = normalize(fs.realpathSync.native(root));
+  const resolvedFile = normalize(fs.realpathSync.native(filePath));
+  const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : `${resolvedRoot}${path.sep}`;
+  return resolvedFile === resolvedRoot || resolvedFile.startsWith(prefix);
+}
+
+/** Adopt legacy custom wallpaper paths left outside userData by older builds. */
+function adoptLegacyImagePath(value: unknown): unknown {
+  if (typeof value !== 'string' || !value.includes(':')) return value;
+  if (value.startsWith('data:') || value.startsWith('http') || /^local-resource:\/\//i.test(value)) return value;
+  if (!fs.existsSync(value)) return value;
+  if (isPathInsideRootSafe(value, getWallpapersDir())) return value;
+  return importSelectedImage(value) ?? value;
+}
+
+function isPathInsideRootSafe(filePath: string, root: string): boolean {
+  try {
+    return isPathInsideRoot(filePath, root);
+  } catch {
+    return false;
+  }
+}
+
 function getActiveBackupsDir(): string {
   const cfg = getAutoBackupConfig();
   if (cfg.customFolder) {
@@ -434,6 +514,7 @@ function getActiveBackupsDir(): string {
 
 // ─── Respaldo automático programado ─────────────────────────────────────
 let autoBackupTimer: NodeJS.Timeout | null = null;
+let autoBackupStartupTimer: NodeJS.Timeout | null = null;
 let autoBackupRunning = false;
 
 function getAutoBackupConfig(): { enabled: boolean; hours: number; keep: number; last: string | null; customFolder: string | null } {
@@ -516,6 +597,10 @@ function startAutoBackupWatcher(): void {
     clearInterval(autoBackupTimer);
     autoBackupTimer = null;
   }
+  if (autoBackupStartupTimer) {
+    clearTimeout(autoBackupStartupTimer);
+    autoBackupStartupTimer = null;
+  }
   const check = (reason: 'schedule' | 'startup') => {
     const cfg = getAutoBackupConfig();
     if (!cfg.enabled) return;
@@ -523,14 +608,23 @@ function startAutoBackupWatcher(): void {
       void runAutoBackup(reason);
     }
   };
-  setTimeout(() => check('startup'), 30_000);
+  autoBackupStartupTimer = setTimeout(() => {
+    autoBackupStartupTimer = null;
+    check('startup');
+  }, 30_000);
+  autoBackupStartupTimer.unref?.();
   autoBackupTimer = setInterval(() => check('schedule'), 60_000);
+  autoBackupTimer.unref?.();
 }
 
 function stopAutoBackupWatcher(): void {
   if (autoBackupTimer) {
     clearInterval(autoBackupTimer);
     autoBackupTimer = null;
+  }
+  if (autoBackupStartupTimer) {
+    clearTimeout(autoBackupStartupTimer);
+    autoBackupStartupTimer = null;
   }
 }
 
@@ -711,6 +805,25 @@ function saveWindowState() {
   } catch (e) {
     console.error('Error saving state:', e);
   }
+}
+
+let saveWindowStateTimer: NodeJS.Timeout | null = null;
+/** Coalesces the burst of move/resize events into one write. */
+function scheduleSaveWindowState() {
+  if (saveWindowStateTimer) return;
+  saveWindowStateTimer = setTimeout(() => {
+    saveWindowStateTimer = null;
+    saveWindowState();
+  }, 300);
+  saveWindowStateTimer.unref?.();
+}
+
+function flushWindowStateSave() {
+  if (saveWindowStateTimer) {
+    clearTimeout(saveWindowStateTimer);
+    saveWindowStateTimer = null;
+  }
+  saveWindowState();
 }
 
 function loadWindowState(): any | null {
@@ -918,8 +1031,8 @@ function createWindow() {
     syncMaximizedWindowBounds(60);
   });
 
-  mainWindow.on('move', saveWindowState);
-  mainWindow.on('resize', saveWindowState);
+  mainWindow.on('move', scheduleSaveWindowState);
+  mainWindow.on('resize', scheduleSaveWindowState);
 
   // Early paint: force the configured surface document chrome as soon as DOM exists
   mainWindow.webContents.on('dom-ready', () => {
@@ -2552,13 +2665,15 @@ function createTray() {
 }
 
 // IPC Handlers for custom tray menu
-ipcMain.on('tray-menu-action', (_event, action, payload) => {
-  const fromTrayMenu = _event.sender === trayMenuWin?.webContents;
+ipcMain.on('tray-menu-action', (event, action, payload) => {
+  const fromTrayMenu = Boolean(trayMenuWin && !trayMenuWin.isDestroyed() && event.sender === trayMenuWin.webContents);
+  const fromMainWindow = Boolean(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents);
+  if (typeof action !== 'string' || (!fromTrayMenu && !(fromMainWindow && action === 'quit'))) return;
 
   // The enable toggle keeps the menu open so the switch flips in place;
   // registerCyberBotGlobalShortcut pushes the fresh tray state.
   if (action === 'set-floating-cyberbot-enabled') {
-    if (fromTrayMenu && typeof payload === 'boolean') setFloatingCyberBotEnabled(payload);
+    if (fromTrayMenu && typeof payload === 'boolean') void setFloatingCyberBotEnabled(payload);
     return;
   }
 
@@ -2760,11 +2875,13 @@ ipcMain.on('tray-menu-ready', (event, rect) => {
 });
 
 ipcMain.on('tray-menu-request-state', (event) => {
+  if (!trayMenuWin || trayMenuWin.isDestroyed() || event.sender !== trayMenuWin.webContents) return;
   event.reply('tray-menu-state', buildTrayMenuState(false));
 });
 
 
-ipcMain.handle('tray:update-settings', (_event, settings) => {
+ipcMain.handle('tray:update-settings', (event, settings) => {
+  requireMainWindowSender(event);
   if (settings && typeof settings.showTrayRecents === 'boolean') {
     showTrayRecentsConfig = settings.showTrayRecents;
   }
@@ -2805,16 +2922,19 @@ ipcMain.on('tray-pin-tip-open-settings', (_event, dontShowAgain) => {
   openTaskbarIconSettings();
 });
 
-ipcMain.handle('show-tray-pin-tip', () => {
+ipcMain.handle('show-tray-pin-tip', (event) => {
+  requireMainWindowSender(event);
   showTrayPinTip();
   return { success: true };
 });
 
-ipcMain.handle('get-seen-tray-pin-tip', () => {
+ipcMain.handle('get-seen-tray-pin-tip', (event) => {
+  requireMainWindowSender(event);
   return hasSeenTrayPinTip();
 });
 
-ipcMain.handle('is-tray-pin-tip-visible', () => {
+ipcMain.handle('is-tray-pin-tip-visible', (event) => {
+  requireMainWindowSender(event);
   return Boolean(trayPinTipWin && !trayPinTipWin.isDestroyed() && trayPinTipWin.isVisible());
 });
 
@@ -3043,18 +3163,15 @@ function toggleFloatingCyberBot() {
   } else desktopCyberBot.toggle();
 }
 
-function setFloatingCyberBotEnabled(enabled: boolean): void {
+async function setFloatingCyberBotEnabled(enabled: boolean): Promise<void> {
   try {
-    if (fs.existsSync(CONFIG_FILE)) {
-      const current = parseValidBackupJson(fs.readFileSync(CONFIG_FILE, 'utf-8'));
-      if (current && typeof current === 'object') {
-        const next = {
-          ...current,
-          cyberBotSettings: { ...(current.cyberBotSettings ?? {}), floatingEnabled: enabled },
-        };
-        writeFileAtomicSync(CONFIG_FILE, JSON.stringify(next));
-      }
-    }
+    await configPersistence.update(current => {
+      if (!current) return null;
+      return {
+        ...current,
+        cyberBotSettings: { ...(current.cyberBotSettings ?? {}), floatingEnabled: enabled },
+      };
+    });
   } catch (error) {
     console.error('[CYBERBOT] Could not persist floating state from tray:', error);
   }
@@ -3707,10 +3824,47 @@ interface IndexedFile {
   icon?: string;
 }
 
+interface IndexerSettingsRecord {
+  enabled: boolean;
+  maxDepth: number;
+  paths: string[];
+  includeHiddenFolders: boolean;
+  indexHiddenContent: boolean;
+  _migrateDotfolders2026?: boolean;
+}
+
 let systemIndex: IndexedFile[] = [];
 let systemIndexStatus: 'ONLINE' | 'OFFLINE' | 'INDEXING' = 'OFFLINE';
+let systemIndexBuildGeneration = 0;
+const MAX_INDEX_ENTRIES = 200_000;
 
 const getSettingsFilePath = () => path.join(app.getPath('userData'), 'indexer_settings.json');
+
+/** Validate renderer-supplied indexer settings; returns null when the shape is unusable. */
+function normalizeIndexerSettingsInput(input: unknown, previous?: IndexerSettingsRecord): IndexerSettingsRecord | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const raw = input as Record<string, unknown>;
+  if (typeof raw.enabled !== 'boolean') return null;
+  const depth = typeof raw.maxDepth === 'number' && Number.isFinite(raw.maxDepth) ? Math.floor(raw.maxDepth) : 2;
+  const paths = Array.isArray(raw.paths)
+    ? [...new Set(raw.paths
+        .filter((value): value is string => typeof value === 'string' && value.trim().length > 0 && value.length <= 1024)
+        .map(value => path.normalize(value.trim()))
+        .filter(value => path.isAbsolute(value)))]
+    : [];
+  return {
+    enabled: raw.enabled,
+    maxDepth: Math.max(0, Math.min(8, depth)),
+    paths: paths.slice(0, 64),
+    includeHiddenFolders: typeof raw.includeHiddenFolders === 'boolean'
+      ? raw.includeHiddenFolders : previous?.includeHiddenFolders ?? false,
+    indexHiddenContent: typeof raw.indexHiddenContent === 'boolean'
+      ? raw.indexHiddenContent : previous?.indexHiddenContent ?? false,
+    ...(typeof raw._migrateDotfolders2026 === 'boolean'
+      ? { _migrateDotfolders2026: raw._migrateDotfolders2026 }
+      : previous?._migrateDotfolders2026 !== undefined ? { _migrateDotfolders2026: previous._migrateDotfolders2026 } : {}),
+  };
+}
 
 /** Reads indexer_settings.json for embedding into backups and exports (null if missing/invalid). */
 function readIndexerSettingsForBackup(): Record<string, unknown> | null {
@@ -3789,7 +3943,7 @@ function ensureCoveragePaths(paths: string[]): string[] {
   return merged;
 }
 
-function loadIndexerSettings(): { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders: boolean; indexHiddenContent: boolean; _migrateDotfolders2026?: boolean } {
+function loadIndexerSettings(): IndexerSettingsRecord {
   const defaults = createDefaultIndexerSettings(getDefaultIndexerPaths());
 
   try {
@@ -3797,16 +3951,18 @@ function loadIndexerSettings(): { enabled: boolean; maxDepth: number; paths: str
     if (fs.existsSync(filePath)) {
       const data = fs.readFileSync(filePath, 'utf8');
       const parsed = JSON.parse(data);
-      const merged = {
+      const parsedRecord = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      const base = normalizeIndexerSettingsInput({ ...defaults, ...parsedRecord }, defaults) ?? defaults;
+      const merged: IndexerSettingsRecord = {
         ...defaults,
-        ...parsed,
-        paths: Array.isArray(parsed.paths) && parsed.paths.length > 0
-          ? ensureCoveragePaths(parsed.paths)
-          : defaults.paths
+        ...base,
+        paths: base.paths.length > 0
+          ? ensureCoveragePaths(base.paths)
+          : defaults.paths,
       };
-      let needsSave = JSON.stringify(parsed.paths || []) !== JSON.stringify(merged.paths);
+      let needsSave = JSON.stringify((parsedRecord as any).paths || []) !== JSON.stringify(merged.paths);
       // One-time: enable dotfolders so ~\.codex and similar match Everything-style discovery
-      if (!parsed._migrateDotfolders2026) {
+      if (!(parsedRecord as any)._migrateDotfolders2026) {
         merged.includeHiddenFolders = true;
         merged._migrateDotfolders2026 = true;
         needsSave = true;
@@ -3823,22 +3979,32 @@ function loadIndexerSettings(): { enabled: boolean; maxDepth: number; paths: str
   return defaults;
 }
 
-function saveIndexerSettings(settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders: boolean; indexHiddenContent: boolean; _migrateDotfolders2026?: boolean }) {
+function saveIndexerSettings(settings: IndexerSettingsRecord): boolean {
   try {
     const filePath = getSettingsFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(settings, null, 2), 'utf8');
+    writeFileAtomicSync(filePath, JSON.stringify(settings, null, 2));
     console.log('[INDEXER] Settings saved successfully.');
+    return true;
   } catch (err) {
     console.error('[INDEXER] Error saving indexer settings:', err);
+    return false;
   }
 }
 
-async function crawlDirectory(dirPath: string, maxDepth = 2, currentDepth = 0, opts?: { includeHiddenFolders?: boolean; indexHiddenContent?: boolean }) {
-  if (currentDepth > maxDepth) return;
+async function crawlDirectory(
+  dirPath: string,
+  maxDepth: number,
+  currentDepth: number,
+  opts: { includeHiddenFolders?: boolean; indexHiddenContent?: boolean } | undefined,
+  output: IndexedFile[],
+  isCancelled: () => boolean,
+) {
+  if (currentDepth > maxDepth || isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
   try {
     if (!fs.existsSync(dirPath)) return;
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
     for (const entry of entries) {
+      if (isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
       const fullPath = path.join(dirPath, entry.name);
       const ext = path.extname(entry.name).toLowerCase();
       
@@ -3848,7 +4014,7 @@ async function crawlDirectory(dirPath: string, maxDepth = 2, currentDepth = 0, o
         if (isNodeModules) continue;
         if (isHidden && !opts?.includeHiddenFolders) continue;
 
-        systemIndex.push({
+        output.push({
           name: entry.name,
           path: fullPath,
           ext: '',
@@ -3857,11 +4023,11 @@ async function crawlDirectory(dirPath: string, maxDepth = 2, currentDepth = 0, o
 
         const shouldRecurse = opts?.indexHiddenContent || !isHidden;
         if (shouldRecurse) {
-          await crawlDirectory(fullPath, maxDepth, currentDepth + 1, opts);
+          await crawlDirectory(fullPath, maxDepth, currentDepth + 1, opts, output, isCancelled);
         }
       } else {
         const type = (ext === '.exe' || ext === '.lnk' || ext === '.cmd' || ext === '.bat' || ext === '.ps1') ? 'app' : 'file';
-        systemIndex.push({
+        output.push({
           name: entry.name,
           path: fullPath,
           ext,
@@ -3875,40 +4041,54 @@ async function crawlDirectory(dirPath: string, maxDepth = 2, currentDepth = 0, o
 }
 
 async function buildSystemIndex() {
-  const settings = loadIndexerSettings();
-  if (!settings.enabled) {
-    console.log('[INDEXER] Indexador global deshabilitado por el usuario.');
-    systemIndex = [];
-    systemIndexStatus = 'OFFLINE';
-    return;
-  }
+  const generation = ++systemIndexBuildGeneration;
+  const isCancelled = () => generation !== systemIndexBuildGeneration;
+  try {
+    const settings = loadIndexerSettings();
+    if (!settings.enabled) {
+      if (isCancelled()) return;
+      console.log('[INDEXER] Indexador global deshabilitado por el usuario.');
+      systemIndex = [];
+      systemIndexStatus = 'OFFLINE';
+      return;
+    }
 
-  console.log('[INDEXER] Iniciando indexación de sistema en segundo plano...');
-  systemIndexStatus = 'INDEXING';
-  const start = Date.now();
-  systemIndex = [];
+    console.log('[INDEXER] Iniciando indexación de sistema en segundo plano...');
+    if (isCancelled()) return;
+    systemIndexStatus = 'INDEXING';
+    const start = Date.now();
+    const collected: IndexedFile[] = [];
 
-  const targets = settings.paths || [];
-  const maxDepth = settings.maxDepth !== undefined ? settings.maxDepth : 2;
-  const crawlOpts = {
-    includeHiddenFolders: settings.includeHiddenFolders,
-    indexHiddenContent: settings.indexHiddenContent
-  };
+    const targets = settings.paths || [];
+    const maxDepth = settings.maxDepth !== undefined ? settings.maxDepth : 2;
+    const crawlOpts = {
+      includeHiddenFolders: settings.includeHiddenFolders,
+      indexHiddenContent: settings.indexHiddenContent
+    };
 
-  for (const target of targets) {
-    if (fs.existsSync(target)) {
-      // Home: solo hijos inmediatos (encuentra .codex sin rastrear AppData entero)
-      const targetDepth = isStartMenuPath(target)
-        ? Math.max(maxDepth, 4)
-        : isUserHomePath(target)
-          ? 1
-          : maxDepth;
-      await crawlDirectory(target, targetDepth, 0, crawlOpts);
+    for (const target of targets) {
+      if (isCancelled()) return;
+      if (fs.existsSync(target)) {
+        // Home: solo hijos inmediatos (encuentra .codex sin rastrear AppData entero)
+        const targetDepth = isStartMenuPath(target)
+          ? Math.max(maxDepth, 4)
+          : isUserHomePath(target)
+            ? 1
+            : maxDepth;
+        await crawlDirectory(target, targetDepth, 0, crawlOpts, collected, isCancelled);
+      }
+    }
+
+    if (isCancelled()) return;
+    systemIndex = collected;
+    systemIndexStatus = 'ONLINE';
+    console.log(`[INDEXER] Indexación terminada en ${Date.now() - start}ms. Total items: ${systemIndex.length}`);
+  } catch (err) {
+    if (!isCancelled()) {
+      systemIndexStatus = 'OFFLINE';
+      console.error('[INDEXER] Error building system index:', err);
     }
   }
-
-  systemIndexStatus = 'ONLINE';
-  console.log(`[INDEXER] Indexación terminada en ${Date.now() - start}ms. Total items: ${systemIndex.length}`);
 }
 
 // =====================================
@@ -3927,7 +4107,12 @@ function finishSuccessfulLaunch(keepWindowOpen?: boolean): LaunchResult {
 }
 
 async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean): Promise<LaunchResult> {
-  if (!appPath) return { success: false, error: nativeText('native_error_path_missing'), messageKey: 'native_error_path_missing', code: 'not-found' };
+  if (typeof appPath !== 'string' || !appPath.trim()) {
+    return { success: false, error: nativeText('native_error_path_missing'), messageKey: 'native_error_path_missing', code: 'not-found' };
+  }
+  if (appPath.length > 4096 || appPath.includes('\0')) {
+    return { success: false, error: nativeText('native_error_path_missing'), messageKey: 'native_error_path_missing', code: 'not-found' };
+  }
 
   try {
     const trimmedPath = normalizeAppTarget(appPath);
@@ -3983,15 +4168,21 @@ async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowO
       elevatedLaunches++;
       resetHotspotGesture();
       try {
-        const escapedPath = targetPath.replace(/'/g, "''");
-        // A folder has no executable to elevate; Explorer opens it instead.
-        const startArguments = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory()
-          ? `-FilePath '${escapedPath}'`
-          : `-FilePath '${escapedPath}' -Verb RunAs`;
-        const command = `powershell -NoProfile -Command "Start-Process ${startArguments}"`;
+        // Folder has no executable to elevate; Explorer opens it instead.
+        const isDirectory = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
+        // Pass the path through the environment so PowerShell never parses
+        // quotes, backticks or $variables from the target path.
+        const startCommand = isDirectory
+          ? 'Start-Process -FilePath $env:CYBERLAUNCH_TARGET'
+          : 'Start-Process -FilePath $env:CYBERLAUNCH_TARGET -Verb RunAs';
 
         const launchError = await new Promise<Error | null>(resolve => {
-          exec(command, { windowsHide: true }, err => resolve(err));
+          execFile(
+            windowsPowerShellPath(),
+            ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', startCommand],
+            { windowsHide: true, env: { ...process.env, CYBERLAUNCH_TARGET: targetPath } },
+            err => resolve(err),
+          );
         });
         if (launchError) {
           console.error('[LAUNCH] Error al ejecutar como administrador:', launchError);
@@ -4028,7 +4219,17 @@ async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowO
 }
 
 function setupIpcHandlers() {
-  ipcMain.handle('cyberbot-avatar-context-menu', event => {
+  // Every renderer-invoked handler below belongs to the main window. Auxiliary
+  // windows use their own preloads/channels; rejecting other senders is the
+  // defense-in-depth barrier against a compromised secondary renderer.
+  const handleMain = (channel: string, listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any) => {
+    ipcMain.handle(channel, (event, ...args) => {
+      requireMainWindowSender(event);
+      return listener(event, ...args);
+    });
+  };
+
+  handleMain('cyberbot-avatar-context-menu', event => {
     const window = mainWindow;
     if (!window || window.isDestroyed() || !window.isVisible() || event.sender !== window.webContents) return false;
     return new Promise<boolean>(resolve => {
@@ -4118,14 +4319,17 @@ function setupIpcHandlers() {
     };
   }
   // --- Obtener configuraciones del indexador global ---
-  ipcMain.handle('get-indexer-settings', async () => {
+  handleMain('get-indexer-settings', async () => {
     return loadIndexerSettings();
   });
 
   // --- Guardar configuraciones del indexador global ---
-  ipcMain.handle('save-indexer-settings', async (_event, settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders: boolean; indexHiddenContent: boolean; _migrateDotfolders2026?: boolean }) => {
+  handleMain('save-indexer-settings', async (_event, settings: unknown) => {
+    const incoming = settings && typeof settings === 'object' && !Array.isArray(settings)
+      ? settings as Record<string, unknown> : null;
+    if (!incoming) return false;
     // Preservar flag de migración para no reactivar dotfolders si el usuario los apagó
-    let migrateFlag = settings._migrateDotfolders2026;
+    let migrateFlag = typeof incoming._migrateDotfolders2026 === 'boolean' ? incoming._migrateDotfolders2026 : undefined;
     if (migrateFlag === undefined) {
       try {
         const raw = fs.readFileSync(getSettingsFilePath(), 'utf8');
@@ -4134,13 +4338,17 @@ function setupIpcHandlers() {
         migrateFlag = true;
       }
     }
-    saveIndexerSettings({ ...settings, _migrateDotfolders2026: migrateFlag });
-    buildSystemIndex().catch(err => console.error('[INDEXER] Error building index after save:', err));
-    return true;
+    const safeSettings = normalizeIndexerSettingsInput(incoming, loadIndexerSettings());
+    if (!safeSettings) return false;
+    const saved = saveIndexerSettings({ ...safeSettings, _migrateDotfolders2026: migrateFlag });
+    if (saved) {
+      void buildSystemIndex().catch(err => console.error('[INDEXER] Error building index after save:', err));
+    }
+    return saved;
   });
 
   // --- Obtener estadísticas en vivo del indexador global ---
-  ipcMain.handle('get-indexer-stats', async () => {
+  handleMain('get-indexer-stats', async () => {
     return {
       status: systemIndexStatus,
       totalFiles: systemIndex.length
@@ -4148,7 +4356,7 @@ function setupIpcHandlers() {
   });
 
   // --- Seleccionar carpeta nativa de Windows para indexación ---
-  ipcMain.handle('select-indexer-folder', async () => {
+  handleMain('select-indexer-folder', async () => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -4163,7 +4371,7 @@ function setupIpcHandlers() {
   });
 
   // --- Obtener unidades lógicas del sistema ---
-  ipcMain.handle('get-system-drives', async () => {
+  handleMain('get-system-drives', async () => {
     const drives: string[] = [];
     for (let i = 65; i <= 90; i++) { // 'A' to 'Z'
       const char = String.fromCharCode(i);
@@ -4180,10 +4388,18 @@ function setupIpcHandlers() {
   });
 
   const systemFileIconCache = new Map<string, string>();
+  const MAX_ICON_CACHE_ENTRIES = 1000;
+  const cacheSystemFileIcon = (key: string, value: string) => {
+    if (systemFileIconCache.size >= MAX_ICON_CACHE_ENTRIES) {
+      const oldest = systemFileIconCache.keys().next().value;
+      if (oldest !== undefined) systemFileIconCache.delete(oldest);
+    }
+    systemFileIconCache.set(key, value);
+  };
   let systemSearchGeneration = 0;
 
   // --- Búsqueda indexada global de sistema ---
-  ipcMain.handle('search-system-files', async (_event, query: string) => {
+  handleMain('search-system-files', async (_event, query: string) => {
     if (!query || query.trim() === '') return [];
     const normalizedQuery = query.toLowerCase().trim();
     const qLen = normalizedQuery.length;
@@ -4314,7 +4530,7 @@ function setupIpcHandlers() {
         if (path.extname(candidate).toLowerCase() === '.lnk') continue;
         const data = await nativeIconDataUrl(candidate);
         if (data) {
-          systemFileIconCache.set(item.path, data);
+          cacheSystemFileIcon(item.path, data);
           return data;
         }
       }
@@ -4324,7 +4540,7 @@ function setupIpcHandlers() {
         for (const candidate of candidates) {
           const data = await psAssociatedIconDataUrl(candidate);
           if (data) {
-            systemFileIconCache.set(item.path, data);
+            cacheSystemFileIcon(item.path, data);
             return data;
           }
         }
@@ -4353,7 +4569,7 @@ function setupIpcHandlers() {
   // --- Seleccionar archivo desde el explorador de Windows ---
   // Devuelve path/nombre al cerrar el diálogo; el ícono se resuelve aparte en el renderer
   // para poder mostrar un loader sin bloquear durante el cuadro de diálogo.
-  ipcMain.handle('select-file', async (_event, options?: { filters?: Electron.FileFilter[] }) => {
+  handleMain('select-file', async (_event, options?: { filters?: Electron.FileFilter[] }) => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -4375,7 +4591,7 @@ function setupIpcHandlers() {
   });
 
   // --- Seleccionar carpeta desde el explorador de Windows ---
-  ipcMain.handle('select-folder', async () => {
+  handleMain('select-folder', async () => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -4393,7 +4609,7 @@ function setupIpcHandlers() {
   });
 
   // --- Locate a moved app, file, shortcut, or folder ---
-  ipcMain.handle('locate-app-path', async (_event, previousPath?: string) => {
+  handleMain('locate-app-path', async (_event, previousPath?: string) => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -4419,7 +4635,7 @@ function setupIpcHandlers() {
   });
 
   // --- Seleccionar imagen desde el explorador de Windows ---
-  ipcMain.handle('select-image', async () => {
+  handleMain('select-image', async () => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -4432,18 +4648,22 @@ function setupIpcHandlers() {
     isDialogOpen = false;
     showMainWindow();
     if (result.canceled || result.filePaths.length === 0) return null;
-    
-    // Para imágenes pequeñas (iconos), devolveremos la ruta cruda.
-    return result.filePaths[0];
+
+    // Copy the picked image into the managed wallpapers directory so later
+    // reads stay inside the allowlist even after a restart.
+    return importSelectedImage(result.filePaths[0]);
   });
 
   // --- Obtener Base64 de una imagen local ---
-  ipcMain.handle('get-image-data', async (_event, filePath: string) => {
+  handleMain('get-image-data', async (_event, filePath: string) => {
     try {
-      if (!fs.existsSync(filePath)) return null;
-      const buffer = fs.readFileSync(filePath);
-      const ext = path.extname(filePath).toLowerCase().replace('.', '');
-      const mimeType = ext === 'ico' ? 'image/x-icon' : `image/${ext === 'jpg' ? 'jpeg' : ext}`;
+      const resolved = resolveAllowedImagePath(filePath, getLocalImageRoots());
+      if (!resolved) return null;
+      const stat = await fs.promises.stat(resolved);
+      if (!stat.isFile() || stat.size > MAX_LOCAL_IMAGE_BYTES) return null;
+      const mimeType = imageMimeTypeForPath(resolved);
+      if (!mimeType) return null;
+      const buffer = await fs.promises.readFile(resolved);
       return `data:${mimeType};base64,${buffer.toString('base64')}`;
     } catch (e) {
       console.error('Error leyendo imagen para Base64:', e);
@@ -4451,18 +4671,22 @@ function setupIpcHandlers() {
     }
   });
   // --- Lanzar aplicación (ejecutar .exe, abrir URL, etc.) ---
-  ipcMain.handle('launch-app', (_event, appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean) =>
+  handleMain('launch-app', (_event, appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean) =>
     launchAppInternal(appPath, isAdmin, keepWindowOpen)
   );
 
   // --- Mostrar notificación nativa del sistema ---
-  ipcMain.handle('show-notification', (_event, payload: { title: string; body: string }) => {
+  handleMain('show-notification', (_event, payload: { title: string; body: string }) => {
+    if (!payload || typeof payload !== 'object') return false;
+    const title = typeof payload.title === 'string' ? payload.title.slice(0, 200) : '';
+    const body = typeof payload.body === 'string' ? payload.body.slice(0, 2000) : '';
+    if (!title && !body) return false;
     if (Notification.isSupported()) {
       try {
         const iconPath = getIconPath();
         const notif = new Notification({
-          title: payload.title,
-          body: payload.body,
+          title,
+          body,
           icon: fs.existsSync(iconPath) ? iconPath : undefined,
           silent: false,
         });
@@ -4478,22 +4702,22 @@ function setupIpcHandlers() {
     return false;
   });
 
-  ipcMain.handle('tray:set-recents', (_event, items: unknown) => {
+  handleMain('tray:set-recents', (_event, items: unknown) => {
     setTrayRecents(Array.isArray(items) ? items : []);
     return { success: true };
   });
 
   // --- Desktop Toast Window IPC ---
-  ipcMain.handle('show-desktop-toast', (_event, payload: any) => {
+  handleMain('show-desktop-toast', (_event, payload: any) => {
     return showDesktopToastInternal(payload);
   });
 
-  ipcMain.handle('set-toast-preferences', (_event, settings: unknown) => {
+  handleMain('set-toast-preferences', (_event, settings: unknown) => {
     updateToastDeliverySettings(settings);
     return true;
   });
 
-  ipcMain.handle('hide-desktop-toast', () => {
+  handleMain('hide-desktop-toast', () => {
     // The renderer only owns the notice it asked to show. Desktop launch
     // commentary and health alerts follow their own lifetime.
     if (shouldClearToastForRendererCleanup(latestToastPayload?.source)) hideDesktopToastInternal();
@@ -4534,7 +4758,7 @@ function setupIpcHandlers() {
   });
 
   // --- Obtener aplicaciones de Microsoft Store (UWP/MSIX) ---
-  ipcMain.handle('get-uwp-apps', async (event) => {
+  handleMain('get-uwp-apps', async (event) => {
     return new Promise((resolve, reject) => {
       const psScript = `# List installed apps and extract their icons for import
 \$ErrorActionPreference = "SilentlyContinue"
@@ -4646,11 +4870,12 @@ foreach (\$app in \$startApps) {
 ConvertTo-Json -InputObject \$uwpApps
 `;
 
-      const tmpPs = path.join(os.tmpdir(), `cl-uwp-apps-${Date.now()}.ps1`);
+      const tmpPs = path.join(os.tmpdir(), `cl-uwp-apps-${process.pid}-${crypto.randomBytes(6).toString('hex')}.ps1`);
       try {
         fs.writeFileSync(tmpPs, psScript, 'utf-8');
         const child = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', tmpPs], {
           maxBuffer: 25 * 1024 * 1024,
+          timeout: 180_000,
           windowsHide: true,
         }, (err, stdout) => {
           try {
@@ -4695,7 +4920,7 @@ ConvertTo-Json -InputObject \$uwpApps
   });
 
   // --- Obtener monitores disponibles ---
-  ipcMain.handle('get-monitors', () => {
+  handleMain('get-monitors', () => {
     const displays = screen.getAllDisplays();
     const primary = screen.getPrimaryDisplay();
     return displays.map((d, index) => ({
@@ -4708,11 +4933,11 @@ ConvertTo-Json -InputObject \$uwpApps
   });
 
   // --- Mover ventana a un monitor específico (o modo seguir cursor) ---
-  ipcMain.handle('set-monitor', async (_event, monitorId: string) => {
-    if (!mainWindow) return;
-    await persistSelectedMonitorInConfig(monitorId);
+  handleMain('set-monitor', async (_event, monitorId: string) => {
+    if (!mainWindow || typeof monitorId !== 'string' || !monitorId) return { success: false };
 
     if (monitorId === MONITOR_FOLLOW_CURSOR) {
+      await persistSelectedMonitorInConfig(monitorId);
       placeWindowOnDisplay(getCursorDisplay());
       saveWindowState();
       return { success: true, monitorId };
@@ -4722,32 +4947,37 @@ ConvertTo-Json -InputObject \$uwpApps
     const target = displays.find(d => d.id.toString() === monitorId);
     if (!target) return { success: false };
 
+    await persistSelectedMonitorInConfig(monitorId);
     placeWindowOnDisplay(target);
     saveWindowState();
     return { success: true, monitorId };
   });
 
   // --- Registrar atajo global desde React ---
-  ipcMain.handle('register-shortcut', (_event, shortcut: string) => {
+  handleMain('register-shortcut', (_event, shortcut: string) => {
+    if (typeof shortcut !== 'string') return { success: false, shortcut: currentShortcut };
     const success = registerGlobalShortcut(shortcut);
     rebuildTrayMenu();
     return { success, shortcut: currentShortcut };
   });
 
-  ipcMain.handle('register-cyberbot-shortcut', (_event, shortcut: string, enabled: boolean) => {
+  handleMain('register-cyberbot-shortcut', (_event, shortcut: string, enabled: boolean) => {
+    if (typeof shortcut !== 'string' || typeof enabled !== 'boolean') {
+      return { success: false, shortcut: currentCyberBotShortcut };
+    }
     const success = registerCyberBotGlobalShortcut(shortcut, enabled);
     return { success, shortcut: currentCyberBotShortcut };
   });
 
   // --- Controles de ventana (minimizar, maximizar, cerrar) ---
-  ipcMain.handle('is-launcher-visible', () => isLauncherWindowVisible());
+  handleMain('is-launcher-visible', () => isLauncherWindowVisible());
 
-  ipcMain.handle('window-minimize', () => {
+  handleMain('window-minimize', () => {
     windowVisibilityState = 'hidden-intentional';
     hideMainWindow(true);
   });
 
-  ipcMain.handle('window-maximize-toggle', () => {
+  handleMain('window-maximize-toggle', () => {
     if (mainWindow?.isMaximized()) {
       mainWindow.unmaximize();
     } else {
@@ -4755,12 +4985,12 @@ ConvertTo-Json -InputObject \$uwpApps
     }
   });
 
-  ipcMain.handle('window-close', () => {
+  handleMain('window-close', () => {
     windowVisibilityState = 'hidden-intentional';
     hideMainWindow(true);
   });
 
-  ipcMain.handle('window-hide-to-tray', () => {
+  handleMain('window-hide-to-tray', () => {
     if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isAlwaysOnTop()) {
       mainWindow.webContents.send('always-on-top-blur-attempt', 'hide-attempt');
       return;
@@ -4769,14 +4999,14 @@ ConvertTo-Json -InputObject \$uwpApps
     hideMainWindow(true);
   });
 
-  ipcMain.handle('set-power-schedule-notice', (_event, notice: { pending: boolean; message: string }) => {
+  handleMain('set-power-schedule-notice', (_event, notice: { pending: boolean; message: string }) => {
     powerScheduleNotice = notice && typeof notice === 'object' ? { pending: !!notice.pending, message: String(notice.message || '') } : null;
     return true;
   });
 
   // --- Verificación por lotes de destinos de accesos: devuelve los que ya no existen.
   // Los comandos usan la misma búsqueda que el lanzamiento; los URI no se verifican como archivos. ---
-  ipcMain.handle('verify-broken-apps', async (_event, apps: Array<{ path: string; name: string }>) => {
+  handleMain('verify-broken-apps', async (_event, apps: Array<{ path: string; name: string }>) => {
     if (process.platform !== 'win32' || !Array.isArray(apps) || apps.length === 0) return [];
     const familyOf = (aumid: string) => aumid.trim().split('!')[0];
     const isAumid = (p: string) => p.includes('!') && p.includes('_');
@@ -4830,24 +5060,24 @@ foreach ($f in $wanted) {
   // (CyberTray IPCs removed)
 
   // --- Configurar inicio con Windows (auto-launch) ---
-  ipcMain.handle('set-auto-launch', (_event, enabled: boolean, startMinimized?: boolean) => {
+  handleMain('set-auto-launch', (_event, enabled: boolean, startMinimized?: boolean) => {
     const minimized = enabled && (startMinimized ?? readConfigBoolean('startMinimized'));
     applyAutoLaunchSettings(enabled, minimized);
     return { success: true, enabled, startMinimized: minimized };
   });
 
-  ipcMain.handle('set-hide-on-blur', (_event, enabled: boolean) => {
+  handleMain('set-hide-on-blur', (_event, enabled: boolean) => {
     hideOnBlurEnabled = !!enabled;
     console.log('[MAIN] set-hide-on-blur:', hideOnBlurEnabled);
     return { success: true, enabled: hideOnBlurEnabled };
   });
 
-  ipcMain.handle('set-ui-modal-open', (_event, open: boolean) => {
+  handleMain('set-ui-modal-open', (_event, open: boolean) => {
     isUiModalOpen = !!open;
     return { success: true, open: isUiModalOpen };
   });
 
-  ipcMain.handle('set-show-taskbar-icon', (_event, enabled: boolean) => {
+  handleMain('set-show-taskbar-icon', (_event, enabled: boolean) => {
     showTaskbarIcon = enabled;
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setSkipTaskbar(!enabled);
@@ -4856,7 +5086,7 @@ foreach ($f in $wanted) {
   });
 
   // --- Obtener información del sistema (CPU/Mem real) ---
-  ipcMain.handle('get-system-info', () => {
+  handleMain('get-system-info', () => {
     try {
       const totalMem = os.totalmem();
       const freeMem = os.freemem();
@@ -4888,51 +5118,44 @@ foreach ($f in $wanted) {
   // --- Obtener uso de disco real (con cache 60s) ---
   let diskCache: { data: Array<{ drive: string; total: number; free: number; used: number; percent: number }>, ts: number } | null = null;
   
-  ipcMain.handle('get-disk-info', async () => {
+  handleMain('get-disk-info', async () => {
     if (diskCache && (Date.now() - diskCache.ts) < 60000) {
       return diskCache.data;
     }
-    return new Promise((resolve) => {
-      exec('wmic logicaldisk get size,freespace,caption', { timeout: 3000, encoding: 'utf-8' }, (err, stdout) => {
-        if (err) {
-          resolve(diskCache?.data || []);
-          return;
-        }
-        const lines = stdout.trim().split('\n').slice(1);
-        const disks: Array<{ drive: string; total: number; free: number; used: number; percent: number }> = [];
-        for (const line of lines) {
-          const parts = line.trim().split(/\s+/);
-          if (parts.length >= 3) {
-            const drive = parts[0];
-            const free = parseInt(parts[1], 10);
-            const total = parseInt(parts[2], 10);
-            if (!isNaN(free) && !isNaN(total) && total > 0) {
-              const used = total - free;
-              disks.push({
-                drive,
-                total: Math.round(total / (1024 * 1024 * 1024) * 10) / 10,
-                free: Math.round(free / (1024 * 1024 * 1024) * 10) / 10,
-                used: Math.round(used / (1024 * 1024 * 1024) * 10) / 10,
-                percent: Math.round((used / total) * 100),
-              });
-            }
-          }
-        }
-        if (disks.length > 0) {
-          diskCache = { data: disks, ts: Date.now() };
-        }
-        resolve(disks);
-      });
-    });
+    const disks: Array<{ drive: string; total: number; free: number; used: number; percent: number }> = [];
+    for (let i = 65; i <= 90; i++) {
+      const drive = `${String.fromCharCode(i)}:`;
+      try {
+        const stats = await fs.promises.statfs(`${drive}\\`);
+        const total = Number(stats.bsize) * Number(stats.blocks);
+        const free = Number(stats.bsize) * Number(stats.bavail);
+        if (!Number.isFinite(total) || !Number.isFinite(free) || total <= 0) continue;
+        const used = Math.max(0, total - free);
+        disks.push({
+          drive,
+          total: Math.round(total / (1024 * 1024 * 1024) * 10) / 10,
+          free: Math.round(free / (1024 * 1024 * 1024) * 10) / 10,
+          used: Math.round(used / (1024 * 1024 * 1024) * 10) / 10,
+          percent: Math.round((used / total) * 100),
+        });
+      } catch {
+        // Missing or inaccessible drive letter.
+      }
+    }
+    if (disks.length > 0) {
+      diskCache = { data: disks, ts: Date.now() };
+      return disks;
+    }
+    return diskCache?.data || [];
   });
 
   // --- Obtener ruta de archivo arrastrado (drag & drop nativo) ---
-  ipcMain.handle('resolve-file-path', async (_event, filePath: string) => {
+  handleMain('resolve-file-path', async (_event, filePath: string) => {
     return await resolveFullFileInfo(filePath);
   });
 
   // --- Refresco individual de icono ---
-  ipcMain.handle('refresh-app-icon', async (_event, appPath: string) => {
+  handleMain('refresh-app-icon', async (_event, appPath: string) => {
     try {
       if (!appPath) return { success: false, error: nativeText('native_error_path_missing') };
       const { resolvedPath, shortcutIcon, uwpAumid } = await resolvePathAndTarget(appPath);
@@ -4948,7 +5171,7 @@ foreach ($f in $wanted) {
   });
 
   // --- Refresco masivo de iconos y limpieza de huérfanos ---
-  ipcMain.handle('refresh-all-app-icons', async (_event, appList: Array<{ id: number; path?: string; iconPath?: string }>, force: boolean = true) => {
+  handleMain('refresh-all-app-icons', async (_event, appList: Array<{ id: number; path?: string; iconPath?: string }>, force: boolean = true) => {
     try {
       const updatedIcons: Record<number, string> = {};
       const activeFiles = new Set<string>();
@@ -5055,7 +5278,7 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('open-file-location', async (_event, filePath: string) => {
+  handleMain('open-file-location', async (_event, filePath: string) => {
     try {
       shell.showItemInFolder(filePath);
       return { success: true };
@@ -5086,7 +5309,7 @@ foreach ($f in $wanted) {
   }
 
   // --- Exportar configuración (guardar archivo nativo) ---
-  ipcMain.handle('export-config', async (_event, jsonData: string) => {
+  handleMain('export-config', async (_event, jsonData: string) => {
     if (!mainWindow) return null;
     isDialogOpen = true;
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -5109,7 +5332,7 @@ foreach ($f in $wanted) {
   });
 
   // --- Importar configuración (abrir archivo nativo) ---
-  ipcMain.handle('import-config', async () => {
+  handleMain('import-config', async () => {
     if (!mainWindow) return null;
     isDialogOpen = true;
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -5125,9 +5348,9 @@ foreach ($f in $wanted) {
   });
 
   // --- Respaldo automático programado ---
-  ipcMain.handle('backup:now', () => runAutoBackup('manual'));
+  handleMain('backup:now', () => runAutoBackup('manual'));
 
-  ipcMain.handle('backup:list', () => {
+  handleMain('backup:list', () => {
     try {
       const targetDir = getActiveBackupsDir();
       if (!fs.existsSync(targetDir)) return [];
@@ -5154,7 +5377,7 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('backup:openFolder', async () => {
+  handleMain('backup:openFolder', async () => {
     const targetDir = getActiveBackupsDir();
     try {
       fs.mkdirSync(targetDir, { recursive: true });
@@ -5162,7 +5385,7 @@ foreach ($f in $wanted) {
     return shell.openPath(targetDir);
   });
 
-  ipcMain.handle('backup:selectFolder', async () => {
+  handleMain('backup:selectFolder', async () => {
     if (!mainWindow) return null;
     isDialogOpen = true;
 
@@ -5181,8 +5404,11 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('backup:restore', async (_event, fileName: string) => {
+  handleMain('backup:restore', async (_event, fileName: string) => {
     try {
+      if (typeof fileName !== 'string' || !fileName.trim()) {
+        return { success: false, error: nativeText('native_error_backup_missing') };
+      }
       const targetDir = getActiveBackupsDir();
       const safeFile = path.basename(fileName);
       const backupPath = path.join(targetDir, safeFile);
@@ -5211,8 +5437,11 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('backup:delete', async (_event, fileName: string) => {
+  handleMain('backup:delete', async (_event, fileName: string) => {
     try {
+      if (typeof fileName !== 'string' || !fileName.trim()) {
+        return { success: false, error: nativeText('native_error_backup_missing') };
+      }
       const targetDir = getActiveBackupsDir();
       const safeFile = path.basename(fileName);
       const backupPath = path.join(targetDir, safeFile);
@@ -5226,7 +5455,7 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('backup:get-status', () => {
+  handleMain('backup:get-status', () => {
     return {
       config: getAutoBackupConfig(),
       backupsDir: getActiveBackupsDir(),
@@ -5235,11 +5464,14 @@ foreach ($f in $wanted) {
   });
 
   // --- Registrar hotspots desde React ---
-  ipcMain.handle('set-hotspots', (_event, corners: string[], delay: number, disableInFullscreen?: boolean) => {
-    console.log('ACTUALIZANDO HOTSPOTS:', corners, 'Delay:', delay, 'DisableInFullscreen:', disableInFullscreen);
-    hotspotCorners = corners;
-    hotspotDelay = delay;
-    if (disableInFullscreen !== undefined) {
+  handleMain('set-hotspots', (_event, corners: unknown, delay: unknown, disableInFullscreen?: unknown) => {
+    if (!Array.isArray(corners)) return { success: false };
+    const safeCorners = sanitizeHotspotCorners(corners);
+    const safeDelay = sanitizeHotspotDelay(delay);
+    console.log('ACTUALIZANDO HOTSPOTS:', safeCorners, 'Delay:', safeDelay, 'DisableInFullscreen:', disableInFullscreen);
+    hotspotCorners = safeCorners;
+    hotspotDelay = safeDelay;
+    if (typeof disableInFullscreen === 'boolean') {
       hotspotsDisableInFullscreen = disableInFullscreen;
     }
     startHotspotPolling(); // no-op interval when corners empty
@@ -5247,37 +5479,44 @@ foreach ($f in $wanted) {
   });
 
   // --- Abrir Consola de Diagnóstico ---
-  ipcMain.handle('open-dev-tools', () => {
+  handleMain('open-dev-tools', () => {
+    if (app.isPackaged && process.env.CYBERLAUNCHER_ALLOW_DEVTOOLS !== '1') {
+      return { success: false };
+    }
     mainWindow?.webContents.openDevTools({ mode: 'detach' });
     return { success: true };
   });
 
   // --- Opciones de energía del sistema ---
-  ipcMain.handle('system-power-action', async (_event, action: string, force?: boolean) => {
+  handleMain('system-power-action', async (_event, action: string, force?: boolean) => {
     try {
-      console.log(`[POWER] Executing power action: ${action} (force: ${!!force})`);
+      const runCommand = (executable: string, args: string[]) => new Promise<Error | null>(resolve => {
+        execFile(executable, args, { windowsHide: true }, error => resolve(error));
+      });
+      const forced = force === true;
+      console.log(`[POWER] Executing power action: ${action} (force: ${forced})`);
       if (action === 'lock') {
-        exec('rundll32.exe user32.dll,LockWorkStation');
-        return { success: true };
+        const error = await runCommand('rundll32.exe', ['user32.dll,LockWorkStation']);
+        return error ? { success: false, error: error.message } : { success: true };
       }
       if (action === 'sleep') {
-        exec('powershell -Command "Add-Type -Assembly System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)"');
-        return { success: true };
+        const error = await runCommand(windowsPowerShellPath(), [
+          '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+          'Add-Type -Assembly System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false)',
+        ]);
+        return error ? { success: false, error: error.message } : { success: true };
       }
       if (action === 'signout') {
-        const flag = force ? '/f' : '';
-        exec(`shutdown /l ${flag}`.trim());
-        return { success: true };
+        const error = await runCommand('shutdown.exe', forced ? ['/l', '/f'] : ['/l']);
+        return error ? { success: false, error: error.message } : { success: true };
       }
       if (action === 'restart') {
-        const flag = force ? '/f' : '';
-        exec(`shutdown /r ${flag} /t 0`.trim());
-        return { success: true };
+        const error = await runCommand('shutdown.exe', [...(forced ? ['/f'] : []), '/r', '/t', '0']);
+        return error ? { success: false, error: error.message } : { success: true };
       }
       if (action === 'shutdown') {
-        const flag = force ? '/f' : '';
-        exec(`shutdown /s ${flag} /t 0`.trim());
-        return { success: true };
+        const error = await runCommand('shutdown.exe', [...(forced ? ['/f'] : []), '/s', '/t', '0']);
+        return error ? { success: false, error: error.message } : { success: true };
       }
       return { success: false, error: nativeText('native_error_power_invalid') };
     } catch (err: any) {
@@ -5289,18 +5528,18 @@ foreach ($f in $wanted) {
   // --- Menú contextual nativo de edición de texto ---
 
   // --- Obtener ruta del archivo de config (diagnostico) ---
-  ipcMain.handle('get-config-path', () => CONFIG_FILE);
+  handleMain('get-config-path', () => CONFIG_FILE);
 
   // (CyberTray Data Persistence removed)
 
   // --- Abrir carpeta de datos en el explorador ---
-  ipcMain.handle('open-data-folder', () => {
+  handleMain('open-data-folder', () => {
     const dir = path.dirname(CONFIG_FILE);
     shell.openPath(dir);
   });
 
   // --- Abrir configuración de barra de tareas de Windows (para pinear iconos) ---
-  ipcMain.handle('open-taskbar-settings', async () => {
+  handleMain('open-taskbar-settings', async () => {
     try {
       openTaskbarIconSettings();
       return { success: true };
@@ -5311,7 +5550,7 @@ foreach ($f in $wanted) {
   });
 
   // --- Keep renderer awake while hidden (scheduled-task countdowns) ---
-  ipcMain.handle('set-renderer-awake', (_event, awake: boolean) => {
+  handleMain('set-renderer-awake', (_event, awake: boolean) => {
     keepRendererAwake = !!awake;
     applyRendererThrottling();
     return { success: true, awake: keepRendererAwake };
@@ -5334,7 +5573,7 @@ foreach ($f in $wanted) {
   });
 
   // --- Window Pinning (Always-on-top) ---
-  ipcMain.handle('set-always-on-top', (_event, enabled: boolean) => {
+  handleMain('set-always-on-top', (_event, enabled: boolean) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setAlwaysOnTop(enabled);
       return { success: true };
@@ -5343,13 +5582,17 @@ foreach ($f in $wanted) {
   });
 
   // --- Dynamic shortcuts ---
-  ipcMain.handle('register-app-shortcuts', (_event, list) => {
+  handleMain('register-app-shortcuts', (_event, list) => {
     registerAppShortcutsList(list);
     return { success: true };
   });
 
   // --- Shell runner & Cyber Terminal engine ---
-  const activeProcesses = new Map<string, any>();
+  type ActiveShellProcess = { child: ReturnType<typeof spawn>; timeout?: NodeJS.Timeout };
+  const activeProcesses = new Map<string, ActiveShellProcess>();
+  const MAX_SHELL_PROCESSES = 32;
+  const DEFAULT_SHELL_TIMEOUT_MS = 5 * 60 * 1000;
+  const MAX_SHELL_OUTPUT_CHARS = 2 * 1024 * 1024;
   let consoleCwd = os.homedir();
 
   // Cyber Terminal owns one persistent ConPTY session. The command runner below
@@ -5380,7 +5623,7 @@ foreach ($f in $wanted) {
     if (terminalSession) stopTerminal(terminalSession);
   });
 
-  ipcMain.handle('terminal-start', (event, options: { id?: string; shell?: string; cwd?: string; cols?: number; rows?: number }) => {
+  handleMain('terminal-start', (event, options: { id?: string; shell?: string; cwd?: string; cols?: number; rows?: number }) => {
     if (!terminalSender(event)) return { success: false, error: nativeText('native_error_terminal_window') };
     if (!options || typeof options.id !== 'string' || !/^[\w-]{1,80}$/.test(options.id) ||
         (options.shell !== 'powershell' && options.shell !== 'cmd')) {
@@ -5446,7 +5689,7 @@ foreach ($f in $wanted) {
     try { terminalSession.process.resize(terminalSize(payload.cols, 80, 500), terminalSize(payload.rows, 24, 200)); }
     catch (error) { console.error('[TERMINAL] Resize failed:', error); }
   });
-  ipcMain.handle('terminal-close', (event, id: string) => {
+  handleMain('terminal-close', (event, id: string) => {
     if (!terminalSender(event) || terminalSession?.id !== id) return false;
     const session = terminalSession;
     terminalSession = null;
@@ -5532,20 +5775,23 @@ foreach ($f in $wanted) {
     }
   }
 
-  ipcMain.handle('open-path', async (_event, targetPath: string) => {
+  handleMain('open-path', async (_event, targetPath: string) => {
     try {
+      if (typeof targetPath !== 'string' || !targetPath.trim()) {
+        return nativeText('native_error_path_missing');
+      }
       return await shell.openPath(targetPath);
     } catch (e: any) {
       return e?.message || nativeText('native_error_open_path');
     }
   });
 
-  ipcMain.handle('get-console-cwd', () => {
+  handleMain('get-console-cwd', () => {
     return consoleCwd;
   });
 
-  ipcMain.handle('set-console-cwd', (_event, targetPath: string) => {
-    if (targetPath && fs.existsSync(targetPath)) {
+  handleMain('set-console-cwd', (_event, targetPath: string) => {
+    if (typeof targetPath === 'string' && targetPath && fs.existsSync(targetPath)) {
       try {
         const stat = fs.statSync(targetPath);
         if (stat.isDirectory()) {
@@ -5557,7 +5803,7 @@ foreach ($f in $wanted) {
     return { success: false, error: nativeText('native_error_directory_invalid'), cwd: consoleCwd };
   });
 
-  ipcMain.handle('open-external-terminal', async (_event, targetPath?: string) => {
+  handleMain('open-external-terminal', async (_event, targetPath?: string) => {
     const isDirectory = (candidate: unknown): candidate is string => {
       if (typeof candidate !== 'string') return false;
       try { return fs.statSync(candidate).isDirectory(); }
@@ -5586,68 +5832,96 @@ foreach ($f in $wanted) {
     return false;
   });
 
-  ipcMain.handle('kill-shell-command', (_event, cmdId?: string) => {
-    if (cmdId && activeProcesses.has(cmdId)) {
-      const p = activeProcesses.get(cmdId);
-      try {
-        if (process.platform === 'win32' && p.pid) {
-          exec(`taskkill /pid ${p.pid} /T /F`);
-        } else {
-          p.kill();
-        }
-      } catch {}
+  const killShellProcess = (entry: ActiveShellProcess) => {
+    if (entry.timeout) {
+      clearTimeout(entry.timeout);
+      entry.timeout = undefined;
+    }
+    try {
+      const pid = entry.child.pid;
+      if (process.platform === 'win32' && pid) {
+        execFile('taskkill.exe', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, () => {});
+      } else {
+        entry.child.kill();
+      }
+    } catch {}
+  };
+
+  handleMain('kill-shell-command', (_event, cmdId?: string) => {
+    if (typeof cmdId === 'string' && cmdId && activeProcesses.has(cmdId)) {
+      const entry = activeProcesses.get(cmdId)!;
       activeProcesses.delete(cmdId);
+      killShellProcess(entry);
       return true;
     } else if (!cmdId) {
-      for (const [, p] of activeProcesses.entries()) {
-        try {
-          if (process.platform === 'win32' && p.pid) {
-            exec(`taskkill /pid ${p.pid} /T /F`);
-          } else {
-            p.kill();
-          }
-        } catch {}
-      }
+      for (const entry of activeProcesses.values()) killShellProcess(entry);
       activeProcesses.clear();
       return true;
     }
     return false;
   });
 
-  ipcMain.handle('run-shell-command', (_event, payload: any, maybeOpts?: any) => {
-    const cmdId = Math.random().toString(36).substring(7);
+  handleMain('run-shell-command', (_event, payload: any, maybeOpts?: any) => {
+    const cmdId = crypto.randomBytes(6).toString('hex');
     let commandStr = '';
     let shellType: 'powershell' | 'cmd' = 'powershell';
+    let requestedTimeout: unknown;
+    const options = maybeOpts && typeof maybeOpts === 'object' && !Array.isArray(maybeOpts)
+      ? maybeOpts as Record<string, unknown> : null;
 
     if (typeof payload === 'string') {
       commandStr = payload;
-      if (maybeOpts && typeof maybeOpts === 'object') {
-        if (maybeOpts.shellType) shellType = maybeOpts.shellType;
-        if (maybeOpts.cwd && fs.existsSync(maybeOpts.cwd)) {
+      if (options) {
+        if (options.shellType !== undefined) {
+          if (options.shellType !== 'powershell' && options.shellType !== 'cmd') {
+            return { success: false, cmdId, cwd: consoleCwd, error: nativeText('native_error_terminal_options') };
+          }
+          shellType = options.shellType;
+        }
+        if (typeof options.cwd === 'string' && options.cwd) {
           try {
-            if (fs.statSync(maybeOpts.cwd).isDirectory()) consoleCwd = path.resolve(maybeOpts.cwd);
+            if (fs.statSync(options.cwd).isDirectory()) consoleCwd = path.resolve(options.cwd);
           } catch {}
         }
+        requestedTimeout = options.timeoutMs;
       }
-    } else if (typeof payload === 'object' && payload !== null) {
-      commandStr = payload.command || '';
-      if (payload.shellType) shellType = payload.shellType;
-      if (payload.cwd && fs.existsSync(payload.cwd)) {
+    } else if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+      commandStr = typeof payload.command === 'string' ? payload.command : '';
+      if (payload.shellType !== undefined) {
+        if (payload.shellType !== 'powershell' && payload.shellType !== 'cmd') {
+          return { success: false, cmdId, cwd: consoleCwd, error: nativeText('native_error_terminal_options') };
+        }
+        shellType = payload.shellType;
+      }
+      if (typeof payload.cwd === 'string' && payload.cwd) {
         try {
           if (fs.statSync(payload.cwd).isDirectory()) consoleCwd = path.resolve(payload.cwd);
         } catch {}
       }
+      requestedTimeout = payload.timeoutMs;
+    } else {
+      return { success: false, cmdId, cwd: consoleCwd, error: nativeText('native_error_terminal_options') };
+    }
+    if (typeof commandStr !== 'string' || commandStr.length > 32768) {
+      return { success: false, cmdId, cwd: consoleCwd, error: nativeText('native_error_terminal_options') };
     }
 
     // Limpiar cualquier prefijo '>' accidental antes de ejecutar
     commandStr = commandStr.replace(/^>+\s*/, '').trim();
+    // Snapshot the working directory for this invocation so concurrent
+    // commands cannot change the cwd used or reported by each other.
+    const commandCwd = consoleCwd;
+    const timeoutMs = typeof requestedTimeout === 'number' && Number.isFinite(requestedTimeout)
+      ? Math.max(1000, Math.min(60 * 60 * 1000, Math.floor(requestedTimeout)))
+      : DEFAULT_SHELL_TIMEOUT_MS;
 
     try {
-      console.log(`[SHELL RUNNER] [${shellType}] in [${consoleCwd}]: ${commandStr} with ID: ${cmdId}`);
-      
+      console.log(`[SHELL RUNNER] [${shellType}] in [${commandCwd}]: ${commandStr} with ID: ${cmdId}`);
+
       // Check for navigation / cd commands
       const cdResult = handleCdCommand(commandStr);
       if (cdResult.handled) {
+        const nextCwd = cdResult.newCwd || consoleCwd;
         if (cdResult.output) {
           mainWindow?.webContents.send('shell-command-output', {
             id: cmdId,
@@ -5665,16 +5939,20 @@ foreach ($f in $wanted) {
         mainWindow?.webContents.send('shell-command-exit', {
           id: cmdId,
           exitCode: cdResult.success ? 0 : 1,
-          cwd: consoleCwd,
+          cwd: nextCwd,
         });
-        return { success: cdResult.success, cmdId, cwd: consoleCwd, error: cdResult.error };
+        return { success: cdResult.success, cmdId, cwd: nextCwd, error: cdResult.error };
+      }
+
+      if (activeProcesses.size >= MAX_SHELL_PROCESSES) {
+        return { success: false, cmdId, cwd: commandCwd, error: nativeText('native_error_shell_busy') };
       }
 
       let child;
       if (process.platform === 'win32') {
         if (shellType === 'cmd') {
           child = spawn('cmd.exe', ['/c', commandStr], {
-            cwd: consoleCwd,
+            cwd: commandCwd,
             windowsHide: true,
           });
         } else {
@@ -5685,46 +5963,82 @@ foreach ($f in $wanted) {
             '-Command',
             `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8; ${commandStr}`
           ], {
-            cwd: consoleCwd,
+            cwd: commandCwd,
             windowsHide: true,
           });
         }
       } else {
         child = spawn('sh', ['-c', commandStr], {
-          cwd: consoleCwd,
+          cwd: commandCwd,
         });
       }
 
-      activeProcesses.set(cmdId, child);
-
-      child.stdout.on('data', (data: Buffer) => {
-        const text = data.toString('utf-8');
-        mainWindow?.webContents.send('shell-command-output', {
-          id: cmdId,
-          type: 'stdout',
-          text,
-        });
-      });
-
-      child.stderr.on('data', (data: Buffer) => {
-        const text = data.toString('utf-8');
+      const entry: ActiveShellProcess = { child };
+      entry.timeout = setTimeout(() => {
+        if (!activeProcesses.has(cmdId)) return;
+        entry.timeout = undefined;
         mainWindow?.webContents.send('shell-command-output', {
           id: cmdId,
           type: 'stderr',
-          text,
+          text: `${nativeText('native_error_shell_timeout')}\n`,
         });
-      });
+        killShellProcess(entry);
+      }, timeoutMs);
+      entry.timeout.unref?.();
+      activeProcesses.set(cmdId, entry);
+
+      let outputChars = 0;
+      let outputLimitReported = false;
+      const forwardOutput = (stream: NodeJS.ReadableStream | null, type: 'stdout' | 'stderr') => {
+        stream?.on('data', (data: Buffer) => {
+          if (outputLimitReported) return;
+          const text = data.toString('utf-8');
+          const remaining = MAX_SHELL_OUTPUT_CHARS - outputChars;
+          if (remaining <= 0) {
+            outputLimitReported = true;
+            mainWindow?.webContents.send('shell-command-output', {
+              id: cmdId,
+              type: 'stderr',
+              text: `${nativeText('native_error_shell_output_limit')}\n`,
+            });
+            killShellProcess(entry);
+            return;
+          }
+          const chunk = text.length > remaining ? text.slice(0, remaining) : text;
+          outputChars += chunk.length;
+          if (chunk) {
+            mainWindow?.webContents.send('shell-command-output', {
+              id: cmdId,
+              type,
+              text: chunk,
+            });
+          }
+          if (chunk.length < text.length) {
+            outputLimitReported = true;
+            mainWindow?.webContents.send('shell-command-output', {
+              id: cmdId,
+              type: 'stderr',
+              text: `${nativeText('native_error_shell_output_limit')}\n`,
+            });
+            killShellProcess(entry);
+          }
+        });
+      };
+      forwardOutput(child.stdout, 'stdout');
+      forwardOutput(child.stderr, 'stderr');
 
       child.on('close', (code: number) => {
+        if (entry.timeout) clearTimeout(entry.timeout);
+        activeProcesses.delete(cmdId);
         mainWindow?.webContents.send('shell-command-exit', {
           id: cmdId,
           exitCode: code ?? 0,
-          cwd: consoleCwd,
+          cwd: commandCwd,
         });
-        activeProcesses.delete(cmdId);
       });
 
       child.on('error', (err: Error) => {
+        if (entry.timeout) clearTimeout(entry.timeout);
         mainWindow?.webContents.send('shell-command-output', {
           id: cmdId,
           type: 'stderr',
@@ -5733,21 +6047,22 @@ foreach ($f in $wanted) {
         mainWindow?.webContents.send('shell-command-exit', {
           id: cmdId,
           exitCode: -1,
-          cwd: consoleCwd,
+          cwd: commandCwd,
         });
         activeProcesses.delete(cmdId);
       });
 
-      return { success: true, cmdId, cwd: consoleCwd };
+      return { success: true, cmdId, cwd: commandCwd };
     } catch (err: any) {
       console.error('[SHELL RUNNER] Spawn error:', err);
-      return { success: false, error: err.message, cwd: consoleCwd };
+      return { success: false, error: err.message, cwd: commandCwd };
     }
   });
 
   // --- Persistencia centralizada en userData ---
-  ipcMain.handle('saveConfig', async (_event, config) => {
+  handleMain('saveConfig', async (_event, config) => {
     try {
+      if (!config || typeof config !== 'object' || Array.isArray(config)) return false;
       config = normalizeWorkspaceConfig(config, app.getLocale());
       const wasOnboarded = hasCompletedOnboarding();
       await configPersistence.save(config);
@@ -5777,21 +6092,43 @@ foreach ($f in $wanted) {
     }
   });
 
-  ipcMain.handle('loadConfig', async () => {
+  handleMain('loadConfig', async () => {
     try {
       console.log('[CONFIG] Ruta:', CONFIG_FILE);
+      const adoptImagePaths = (data: any) => {
+        if (!data || typeof data !== 'object') return { data, changed: false };
+        const next = { ...data };
+        let changed = false;
+        for (const key of ['bgImage', 'customSlotImage']) {
+          const adopted = adoptLegacyImagePath(next[key]);
+          if (adopted !== next[key]) {
+            next[key] = adopted;
+            changed = true;
+          }
+        }
+        return { data: next, changed };
+      };
       const persisted = await configPersistence.read();
       if (persisted) {
-        const data = workspaceSettings(persisted);
-        console.log('[CONFIG] Cargado:', data.apps?.length || 0, 'apps');
-        return data;
+        const { data: adopted, changed } = adoptImagePaths(workspaceSettings(persisted));
+        if (changed) {
+          try {
+            await configPersistence.update(current => current
+              ? { ...current, bgImage: adopted.bgImage, customSlotImage: adopted.customSlotImage }
+              : null);
+          } catch (error) {
+            console.error('[CONFIG] Could not persist adopted wallpaper paths:', error);
+          }
+        }
+        console.log('[CONFIG] Cargado:', adopted.apps?.length || 0, 'apps');
+        return adopted;
       }
       // Migrar desde ruta antigua si existe (antes de app.setName)
       const oldConfig = path.join(app.getPath('appData'), 'cyber-launcher', 'cyber-launcher-config.json');
       if (fs.existsSync(oldConfig)) {
         const raw = await fs.promises.readFile(oldConfig, 'utf-8');
-        const data = workspaceSettings(JSON.parse(raw));
-        await configPersistence.update(current => current || data);
+        const data = adoptImagePaths(workspaceSettings(JSON.parse(raw)));
+        await configPersistence.update(current => current || data.data);
         return workspaceSettings(await configPersistence.read());
       }
       return null;
@@ -5838,9 +6175,23 @@ if (!gotTheLock) {
 // Catch unexpected errors to prevent silent death of intervals/listeners
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err?.message, err?.stack);
+  try {
+    displayDiagnostics.write('uncaught-exception', {
+      name: err?.name || 'Error',
+      message: String(err?.message || err).slice(0, 500),
+      stack: String(err?.stack || '').slice(0, 2000),
+    });
+  } catch { /* diagnostics must never throw */ }
 });
 process.on('unhandledRejection', (reason) => {
   console.error('[FATAL] Unhandled rejection:', reason);
+  try {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    displayDiagnostics.write('unhandled-rejection', {
+      message: message.slice(0, 500),
+      stack: reason instanceof Error ? String(reason.stack || '').slice(0, 2000) : '',
+    });
+  } catch { /* diagnostics must never throw */ }
 });
 
 // Supervisión de procesos secundarios (GPU, utilidades)
@@ -5882,7 +6233,7 @@ app.whenReady().then(() => {
   // Limpiar cualquier clave residual de desarrollo en el registro de inicio de Windows
   if (process.platform === 'win32') {
     try {
-      exec('reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v "electron.app.Electron" /f', () => {});
+      execFile('reg.exe', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'electron.app.Electron', '/f'], { windowsHide: true }, () => {});
     } catch { /* ignore */ }
   }
 
@@ -5909,11 +6260,11 @@ app.whenReady().then(() => {
       floatingCyberBotEnabled = config.cyberBotSettings?.floatingEnabled !== false;
       cyberBotPreloadEnabled = config.cyberBotSettings?.preloadFloating !== false;
       if (config.hotspotCorners && Array.isArray(config.hotspotCorners)) {
-        hotspotCorners = config.hotspotCorners;
+        hotspotCorners = sanitizeHotspotCorners(config.hotspotCorners);
         console.log('Hotspots cargados desde configuración central:', hotspotCorners);
       }
       if (config.hotspotDelay !== undefined) {
-        hotspotDelay = config.hotspotDelay;
+        hotspotDelay = sanitizeHotspotDelay(config.hotspotDelay);
         console.log('Hotspot delay cargado desde configuración central:', hotspotDelay);
       }
       if (config.showTaskbarIcon === true) {
@@ -5950,20 +6301,22 @@ app.whenReady().then(() => {
         return new Response('Not Found', { status: 404 });
       }
 
-      const buffer = await fs.promises.readFile(filePath);
-      const ext = path.extname(filePath).toLowerCase();
-      const mimeTypes: Record<string, string> = {
-        '.jpg': 'image/jpeg',
-        '.jpeg': 'image/jpeg',
-        '.png': 'image/png',
-        '.gif': 'image/gif',
-        '.webp': 'image/webp',
-        '.ico': 'image/x-icon'
-      };
+      const resolved = resolveAllowedImagePath(filePath, getLocalImageRoots());
+      if (!resolved) {
+        return new Response('Forbidden', { status: 403 });
+      }
+      const stat = await fs.promises.stat(resolved);
+      if (!stat.isFile()) return new Response('Forbidden', { status: 403 });
+      if (stat.size > MAX_LOCAL_IMAGE_BYTES) {
+        return new Response('Payload Too Large', { status: 413 });
+      }
+      const mimeType = imageMimeTypeForPath(resolved);
+      if (!mimeType) return new Response('Forbidden', { status: 403 });
 
+      const buffer = await fs.promises.readFile(resolved);
       return new Response(buffer, {
         headers: {
-          'Content-Type': mimeTypes[ext] || 'application/octet-stream',
+          'Content-Type': mimeType,
           'Cache-Control': 'no-cache'
         }
       });
@@ -6039,7 +6392,14 @@ app.whenReady().then(() => {
       if (typeof config.autoUpdate === 'boolean') bootAutoUpdate = config.autoUpdate;
     }
   } catch { /* keep default */ }
-  initUpdater({ autoUpdate: bootAutoUpdate, getLanguage: getTrayLanguage });
+  initUpdater({
+    autoUpdate: bootAutoUpdate,
+    getLanguage: getTrayLanguage,
+    persistAutoUpdate: async (enabled) => {
+      await configPersistence.update(current => current ? { ...current, autoUpdate: enabled } : null);
+    },
+    isTrustedSender: event => isMainWindowSender(event.sender),
+  });
 
   // Monitorización de salud de sistema (Disco y Memoria RAM en segundo plano)
   let bootAlertsConfig: Parameters<typeof initSystemAlerts>[3] = { language: resolveWorkspaceLanguage({}, app.getLocale()) };
@@ -6080,6 +6440,7 @@ app.whenReady().then(() => {
 
   // Vigilar cambios en el archivo de configuracion para sincronizar entre instancias
   let configWatcherReloadTimer: NodeJS.Timeout | null = null;
+  let configWatcher: fs.FSWatcher | null = null;
   const startConfigWatcher = () => {
     try {
       // Asegurar que el directorio existe
@@ -6094,7 +6455,8 @@ app.whenReady().then(() => {
       // Watch the parent: atomic replacement changes file identity, and a file
       // watcher can retain a Windows handle to the destination being replaced.
       const watchTarget = configDir;
-      fs.watch(watchTarget, (eventType, filename) => {
+      configWatcher?.close();
+      configWatcher = fs.watch(watchTarget, (eventType, filename) => {
         // Ignorar cambios generados por esta misma instancia al guardar
         if (configPersistence.isBusy) {
           console.log('[WATCH] Ignoring self-triggered change');
@@ -6123,6 +6485,14 @@ app.whenReady().then(() => {
     }
   };
   startConfigWatcher();
+  app.once('before-quit', () => {
+    try { configWatcher?.close(); } catch { /* already closed */ }
+    configWatcher = null;
+    if (configWatcherReloadTimer) {
+      clearTimeout(configWatcherReloadTimer);
+      configWatcherReloadTimer = null;
+    }
+  });
 
   // Registrar atajo global
   registerGlobalShortcut(currentShortcut);
@@ -6149,9 +6519,10 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   displayDiagnostics.write('session-quit', displayWindowState());
   isQuitting = true;
+  flushWindowStateSave();
   if (trayMenuPrewarmTimer) { clearTimeout(trayMenuPrewarmTimer); trayMenuPrewarmTimer = null; }
   if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
-  desktopCyberBot?.destroy();
+  desktopCyberBot?.dispose();
 });
 
 app.on('will-quit', () => {

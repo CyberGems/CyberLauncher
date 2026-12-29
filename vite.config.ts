@@ -30,17 +30,20 @@ export default defineConfig({
         // The dev server needs the inline React refresh preamble and the HMR socket.
         if (context.server) return html;
         if (/cyberbot-(toast|desktop)\.html$/.test(context.filename)) {
-          return html.replace("script-src 'self' 'unsafe-inline';", "script-src 'self';");
+          const policy = html.replace("script-src 'self' 'unsafe-inline';", "script-src 'self';");
+          if (policy === html) throw new Error(`Could not tighten script-src for ${context.filename}`);
+          return policy;
         }
         if (/[\\/]index\.html$/.test(context.filename)) {
           // Main window policy: bundled scripts only, inline styles because the UI
-          // sets style attributes, data/blob sources for app icons and previews.
-          // local-resource: bypasses CSP by privilege, so it needs no entry here.
+          // sets style attributes, data/blob/local-resource sources for app icons,
+          // previews and cached wallpapers. local-resource is allowlisted by the
+          // main process and must not bypass CSP.
           const policy = [
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob:",
+            "img-src 'self' data: blob: local-resource:",
             "font-src 'self' data:",
             "media-src 'self' data: blob:",
             "connect-src 'self'",
@@ -48,10 +51,12 @@ export default defineConfig({
             "base-uri 'none'",
             "frame-src 'none'",
           ].join('; ');
-          return html.replace(
+          const injected = html.replace(
             '<meta charset="UTF-8" />',
             `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
           );
+          if (injected === html) throw new Error('Could not inject the production CSP into index.html');
+          return injected;
         }
         return html;
       },
