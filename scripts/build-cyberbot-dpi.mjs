@@ -11,7 +11,7 @@ const nativeSource = path.join(root, 'electron', 'native');
 const cache = path.join(root, 'node_modules', '.cache', 'cyberbot-dpi-win32');
 const require = createRequire(import.meta.url);
 const { version } = require(path.join(root, 'package-lock.json')).packages['node_modules/electron'];
-const nodeGyp = createRequire(process.env.npm_execpath).resolve('node-gyp/bin/node-gyp.js');
+const nodeGyp = require.resolve('node-gyp/bin/node-gyp.js');
 
 mkdirSync(cache, { recursive: true });
 for (const name of ['binding.gyp', 'cyberbot-dpi-win32.cpp']) {
