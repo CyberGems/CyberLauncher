@@ -796,6 +796,8 @@ test('Tray menu exposes the floating CyberBot as a persisted enable toggle', () 
   assert.ok(trayCss.includes('width: 18px;'));
   assert.ok(trayCss.includes('transform: translateX(20px);'));
   assert.ok(trayCss.includes('background: #5e6672;'));
+  assert.equal(trayCss.includes('text-overflow: ellipsis'), false, 'tray menu labels must wrap, never truncate');
+  assert.match(trayCss, /\.item-label\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*anywhere/s);
 
   const mainSource = readFileSync('electron/main.ts', 'utf8');
   assert.ok(mainSource.includes("action === 'set-floating-cyberbot-enabled'"));
