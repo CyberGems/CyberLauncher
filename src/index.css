@@ -159,6 +159,43 @@
   --color-line: rgb(255 255 255 / 0.1);
 }
 
+/* Component theme tokens: keep chrome, controls and the terminal palette on
+   the active surface instead of hardcoded dark colors. */
+:root {
+  --cl-accent-glow: rgb(var(--color-accent-rgb) / 0.45);
+  --cl-tooltip-bg: rgba(10, 15, 24, 0.98);
+  --cl-tooltip-border: rgba(34, 211, 238, 0.18);
+  --cl-tooltip-text: rgba(255, 255, 255, 0.95);
+  --cl-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px rgba(34, 211, 238, 0.08);
+  --cl-switch-off: #5e6672;
+  --cl-switch-off-hover: #6a7380;
+  --cl-switch-thumb: #12161e;
+  --cl-switch-check: #12161e;
+  --cl-control-bg: #090e1a;
+  --cl-check-on-amber: #140d02;
+  --cl-term-bg: #080b12;
+  --cl-term-fg: #d8e5ec;
+  --cl-term-cursor: #3be0c0;
+  --cl-term-cursor-accent: #080b12;
+  --cl-term-selection: rgba(27, 96, 90, 0.6);
+  --cl-term-black: #111822;
+  --cl-term-red: #f87171;
+  --cl-term-green: #4ade9b;
+  --cl-term-yellow: #facc6b;
+  --cl-term-blue: #77b6ff;
+  --cl-term-magenta: #c4a0ff;
+  --cl-term-cyan: #5eead4;
+  --cl-term-white: #d8e5ec;
+  --cl-term-bright-black: #637486;
+  --cl-term-bright-red: #fca5a5;
+  --cl-term-bright-green: #86efac;
+  --cl-term-bright-yellow: #fde68a;
+  --cl-term-bright-blue: #93c5fd;
+  --cl-term-bright-magenta: #d8b4fe;
+  --cl-term-bright-cyan: #a5f3fc;
+  --cl-term-bright-white: #f8fafc;
+}
+
 /* Keyboard focus for controls that do not draw their own ring (utility
    focus-visible classes win over this base rule where present). */
 @layer base {
@@ -180,6 +217,24 @@ body,
   height: 100%;
   background-color: var(--color-surface-0);
   color-scheme: dark;
+}
+
+/* Popup menu items highlight the keyboard-focused row in every surface theme. */
+[role="menu"] [role="menuitem"]:focus-visible {
+  background-color: rgb(var(--color-accent-rgb) / 0.16);
+  color: var(--color-slate-100);
+  outline: 2px solid rgb(var(--color-accent-rgb) / 0.7);
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .update-notice {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
 }
 
 /* Suite surface themes: Default / Gray / Light.
@@ -233,6 +288,16 @@ body,
   --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --color-line: rgb(255 255 255 / 0.1);
   --cl-glass: #131316;
+  --cl-tooltip-bg: rgba(17, 17, 19, 0.98);
+  --cl-tooltip-border: rgba(34, 211, 238, 0.2);
+  --cl-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px rgba(34, 211, 238, 0.08);
+  --cl-switch-off: #52525b;
+  --cl-switch-off-hover: #63636d;
+  --cl-switch-thumb: #09090b;
+  --cl-switch-check: #09090b;
+  --cl-control-bg: #18181b;
+  --cl-term-bg: #0e0e10;
+  --cl-term-cursor-accent: #0e0e10;
   /* Slate -> zinc ramp (same lightness roles, neutral hue). */
   --color-slate-50: #fafafa;
   --color-slate-100: #f4f4f5;
@@ -270,6 +335,37 @@ body,
   --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --color-line: rgb(31 41 51 / 0.12);
   --cl-glass: #f7f9fc;
+  --cl-tooltip-bg: rgba(247, 249, 252, 0.98);
+  --cl-tooltip-border: rgb(14 116 144 / 0.28);
+  --cl-tooltip-text: #1f2733;
+  --cl-tooltip-shadow: 0 8px 24px rgb(31 41 51 / 0.18), 0 0 4px rgb(14 116 144 / 0.08);
+  --cl-switch-off: #7c8ba1;
+  --cl-switch-off-hover: #6b7b91;
+  --cl-switch-thumb: #f8fafc;
+  --cl-switch-check: #0e7490;
+  --cl-control-bg: #ffffff;
+  --cl-check-on-amber: #451a03;
+  --cl-term-bg: #f7f9fc;
+  --cl-term-fg: #1f2733;
+  --cl-term-cursor: #0e7490;
+  --cl-term-cursor-accent: #ffffff;
+  --cl-term-selection: rgba(14, 116, 144, 0.28);
+  --cl-term-black: #1f2937;
+  --cl-term-red: #b91c1c;
+  --cl-term-green: #047857;
+  --cl-term-yellow: #92400e;
+  --cl-term-blue: #1d4ed8;
+  --cl-term-magenta: #7e22ce;
+  --cl-term-cyan: #0e7490;
+  --cl-term-white: #475569;
+  --cl-term-bright-black: #64748b;
+  --cl-term-bright-red: #dc2626;
+  --cl-term-bright-green: #059669;
+  --cl-term-bright-yellow: #b45309;
+  --cl-term-bright-blue: #2563eb;
+  --cl-term-bright-magenta: #9333ea;
+  --cl-term-bright-cyan: #0891b2;
+  --cl-term-bright-white: #1f2733;
   /* Slate ramp inverted by role: text steps darken, panel steps pale. */
   --color-slate-50: #f8fafc;
   --color-slate-100: #1f2733;

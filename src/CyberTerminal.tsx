@@ -19,6 +19,35 @@ interface CyberTerminalProps {
   t: (key: TranslationKey) => string;
 }
 
+/** Read the active surface palette from CSS tokens so xterm follows every theme. */
+function readTerminalTheme() {
+  const styles = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => styles?.getPropertyValue(name).trim() || fallback;
+  return {
+    background: read('--cl-term-bg', '#080b12'),
+    foreground: read('--cl-term-fg', '#d8e5ec'),
+    cursor: read('--cl-term-cursor', '#3be0c0'),
+    cursorAccent: read('--cl-term-cursor-accent', '#080b12'),
+    selectionBackground: read('--cl-term-selection', 'rgba(27, 96, 90, 0.6)'),
+    black: read('--cl-term-black', '#111822'),
+    red: read('--cl-term-red', '#f87171'),
+    green: read('--cl-term-green', '#4ade9b'),
+    yellow: read('--cl-term-yellow', '#facc6b'),
+    blue: read('--cl-term-blue', '#77b6ff'),
+    magenta: read('--cl-term-magenta', '#c4a0ff'),
+    cyan: read('--cl-term-cyan', '#5eead4'),
+    white: read('--cl-term-white', '#d8e5ec'),
+    brightBlack: read('--cl-term-bright-black', '#637486'),
+    brightRed: read('--cl-term-bright-red', '#fca5a5'),
+    brightGreen: read('--cl-term-bright-green', '#86efac'),
+    brightYellow: read('--cl-term-bright-yellow', '#fde68a'),
+    brightBlue: read('--cl-term-bright-blue', '#93c5fd'),
+    brightMagenta: read('--cl-term-bright-magenta', '#d8b4fe'),
+    brightCyan: read('--cl-term-bright-cyan', '#a5f3fc'),
+    brightWhite: read('--cl-term-bright-white', '#f8fafc'),
+  };
+}
+
 export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, onClose, t }: CyberTerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal | null>(null);
@@ -57,23 +86,16 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
       fontSize: 13,
       lineHeight: 1.35,
       scrollback: 5000,
-      theme: {
-        background: '#080b12',
-        foreground: '#d8e5ec',
-        cursor: '#3be0c0',
-        cursorAccent: '#080b12',
-        selectionBackground: '#1b605a99',
-        black: '#111822', red: '#f87171', green: '#4ade9b', yellow: '#facc6b',
-        blue: '#77b6ff', magenta: '#c4a0ff', cyan: '#5eead4', white: '#d8e5ec',
-        brightBlack: '#637486', brightRed: '#fca5a5', brightGreen: '#86efac',
-        brightYellow: '#fde68a', brightBlue: '#93c5fd', brightMagenta: '#d8b4fe',
-        brightCyan: '#a5f3fc', brightWhite: '#f8fafc',
-      },
+      theme: readTerminalTheme(),
     });
     const fit = new FitAddon();
     terminal.loadAddon(fit);
     terminal.open(host);
     terminal.textarea?.setAttribute('aria-label', tRef.current('terminal_input_label'));
+    const themeObserver = new MutationObserver(() => {
+      terminal.options.theme = readTerminalTheme();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-surface', 'style'] });
     terminalRef.current = terminal;
     setStatus('starting');
     setError('');
@@ -156,6 +178,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      themeObserver.disconnect();
       offData?.();
       offExit?.();
       input.dispose();
@@ -251,17 +274,15 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
           </div>
           <div className="flex items-center bg-black/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
             {(['powershell', 'cmd'] as const).map(option => (
-              <Tooltip key={option} label={shortcut(option === 'cmd' ? 'CMD' : 'PowerShell', option === 'cmd' ? '2' : '1')}>
-                <button type="button" onClick={() => onShellChange(option)} aria-pressed={shell === option} aria-keyshortcuts={option === 'cmd' ? 'Alt+2' : 'Alt+1'}
-                  className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${shell === option ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`}>
-                  {option === 'cmd' ? 'CMD' : 'PowerShell'}
-                </button>
-              </Tooltip>
+              <button key={option} type="button" onClick={() => onShellChange(option)} aria-pressed={shell === option} aria-keyshortcuts={option === 'cmd' ? 'Alt+2' : 'Alt+1'}
+                className={`px-2 py-0.5 rounded transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${shell === option ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`}>
+                {option === 'cmd' ? 'CMD' : 'PowerShell'}
+              </button>
             ))}
           </div>
           <Tooltip label={`${shortcut(t('terminal_open_folder'), 'O')}: ${cwd}`} placement="bottom">
             <button type="button" onClick={openFolder} aria-label={t('terminal_open_folder')} aria-keyshortcuts="Alt+O"
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 rounded-lg text-[11px] text-slate-300 hover:text-emerald-300 transition-colors max-w-[280px] cursor-pointer">
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/30 rounded-lg text-[11px] text-slate-300 hover:text-emerald-300 transition-colors max-w-[280px] cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2">
               <FolderOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span className="truncate font-mono">{cwd}</span>
             </button>
@@ -273,21 +294,30 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             {status === 'ready' ? t('terminal_status_online') : status === 'starting' ? t('terminal_status_connecting') : t('terminal_status_closed')}
           </span>
           {status === 'ready' ? (
-            <Tooltip label={shortcut(t('terminal_interrupt'), 'I')}><button type="button" onClick={interrupt} aria-label={t('terminal_interrupt')} aria-keyshortcuts="Alt+I" className="p-1.5 text-slate-400 hover:text-amber-300 rounded-lg hover:bg-white/10"><Square className="w-3.5 h-3.5" /></button></Tooltip>
+            <button type="button" onClick={interrupt} aria-label={t('terminal_interrupt')} aria-keyshortcuts="Alt+I" className="p-1.5 text-slate-400 hover:text-amber-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><Square className="w-3.5 h-3.5" /></button>
           ) : (status === 'exited' || status === 'error') ? (
-            <Tooltip label={shortcut(t('terminal_restart'), 'R')}><button type="button" onClick={restart} aria-label={t('terminal_restart')} aria-keyshortcuts="Alt+R" className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10"><RotateCcw className="w-3.5 h-3.5" /></button></Tooltip>
+            <button type="button" onClick={restart} aria-label={t('terminal_restart')} aria-keyshortcuts="Alt+R" className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><RotateCcw className="w-3.5 h-3.5" /></button>
           ) : null}
-          <Tooltip label={shortcut(copied ? t('terminal_copied') : t('terminal_copy_output'), 'C')}><button type="button" onClick={() => void copy()} aria-label={t('terminal_copy_output')} aria-keyshortcuts="Alt+C" className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button></Tooltip>
-          <Tooltip label={shortcut(t('terminal_paste'), 'V')}><button type="button" onClick={() => void paste()} aria-label={t('terminal_paste')} aria-keyshortcuts="Alt+V" disabled={status !== 'ready'} className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10 disabled:opacity-30"><ClipboardPaste className="w-3.5 h-3.5" /></button></Tooltip>
-          <Tooltip label={shortcut(t('terminal_open_external'), 'E')}><button type="button" onClick={() => void openExternal()} aria-label={t('terminal_open_external')} aria-keyshortcuts="Alt+E" className="p-1.5 text-slate-400 hover:text-cyan-300 rounded-lg hover:bg-white/10"><ExternalLink className="w-3.5 h-3.5" /></button></Tooltip>
-          <Tooltip label={shortcut(t('terminal_clear'), 'L')}><button type="button" onClick={clear} aria-label={t('terminal_clear')} aria-keyshortcuts="Alt+L" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10"><Trash2 className="w-3.5 h-3.5" /></button></Tooltip>
-          <Tooltip label={shortcut(t('terminal_close'), 'Q')}><button type="button" onClick={onClose} aria-label={t('terminal_close')} aria-keyshortcuts="Alt+Q" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10"><X className="w-3.5 h-3.5" /></button></Tooltip>
+          <button type="button" onClick={() => void copy()} aria-label={t('terminal_copy_output')} aria-keyshortcuts="Alt+C" className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
+          <span className="sr-only" role="status" aria-live="polite">{copied ? t('terminal_copied') : ''}</span>
+          <button type="button" onClick={() => void paste()} aria-label={t('terminal_paste')} aria-keyshortcuts="Alt+V" disabled={status !== 'ready'} className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10 disabled:opacity-30 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><ClipboardPaste className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={() => void openExternal()} aria-label={t('terminal_open_external')} aria-keyshortcuts="Alt+E" className="p-1.5 text-slate-400 hover:text-cyan-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><ExternalLink className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={clear} aria-label={t('terminal_clear')} aria-keyshortcuts="Alt+L" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><Trash2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={onClose} aria-label={t('terminal_close')} aria-keyshortcuts="Alt+Q" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><X className="w-3.5 h-3.5" /></button>
         </div>
       </div>
       {error && <div role="alert" className="text-xs text-red-300 mb-2">{t('terminal_start_failed')}: {error}</div>}
       {actionError && <div role="alert" className="text-xs text-red-300 mb-2">{actionError}</div>}
       {status === 'exited' && <div role="status" className="text-xs text-amber-300 mb-2">{t('terminal_process_exited')}: {exitCode}</div>}
-      <div ref={containerRef} onClick={focus} aria-label={t('terminal_input_label')} className="flex-1 min-h-0 min-w-0 px-2 py-1 cursor-text" />
+      <div
+        ref={containerRef}
+        role="group"
+        tabIndex={0}
+        aria-label={t('terminal_input_label')}
+        onClick={focus}
+        onFocus={event => { if (event.target === event.currentTarget) focus(); }}
+        className="flex-1 min-h-0 min-w-0 px-2 py-1 cursor-text rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+      />
       <div className="mt-2 pt-2 border-t border-white/5 text-[11px] leading-relaxed text-slate-400 select-none">{t('terminal_hint')}</div>
     </div>
   );

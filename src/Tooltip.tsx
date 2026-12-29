@@ -16,9 +16,8 @@ const DEFAULT_DELAY = 400;
 const VIEWPORT_MARGIN = 8;
 const GAP = 8;
 
-const BORDER = 'rgba(34, 211, 238, 0.18)';
-const ACCENT_GLOW = 'rgba(34, 211, 238, 0.08)';
-const SURFACE = 'rgba(10, 15, 24, 0.98)';
+const BORDER = 'var(--cl-tooltip-border)';
+const SURFACE = 'var(--cl-tooltip-bg)';
 
 function clamp(value: number, min: number, max: number) {
   if (max < min) return min;
@@ -237,10 +236,10 @@ const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAUL
               background: SURFACE,
               backdropFilter: 'blur(10px)',
               border: `1px solid ${BORDER}`,
-              boxShadow: `0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px ${ACCENT_GLOW}`,
+              boxShadow: 'var(--cl-tooltip-shadow)',
               borderRadius: 8,
               padding: '6px 10px',
-              color: 'rgba(255, 255, 255, 0.95)',
+              color: 'var(--cl-tooltip-text)',
               fontSize: 11,
               fontWeight: 600,
               fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',

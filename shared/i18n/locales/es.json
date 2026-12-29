@@ -1,4 +1,5 @@
 {
+  "search_system_failed": "La búsqueda en el sistema falló. Inténtalo de nuevo.",
   "search_placeholder": "Buscar...",
   "clear_search": "Limpiar búsqueda",
   "tooltip_search_scope_toggle": "Alternar alcance de búsqueda (Cyber / Sistema)",
@@ -277,6 +278,7 @@
   "app_bg_browse": "Examinar",
   "app_bg_clear_custom": "Quitar imagen personalizada",
   "app_opacity": "Opacidad del fondo",
+  "ctx_menu_label": "Menú contextual",
   "ctx_refresh_icon": "Refrescar icono",
   "ctx_refreshing_icon": "Refrescando...",
   "ctx_icon_refreshed": "Icono actualizado con éxito",

@@ -1,4 +1,5 @@
 {
+  "search_system_failed": "System search failed. Try again.",
   "search_placeholder": "Search...",
   "clear_search": "Clear search",
   "tooltip_search_scope_toggle": "Toggle search scope (Cyber / System)",
@@ -277,6 +278,7 @@
   "app_bg_browse": "Browse",
   "app_bg_clear_custom": "Remove custom image",
   "app_opacity": "Background opacity",
+  "ctx_menu_label": "Context menu",
   "ctx_refresh_icon": "Refresh icon",
   "ctx_refreshing_icon": "Refreshing...",
   "ctx_icon_refreshed": "Icon successfully updated",

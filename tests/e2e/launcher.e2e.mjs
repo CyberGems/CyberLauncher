@@ -378,7 +378,7 @@ async function measureMoreHelp(page, copy, lang, surface) {
   // The row opens on pointer hover and the click toggles, so a real mouse
   // click both opens (mouseenter) and closes it again. Activate the click
   // handler without moving the pointer over the row.
-  await moreMenu.locator('button[aria-haspopup="true"]').first().evaluate((button) => button.click());
+  await moreMenu.locator('button[aria-haspopup="menu"]').first().evaluate((button) => button.click());
   const flyout = page
     .locator('[role="menu"]')
     .filter({ has: page.locator('.help-submenu-item') })
