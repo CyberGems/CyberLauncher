@@ -4,5 +4,5 @@
   "private": true,
   "main": "index.cjs",
   "engines": { "node": ">=22" },
-  "dependencies": { "tar-core": "npm:tar@^8.0.2" }
+  "dependencies": { "tar-core": "npm:tar@^8.1.12" }
 }
