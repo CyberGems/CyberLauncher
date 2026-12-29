@@ -1175,8 +1175,8 @@ const ClockHUD = ({
                       {isAppDropdownOpen && (
                         <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-[#070b13] border border-cyan-500/30 rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl max-h-60 overflow-y-auto custom-scrollbar p-1.5">
                           <div className="sticky -top-1.5 z-10 bg-[#070b13] pt-0.5 pb-1.5 mb-1 border-b border-white/[0.06]">
-                            <div className="relative flex items-center">
-                              <Search className="w-3.5 h-3.5 text-cyan-400/75 absolute left-2.5 pointer-events-none" />
+                            <div className="cl-search-field flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1">
+                              <Search className="cl-search-icon w-3.5 h-3.5 shrink-0" />
                               <input
                                 ref={appSearchInputRef}
                                 type="text"
@@ -1195,21 +1195,23 @@ const ClockHUD = ({
                                 }}
                                 placeholder={t('hud_clock_search_apps')}
                                 aria-label={t('hud_clock_search_apps')}
-                                className="w-full bg-slate-950/90 border border-cyan-500/20 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-500/30 transition-colors"
+                                className="w-full min-w-0 py-1 text-xs"
                               />
                               {appSearchQuery && (
                                 <button
                                   type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => {
                                     setAppSearchQuery('');
                                     appSearchInputRef.current?.focus();
                                   }}
                                   aria-label={t('app_cancel')}
-                                  className="absolute right-1.5 p-0.5 rounded text-slate-500 hover:text-slate-200 hover:bg-white/10 transition-colors"
+                                  className="shrink-0 p-0.5 rounded text-slate-500 hover:text-slate-200 hover:bg-white/10 transition-colors"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
                               )}
+                              <span className="cl-search-underline" aria-hidden="true" />
                             </div>
                           </div>
 
@@ -8591,18 +8593,11 @@ export default function App() {
             </div>
 
             <div
-              className={`relative flex flex-wrap items-center w-full bg-black/20 backdrop-blur-md rounded-xl shadow-inner border transition-all ${
-                searchScope === 'system'
-                  ? 'border-emerald-500/30 focus-within:border-emerald-500/50 focus-within:shadow-[0_0_15px_rgba(16,185,129,0.15)]'
-                  : 'border-white/10 focus-within:border-cyan-500/50 focus-within:shadow-[0_0_15px_rgba(34,211,238,0.15)]'
-              }`}
+              data-search-accent={searchScope === 'system' ? 'emerald' : undefined}
+              className="cl-search-field relative flex flex-wrap items-center w-full backdrop-blur-md rounded-xl"
             >
               <div className="launcher-search-icon pl-4 pr-2.5 flex items-center pointer-events-none shrink-0">
-                {searchScope === 'system' ? (
-                  <Search className="w-4 h-4 text-emerald-400/85 animate-caret-breathe transition-colors shrink-0" />
-                ) : (
-                  <Search className="w-4 h-4 text-slate-400 group-focus-within:text-cyan-400 transition-colors drop-shadow-sm shrink-0" />
-                )}
+                <Search className={`cl-search-icon w-4 h-4 shrink-0 ${searchScope === 'system' ? 'animate-caret-breathe' : ''}`} />
               </div>
 
               <div className="launcher-search-field relative flex-1">
@@ -8818,9 +8813,7 @@ export default function App() {
                 }
 
               }}
-                  className={`w-full min-w-0 bg-transparent text-white py-3 text-sm focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 block ${
-                    searchScope === 'system' ? 'caret-emerald-400/80' : 'caret-cyan-400/80'
-                  } placeholder:text-slate-500`}
+                  className="w-full min-w-0 py-3 text-sm block"
                 />
               </div>
 
@@ -8842,6 +8835,7 @@ export default function App() {
                     <button
                       type="button"
                       aria-label={t('clear_search')}
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={(e) => {
                         e.stopPropagation();
                         setSearchQuery('');
@@ -8875,6 +8869,7 @@ export default function App() {
                   </button>
                 </Tooltip>
               </div>
+              <span className="cl-search-underline" aria-hidden="true" />
             </div>
           </div>
           

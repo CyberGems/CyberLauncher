@@ -146,56 +146,63 @@ export function CommandPalette({
             className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-3/95 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_10px_rgba(34,211,238,0.05)] backdrop-blur-2xl select-none"
           >
             {/* Top Search Bar */}
-            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 bg-white/[0.02]">
-              <Search aria-hidden="true" className="w-5 h-5 flex-shrink-0 text-cyan-400" />
-              <input
-                ref={inputRef}
-                type="search"
-                autoComplete="off"
-                spellCheck={false}
-                value={query}
-                placeholder={placeholder}
-                aria-label={placeholder}
-                role="combobox"
-                aria-expanded={rows.length > 0}
-                aria-controls="command-palette-listbox"
-                aria-activedescendant={activeIndex >= 0 && rows[activeIndex] ? `command-palette-option-${activeIndex}` : undefined}
-                aria-autocomplete="list"
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    moveActive(1);
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    moveActive(-1);
-                  } else if (e.key === 'Home') {
-                    e.preventDefault();
-                    if (firstSelectableIndex >= 0) setActiveIndex(firstSelectableIndex);
-                  } else if (e.key === 'End') {
-                    e.preventDefault();
-                    const lastSelectableIndex = selectableIndices.at(-1);
-                    if (lastSelectableIndex !== undefined) setActiveIndex(lastSelectableIndex);
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const command = rows[activeIndex];
-                    if (command) run(command);
-                  }
-                }}
-                className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-400 outline-none"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  className="p-1 rounded-md text-slate-400 hover:text-white transition-colors cursor-pointer"
-                  aria-label={t('clear_search')}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-              <div className="flex items-center gap-1.5 pl-2 border-l border-white/10">
-                <EscKeyBadge label={t('key_escape')} />
+            <div className="border-b border-white/10 px-4 py-3 bg-white/[0.02]">
+              <div className="cl-search-field flex items-center gap-3 rounded-xl px-3 py-1">
+                <Search aria-hidden="true" className="cl-search-icon w-5 h-5 flex-shrink-0" />
+                <input
+                  ref={inputRef}
+                  type="search"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={query}
+                  placeholder={placeholder}
+                  aria-label={placeholder}
+                  role="combobox"
+                  aria-expanded={rows.length > 0}
+                  aria-controls="command-palette-listbox"
+                  aria-activedescendant={activeIndex >= 0 && rows[activeIndex] ? `command-palette-option-${activeIndex}` : undefined}
+                  aria-autocomplete="list"
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      moveActive(1);
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      moveActive(-1);
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      if (firstSelectableIndex >= 0) setActiveIndex(firstSelectableIndex);
+                    } else if (e.key === 'End') {
+                      e.preventDefault();
+                      const lastSelectableIndex = selectableIndices.at(-1);
+                      if (lastSelectableIndex !== undefined) setActiveIndex(lastSelectableIndex);
+                    } else if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const command = rows[activeIndex];
+                      if (command) run(command);
+                    }
+                  }}
+                  className="h-9 min-w-0 flex-1 text-sm placeholder:text-slate-400"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setQuery('');
+                      inputRef.current?.focus();
+                    }}
+                    className="p-1 rounded-md text-slate-400 hover:text-white transition-colors cursor-pointer"
+                    aria-label={t('clear_search')}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <div className="flex items-center gap-1.5 pl-2 border-l border-white/10">
+                  <EscKeyBadge label={t('key_escape')} />
+                </div>
+                <span className="cl-search-underline" aria-hidden="true" />
               </div>
             </div>
 

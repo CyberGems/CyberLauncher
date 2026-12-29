@@ -641,8 +641,8 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       </div>
 
       {/* Command & Search Input */}
-      <div className="relative flex shrink-0 items-center">
-        <Search className="w-4 h-4 text-cyan-400/80 absolute left-2.5 pointer-events-none" aria-hidden="true" />
+      <div className="cl-search-field flex shrink-0 items-center gap-2 rounded-xl pl-2.5 pr-1.5 py-1" data-search-accent="cyan">
+        <Search className="cl-search-icon w-4 h-4 shrink-0" aria-hidden="true" />
         <input
           ref={inputRef}
           type="text"
@@ -655,21 +655,23 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
           aria-autocomplete="list"
           aria-label={t(isDesktop ? 'cyberbot_desktop_search' : 'cyberbot_prompt_placeholder')}
           placeholder={t(isDesktop ? 'cyberbot_desktop_search' : 'cyberbot_prompt_placeholder')}
-          className="w-full rounded-xl border border-cyan-500/35 bg-slate-950/75 pl-8 pr-7 py-2 text-xs text-white placeholder:text-slate-500 select-text outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 font-cyber transition-all"
+          className="w-full min-w-0 py-1.5 text-xs select-text font-cyber"
         />
         {query && (
           <button
             type="button"
             aria-label={t('clear_search')}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setQuery('');
               inputRef.current?.focus();
             }}
-            className="absolute right-2 text-slate-400 hover:text-white p-0.5 rounded cursor-pointer"
+            className="shrink-0 text-slate-400 hover:text-white p-0.5 rounded cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         )}
+        <span className="cl-search-underline" aria-hidden="true" />
       </div>
 
       {desktop?.feedback && <p role="status" className={`px-1.5 text-xs ${isLaunching ? 'text-slate-300' : 'text-amber-300'}`}>{desktop.feedback}</p>}

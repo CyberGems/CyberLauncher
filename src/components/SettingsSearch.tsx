@@ -97,11 +97,11 @@ export function SettingsSearch<Tab extends string>({ query, onQueryChange, tabs,
   const clear = () => { onQueryChange(''); inputRef.current?.focus(); };
   return <div className="px-2 pb-3 mb-2 border-b border-white/5 shrink-0 space-y-2 max-h-[50%] overflow-y-auto custom-scrollbar">
     <div className="flex flex-wrap items-center gap-2 min-w-0">
-      <div className="flex items-center gap-1.5 w-full min-w-0 rounded-xl border border-white/10 bg-black/30 px-2 focus-within:border-cyan-400/60">
-        <Search className="w-3.5 h-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
+      <div className="cl-search-field flex items-center gap-1.5 w-full min-w-0 rounded-xl px-2">
+        <Search className="cl-search-icon w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <input ref={inputRef} type="search" value={query} onChange={event => onQueryChange(event.target.value)}
           aria-label={t('settings_search_placeholder')} placeholder={t('settings_search_placeholder')}
-          autoComplete="off" spellCheck={false} className="settings-search-input flex-1 w-0 min-w-0 py-2.5 bg-transparent text-xs text-slate-200 placeholder:text-slate-500 outline-none"
+          autoComplete="off" spellCheck={false} className="settings-search-input flex-1 w-0 min-w-0 py-2.5 text-xs"
           onKeyDown={event => {
             if (event.defaultPrevented) return;
             if (event.key === 'Enter') {
@@ -114,9 +114,10 @@ export function SettingsSearch<Tab extends string>({ query, onQueryChange, tabs,
               event.preventDefault(); onSelectTab(otherTabs[0].id);
             }
           }} />
-        {query ? <button type="button" aria-label={t('settings_search_clear')} onClick={clear}
+        {query ? <button type="button" aria-label={t('settings_search_clear')} onMouseDown={event => event.preventDefault()} onClick={clear}
           className="p-1 shrink-0 text-slate-400 hover:text-white rounded-lg cursor-pointer"><X className="w-3 h-3" aria-hidden="true" /></button>
           : null}
+        <span className="cl-search-underline" aria-hidden="true" />
       </div>
       {searching && <>
         <span role="status" aria-live="polite" className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap">

@@ -923,3 +923,35 @@ test('shortcut recording cancels on Escape and requires a modifier plus a key', 
   assert.ok(mainSource.includes('const success = registerCyberBotGlobalShortcut(shortcut, enabled)'));
 });
 
+test('Search fields share the suite highlight pattern and clear actions keep focus', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  assert.ok(css.includes('.cl-search-field {'));
+  assert.ok(css.includes('.cl-search-field:hover {'));
+  assert.ok(css.includes('.cl-search-field:focus-within {'));
+  assert.match(css, /\.cl-search-field:focus-within \.cl-search-underline\s*\{[\s\S]*?opacity:\s*1;[\s\S]*?scaleX\(1\)/);
+  assert.match(css, /\.cl-search-field input\s*\{[\s\S]*?outline:\s*none;[\s\S]*?caret-color:\s*var\(--cl-search-accent\)/);
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
+
+  const surfaces: Array<[string, number]> = [
+    ['src/App.tsx', 2],
+    ['src/components/SettingsSearch.tsx', 1],
+    ['src/CommandPalette.tsx', 1],
+    ['src/components/ShortcutsModal.tsx', 1],
+    ['src/components/StoreImporterModal.tsx', 1],
+    ['src/components/companion/CyberBotPrompt.tsx', 1],
+  ];
+  for (const [file, minimum] of surfaces) {
+    const source = readFileSync(file, 'utf8');
+    const fields = source.match(/cl-search-field/g) ?? [];
+    assert.ok(fields.length >= minimum, `${file} should use the shared search field`);
+    assert.ok(source.includes('cl-search-underline'), `${file} should include the search underline`);
+  }
+
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.ok(appSource.includes("data-search-accent={searchScope === 'system' ? 'emerald' : undefined}"));
+  assert.ok(readFileSync('src/components/companion/CyberBotPrompt.tsx', 'utf8').includes('data-search-accent="cyan"'));
+  for (const file of ['src/App.tsx', 'src/components/SettingsSearch.tsx', 'src/CommandPalette.tsx', 'src/components/ShortcutsModal.tsx', 'src/components/companion/CyberBotPrompt.tsx']) {
+    assert.ok(readFileSync(file, 'utf8').includes('preventDefault()'), `${file} clear actions should keep focus in the field`);
+  }
+});
+
