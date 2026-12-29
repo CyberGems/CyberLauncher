@@ -3,7 +3,7 @@ import ts from 'typescript';
 const UI_FIELDS = new Set(['title', 'aria-label', 'aria-description', 'aria-valuetext', 'ariaLabel', 'placeholder', 'alt', 'label', 'description', 'message', 'noResults', 'emptyMessage']);
 // Visible brands, protocol names, units and shortcut chips are language-neutral.
 // Accessible attributes still go through the catalog, including brand names.
-const NEUTRAL_TEXT = new Set(['Cyber', 'Launcher', 'CyberLauncher', 'CyberManager', 'CyberBot', 'UWP', 'CMD', 'PowerShell', 'x64', 'ms', 's', 'min', 'h', 'm', 'v']);
+const NEUTRAL_TEXT = new Set(['Cyber', 'Launcher', 'CyberLauncher', 'CyberManager', 'CyberBot', 'UWP', 'CMD', 'PowerShell', 'x64', 'ms', 's', 'min', 'h', 'm', 'v', 'Dev']);
 const SHORTCUT = /^(?:\(?\s*)?(?:(?:Ctrl|Alt|Shift)\+)+(?:[A-Z0-9]|F\d{1,2}|Tab|Esc)(?:\s*\)?)?$|^(?:F\d{1,2}|Tab|Esc)$/;
 const unwrap = (node) => {
   while (node && (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node))) node = node.expression;
