@@ -185,7 +185,7 @@ export function StoreImporterModal({
         data-cyberbot-obstacle="center"
         tabIndex={-1}
         onClick={event => event.stopPropagation()}
-        className={`relative flex h-[34rem] max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-[#0b1220] outline-none ${MODAL_SHADOW_CYAN}`}
+        className={`relative flex h-[34rem] max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-4 outline-none ${MODAL_SHADOW_CYAN}`}
       >
         <div inert={Boolean(selectedApp)} className="flex min-h-0 flex-1 flex-col">
           <header className="flex shrink-0 items-start gap-3 border-b border-white/10 px-5 py-4">

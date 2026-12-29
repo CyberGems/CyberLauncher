@@ -1,4 +1,5 @@
 {
+  "search_system_failed": "La recherche système a échoué. Réessayez.",
   "search_placeholder": "Rechercher...",
   "clear_search": "Effacer la recherche",
   "tooltip_search_scope_toggle": "Changer le périmètre de recherche (Cyber / Système)",
@@ -277,6 +278,7 @@
   "app_bg_browse": "Parcourir",
   "app_bg_clear_custom": "Supprimer l’image personnalisée",
   "app_opacity": "Opacité de l'arrière-plan",
+  "ctx_menu_label": "Menu contextuel",
   "ctx_refresh_icon": "Actualiser l'icône",
   "ctx_refreshing_icon": "Actualisation...",
   "ctx_icon_refreshed": "Icône mise à jour",

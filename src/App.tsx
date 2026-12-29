@@ -66,6 +66,15 @@ import { StoreImporterCard } from './components/StoreImporterCard';
 import { StoreImporterModal } from './components/StoreImporterModal';
 import { AppConfirmModals } from './components/AppConfirmModals';
 import { useDialogFocusTrap } from './components/useDialogFocusTrap';
+import { useMenuKeyboard } from './components/useMenuKeyboard';
+import { useDocumentVisible } from './useDocumentVisible';
+import { useNow } from './useNow';
+import { useDailyLaunchCount } from './useDailyLaunchCount';
+import { SystemMetricsProvider, RESOURCE_ALERT_THRESHOLD, RESOURCE_CRITICAL_THRESHOLD, useSystemMetrics } from './components/hud/SystemMetrics';
+import { ClockHUD } from './components/hud/ClockHUD';
+import { SystemHUD } from './components/hud/SystemHUD';
+import { StorageHUD } from './components/hud/StorageHUD';
+import type { ScheduledTask, TaskHistoryItem } from './components/hud/hudTypes';
 import { CyberAnalogClock } from './components/CyberAnalogClock';
 import { MODAL_SHADOW_AMBER, MODAL_SHADOW_CYAN } from './components/modalTheme';
 
@@ -289,20 +298,6 @@ const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, mini
 
 const isElectron = !!window.electronAPI;
 
-/** Pause visual-only timers while the BrowserWindow is hidden (tray). */
-function useDocumentVisible() {
-  const [visible, setVisible] = useState(
-    () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
-  );
-  useEffect(() => {
-    const sync = () => setVisible(document.visibilityState !== 'hidden');
-    document.addEventListener('visibilitychange', sync);
-    sync();
-    return () => document.removeEventListener('visibilitychange', sync);
-  }, []);
-  return visible;
-}
-
 const playCyberBeep = () => {
   try {
     const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -325,9 +320,6 @@ const playCyberBeep = () => {
     console.error('Audio synthesis failed:', e);
   }
 };
-
-const RESOURCE_ALERT_THRESHOLD = 85;
-const RESOURCE_CRITICAL_THRESHOLD = 95;
 
 const resourceBadgeTone = {
   critical: 'bg-rose-500/90 hover:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.35)] hover:shadow-[0_0_18px_rgba(244,63,94,0.7)] hover:border-rose-200/50',
@@ -367,38 +359,11 @@ interface ResourceMonitorProps {
 }
 
 const SystemMonitor = React.memo(({ t, onClick }: ResourceMonitorProps) => {
-  const [memPercent, setMemPercent] = useState<number | null>(null);
-  const visible = useDocumentVisible();
-
-  useEffect(() => {
-    if (!visible) return;
-    const fetchMem = async () => {
-      try {
-        if (isElectron) {
-          const info = await window.electronAPI!.getSystemInfo();
-          setMemPercent(info.memory.percent);
-        } else {
-          console.warn('Electron API not found, using fallback monitor');
-          if ((performance as any).memory) {
-            const used = (performance as any).memory.usedJSHeapSize / (1024 * 1024);
-            setMemPercent(Math.round(used / 100));
-          } else {
-            setMemPercent(prev => !prev ? 42 : Math.max(20, Math.min(90, prev + (Math.random() * 6 - 3))));
-          }
-        }
-      } catch (err) {
-        console.error('Error fetching RAM info:', err);
-      }
-    };
-    fetchMem();
-    const interval = setInterval(fetchMem, 10000);
-    return () => clearInterval(interval);
-  }, [visible]);
-
-  const percent = memPercent === null ? null : Math.round(memPercent);
+  const { systemInfo } = useSystemMetrics();
+  const percent = systemInfo ? Math.round(systemInfo.memory.percent) : null;
   const usage = percent === null ? t('header_resource_unavailable') : t('header_memory_usage', { percent: String(percent) });
-  const tone = (memPercent ?? 0) >= RESOURCE_CRITICAL_THRESHOLD ? 'critical'
-    : (memPercent ?? 0) >= RESOURCE_ALERT_THRESHOLD ? 'warning' : 'normal';
+  const tone = (percent ?? 0) >= RESOURCE_CRITICAL_THRESHOLD ? 'critical'
+    : (percent ?? 0) >= RESOURCE_ALERT_THRESHOLD ? 'warning' : 'normal';
 
   return (
     <ResourceBadge icon={Cpu} label={t('hud_system')} usage={usage} value={percent === null ? '--' : `${percent}%`}
@@ -407,28 +372,7 @@ const SystemMonitor = React.memo(({ t, onClick }: ResourceMonitorProps) => {
 });
 
 const DiskMonitor = React.memo(({ t, onClick }: ResourceMonitorProps) => {
-  const [disks, setDisks] = useState<Array<{ drive: string; total: number; free: number; used: number; percent: number }>>([]);
-  const visible = useDocumentVisible();
-
-  useEffect(() => {
-    if (!visible) return;
-    const fetchDisks = async () => {
-      if (isElectron) {
-        const info = await window.electronAPI!.getDiskInfo();
-        setDisks(info);
-      } else {
-        // Fallback para navegador
-        setDisks([
-          { drive: 'C:', total: 500, free: 275, used: 225, percent: 45 },
-          { drive: 'D:', total: 1000, free: 180, used: 820, percent: 82 },
-        ]);
-      }
-    };
-    fetchDisks();
-    const interval = setInterval(fetchDisks, 30000);
-    return () => clearInterval(interval);
-  }, [visible]);
-
+  const { disks } = useSystemMetrics();
   const mainDisk = disks[0];
   const usage = mainDisk ? t('header_disk_usage', { drive: mainDisk.drive, percent: String(mainDisk.percent) }) : t('header_resource_unavailable');
 
@@ -439,22 +383,8 @@ const DiskMonitor = React.memo(({ t, onClick }: ResourceMonitorProps) => {
 });
 
 const UptimeMonitor = React.memo(() => {
-  const [uptime, setUptime] = useState<number>(0);
-  const visible = useDocumentVisible();
-
-  useEffect(() => {
-    if (!visible) return;
-    const fetchUptime = async () => {
-      if (isElectron) {
-        const info = await window.electronAPI!.getSystemInfo();
-        setUptime(info.uptime);
-      }
-    };
-    fetchUptime();
-    const interval = setInterval(fetchUptime, 30000);
-    return () => clearInterval(interval);
-  }, [visible]);
-
+  const { systemInfo } = useSystemMetrics();
+  const uptime = systemInfo?.uptime ?? 0;
   const h = Math.floor(uptime / 3600);
   const m = Math.floor((uptime % 3600) / 60);
 
@@ -495,15 +425,8 @@ const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasks
   locale: string;
   activeTasksCount?: number;
 }) => {
-  const [time, setTime] = useState(() => new Date());
   const visible = useDocumentVisible();
-
-  useEffect(() => {
-    if (!visible) return;
-    setTime(new Date());
-    const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [visible]);
+  const time = useNow(visible);
 
   return (
     <Tooltip label={title} placement="bottom" showOnFocus>
@@ -536,15 +459,8 @@ const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasks
 
 /** Footer date & time — live digital time alongside formatted calendar date. */
 const FooterDateTime = React.memo(({ locale, title, onClick, activeTasksCount = 0 }: { locale: string; title: string; onClick?: () => void; activeTasksCount?: number }) => {
-  const [now, setNow] = useState(() => new Date());
   const visible = useDocumentVisible();
-
-  useEffect(() => {
-    if (!visible) return;
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [visible]);
+  const now = useNow(visible);
 
   const timeStr = now.toLocaleTimeString(locale, { hour12: false });
   const dateStr = now.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
@@ -609,17 +525,6 @@ const TrayOverflowText = ({ text }: { text: string }) => {
 
 
 
-interface ScheduledTask {
-  id: string;
-  name: string;
-  totalSeconds: number;
-  remainingSeconds: number;
-  targetPath?: string;
-  isAdmin?: boolean;
-  command?: string;
-  type: 'app' | 'command';
-}
-
 interface HistoryItem {
   id: string;
   name: string;
@@ -629,1077 +534,6 @@ interface HistoryItem {
   icon?: string;
 }
 
-interface TaskHistoryItem {
-  id: string;
-  name: string;
-  targetPath?: string;
-  command?: string;
-  type: 'app' | 'command';
-  appId?: string;
-  totalSeconds: number;
-  timestamp: number;
-}
-
-const QUICK_PRESETS = [
-  { label: '5m', totalSecs: 300 },
-  { label: '15m', totalSecs: 900 },
-  { label: '30m', totalSecs: 1800 },
-  { label: '1h', totalSecs: 3600 },
-  { label: '2h', totalSecs: 7200 },
-];
-
-const ClockHUD = ({
-  locale,
-  isOpen, 
-  onClose, 
-  apps, 
-  scheduledTasks, 
-  setScheduledTasks,
-  preselectedAppId,
-  onClearPreselectedAppId,
-  getCategoryDisplayName,
-  t
-}: { 
-  isOpen: boolean; 
-  onClose: () => void; 
-  apps: Array<any>; 
-  scheduledTasks: Array<ScheduledTask>; 
-  setScheduledTasks: React.Dispatch<React.SetStateAction<Array<ScheduledTask>>>;
-  preselectedAppId?: string;
-  onClearPreselectedAppId?: () => void;
-  locale: string;
-  getCategoryDisplayName: (catName: string) => string;
-  t: (key: TranslationKey, variables?: Record<string, string>) => string;
-}) => {
-  const [selectedType, setSelectedType] = useState<'app' | 'command'>('app');
-  const [selectedAppId, setSelectedAppId] = useState<string>('');
-  const [customCommand, setCustomCommand] = useState('');
-  const [isAppDropdownOpen, setIsAppDropdownOpen] = useState(false);
-  const [appSearchQuery, setAppSearchQuery] = useState('');
-  const appDropdownRef = useRef<HTMLDivElement>(null);
-  const appSearchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!isAppDropdownOpen) {
-      setAppSearchQuery('');
-      return;
-    }
-    const focusTimer = window.requestAnimationFrame(() => {
-      appSearchInputRef.current?.focus();
-    });
-    const handleClickOutside = (e: MouseEvent) => {
-      if (appDropdownRef.current && !appDropdownRef.current.contains(e.target as Node)) {
-        setIsAppDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      window.cancelAnimationFrame(focusTimer);
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isAppDropdownOpen]);
-  
-  const [timerMinutes, setTimerMinutes] = useState<number>(5);
-  const [timerSeconds, setTimerSeconds] = useState<number>(0);
-
-  const [taskHistory, setTaskHistory] = useState<Array<TaskHistoryItem>>(() => {
-    try {
-      const saved = localStorage.getItem('cl_task_history');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const saveToHistory = (item: TaskHistoryItem) => {
-    setTaskHistory(prev => {
-      const filtered = prev.filter(h => !(h.name === item.name && h.totalSeconds === item.totalSeconds && h.type === item.type));
-      const updated = [item, ...filtered].slice(0, 8);
-      try {
-        localStorage.setItem('cl_task_history', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-  };
-
-  const handleClearHistory = () => {
-    setTaskHistory([]);
-    try {
-      localStorage.removeItem('cl_task_history');
-    } catch {}
-  };
-
-  const handleRepeatHistoryItem = (item: TaskHistoryItem) => {
-    const newTask: ScheduledTask = {
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      name: item.name,
-      totalSeconds: item.totalSeconds,
-      remainingSeconds: item.totalSeconds,
-      targetPath: item.targetPath || '',
-      isAdmin: false,
-      command: item.command || '',
-      type: item.type
-    };
-
-    saveToHistory({
-      ...item,
-      id: newTask.id,
-      timestamp: Date.now()
-    });
-
-    setScheduledTasks(prev => [...prev, newTask]);
-  };
-
-  const handleLoadHistoryItem = (item: TaskHistoryItem) => {
-    setSelectedType(item.type);
-    if (item.type === 'app' && item.appId) {
-      setSelectedAppId(item.appId);
-    } else if (item.command) {
-      setCustomCommand(item.command);
-    }
-    setTimerMinutes(Math.floor(item.totalSeconds / 60));
-    setTimerSeconds(item.totalSeconds % 60);
-  };
-
-  const adjustTimer = (deltaSeconds: number) => {
-    const next = Math.max(0, timerMinutes * 60 + timerSeconds + deltaSeconds);
-    setTimerMinutes(Math.floor(next / 60));
-    setTimerSeconds(next % 60);
-  };
-
-  // Consume preselected app if passed
-  useEffect(() => {
-    if (isOpen && preselectedAppId) {
-      setSelectedType('app');
-      setSelectedAppId(preselectedAppId);
-      onClearPreselectedAppId?.();
-    }
-  }, [isOpen, preselectedAppId, onClearPreselectedAppId]);
-
-  const selectedApp = useMemo(() => {
-    return apps.find(a => a.id.toString() === selectedAppId);
-  }, [apps, selectedAppId]);
-
-  const sortedApps = useMemo(
-    () =>
-      [...apps].sort((a, b) =>
-        a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' })
-      ),
-    [apps, locale]
-  );
-
-  const filteredDropdownApps = useMemo(() => {
-    const q = appSearchQuery.trim().toLowerCase();
-    if (!q) return sortedApps;
-    return sortedApps.filter((app) => {
-      const catLabel = getCategoryDisplayName(app.category).toLowerCase();
-      return app.name.toLowerCase().includes(q) || catLabel.includes(q);
-    });
-  }, [sortedApps, appSearchQuery, getCategoryDisplayName]);
-
-  const handleResetForm = () => {
-    setSelectedAppId('');
-    setCustomCommand('');
-    setTimerMinutes(0);
-    setTimerSeconds(0);
-    setAppSearchQuery('');
-    setIsAppDropdownOpen(false);
-  };
-
-  const totalSecs = (timerMinutes * 60) + timerSeconds;
-  const canSchedule = totalSecs > 0 && (selectedType === 'app' ? !!selectedAppId : !!customCommand.trim());
-
-  const handleAddTask = () => {
-    if (!canSchedule) return;
-
-    let taskName = '';
-    let targetPath = '';
-    let isAdmin = false;
-    let command = '';
-
-    if (selectedType === 'app') {
-      const appObj = apps.find(a => a.id.toString() === selectedAppId);
-      if (!appObj) return;
-      taskName = `${t('hud_clock_task_launch_prefix')} ${appObj.name}`;
-      targetPath = appObj.path;
-      isAdmin = !!appObj.isAdmin;
-    } else {
-      if (!customCommand.trim()) return;
-      taskName = `${t('hud_clock_task_cmd_prefix')}: "${customCommand.trim().substring(0, 15)}${customCommand.trim().length > 15 ? '...' : ''}"`;
-      command = customCommand.trim();
-    }
-
-    const newTask: ScheduledTask = {
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      name: taskName,
-      totalSeconds: totalSecs,
-      remainingSeconds: totalSecs,
-      targetPath,
-      isAdmin,
-      command,
-      type: selectedType
-    };
-
-    saveToHistory({
-      id: newTask.id,
-      name: taskName,
-      targetPath,
-      command,
-      type: selectedType,
-      appId: selectedType === 'app' ? selectedAppId : undefined,
-      totalSeconds: totalSecs,
-      timestamp: Date.now()
-    });
-
-    setScheduledTasks(prev => [...prev, newTask]);
-    setCustomCommand('');
-  };
-
-  const handleRemoveTask = (taskId: string) => {
-    setScheduledTasks(prev => prev.filter(t => t.id !== taskId));
-  };
-
-  // Reads the latest form state on each key press without re-subscribing the listener.
-  const onTimerKeyDown = useEffectEvent((e: KeyboardEvent) => {
-    if (e.key !== 'Enter') return;
-    // If dropdown is open, don't trigger add
-    if (isAppDropdownOpen) return;
-    if (!canSchedule) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    handleAddTask();
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    window.addEventListener('keydown', onTimerKeyDown);
-    return () => window.removeEventListener('keydown', onTimerKeyDown);
-  }, [isOpen]);
-
-  const formatRemaining = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
-
-  const [statusPanelOpen, setStatusPanelOpen] = useState(() => {
-    try { return localStorage.getItem('cl_clock_panel_open') !== 'false'; } catch { return true; }
-  });
-
-  useEffect(() => {
-    try { localStorage.setItem('cl_clock_panel_open', statusPanelOpen ? 'true' : 'false'); } catch { /* ignore */ }
-  }, [statusPanelOpen]);
-
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-          />
-          <motion.div 
-            initial={{ x: '100%', opacity: 0.9 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '100%', opacity: 0.9 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            onClick={(e) => e.stopPropagation()}
-            data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 z-50 flex shadow-2xl select-none"
-          >
-            {/* Left status panel: clock + active tasks */}
-            <motion.div
-              initial={false}
-              animate={{ width: statusPanelOpen ? 300 : 0, opacity: statusPanelOpen ? 1 : 0 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-              className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl ${statusPanelOpen ? 'border-l border-cyan-500/15' : ''}`}
-            >
-              <div className="w-[300px] h-full flex flex-col overflow-hidden">
-                <div className="px-4 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Timer className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <h3 className="text-xs font-cyber font-bold text-white tracking-widest truncate">{t('hud_clock_status_title')}</h3>
-                  </div>
-                  <Tooltip label={t('hud_clock_status_hide')} placement="bottom">
-                    <button
-                      type="button"
-                      onClick={() => setStatusPanelOpen(false)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-colors shrink-0"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </Tooltip>
-                </div>
-
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
-                  <CyberAnalogClock locale={locale} />
-
-                  <div className="text-left mt-8 pt-6 border-t border-cyan-500/10">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xs font-cyber font-bold text-slate-300 tracking-widest uppercase">{t('hud_clock_active_tasks')}</h3>
-                      <span className="text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
-                        {t('hud_clock_active_count', { count: scheduledTasks.length.toString() })}
-                      </span>
-                    </div>
-
-                    {scheduledTasks.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-6 border border-dashed border-cyan-500/10 rounded-xl bg-cyan-500/[0.02] opacity-70">
-                        <Timer className="w-7 h-7 text-cyan-500/30 mb-2" />
-                        <p className="text-[11px] font-mono text-slate-400 tracking-wide text-center px-2">{t('hud_clock_no_tasks')}</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {scheduledTasks.map((task) => {
-                          const percent = (task.remainingSeconds / task.totalSeconds) * 100;
-                          return (
-                            <div 
-                              key={task.id} 
-                              className="relative overflow-hidden bg-slate-950/80 border border-cyan-500/15 rounded-xl p-3 flex items-center justify-between shadow-lg"
-                            >
-                              <div 
-                                className="absolute bottom-0 left-0 top-0 bg-cyan-500/5 transition-all duration-1000 ease-linear pointer-events-none"
-                                style={{ width: `${percent}%` }}
-                              />
-                              <div className="relative z-10 flex-1 min-w-0 pr-2 text-left">
-                                <div className="flex items-center gap-1.5 mb-1 min-w-0">
-                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${task.type === 'app' ? 'bg-cyan-400' : 'bg-orange-400 animate-pulse'}`} />
-                                  <Tooltip label={task.name} placement="top">
-                                    <h4 className="text-[11px] font-cyber font-bold text-white truncate uppercase tracking-wider cursor-default">{task.name}</h4>
-                                  </Tooltip>
-                                </div>
-                                <p className="text-[11px] font-mono text-slate-500 truncate">
-                                  {task.type === 'app' ? t('hud_clock_task_type_local') : `${t('hud_clock_task_type_cmd')}: ${task.command}`}
-                                </p>
-                              </div>
-                              <div className="relative z-10 flex items-center gap-2 shrink-0">
-                                <div className="w-[84px] shrink-0 text-right">
-                                  <span className="block text-sm font-digits font-bold text-cyan-400 tracking-wider tabular-nums leading-none">
-                                    {formatRemaining(task.remainingSeconds)}
-                                  </span>
-                                  <span className="block text-[8px] font-mono text-slate-500 uppercase tracking-widest truncate">
-                                    {t('hud_clock_countdown')}
-                                  </span>
-                                </div>
-                                <Tooltip label={t('hud_clock_cancel')} placement="left">
-                                  <button
-                                    onClick={() => handleRemoveTask(task.id)}
-                                    className="w-7 h-7 shrink-0 rounded-lg border border-red-500/10 hover:border-red-500/40 text-red-500/70 hover:text-red-400 hover:bg-red-500/10 transition-all flex items-center justify-center focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </Tooltip>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Historial Reciente Section */}
-                  <div className="text-left mt-6 pt-5 border-t border-cyan-500/10">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xs font-cyber font-bold text-slate-300 tracking-widest uppercase">
-                        {t('hud_clock_history')}
-                      </h3>
-                      {taskHistory.length > 0 && (
-                        <Tooltip label={t('hud_clock_clear_history')} placement="left">
-                          <button
-                            type="button"
-                            onClick={handleClearHistory}
-                            className="p-1 rounded text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </Tooltip>
-                      )}
-                    </div>
-
-                    {taskHistory.length === 0 ? (
-                      <p className="text-[11px] font-mono text-slate-500 italic py-2 text-center">
-                        {t('hud_clock_history_empty')}
-                      </p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {taskHistory.map((item) => (
-                          <div
-                            key={item.id}
-                            onClick={() => handleLoadHistoryItem(item)}
-                            className="group/hist relative flex items-center justify-between p-2 rounded-lg bg-slate-950/60 hover:bg-cyan-500/10 border border-white/5 hover:border-cyan-500/30 transition-all cursor-pointer"
-                          >
-                            <div className="flex-1 min-w-0 pr-2">
-                              <p className="text-[11px] font-medium text-slate-200 group-hover/hist:text-cyan-300 truncate">
-                                {item.name}
-                              </p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[11px] font-mono text-cyan-400/80 bg-cyan-500/10 px-1 py-0.2 rounded border border-cyan-500/20 tabular-nums">
-                                  {formatRemaining(item.totalSeconds)}
-                                </span>
-                                <span className="text-[8px] font-mono text-slate-500 uppercase">
-                                  {item.type === 'app' ? t('hud_clock_task_type_local') : t('hud_clock_task_type_cmd')}
-                                </span>
-                              </div>
-                            </div>
-                            <Tooltip label={t('hud_clock_repeat')} placement="left">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRepeatHistoryItem(item);
-                                }}
-                                className="p-1.5 rounded-md bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-400 hover:text-cyan-200 border border-cyan-500/20 hover:border-cyan-400/50 transition-all cursor-pointer shrink-0"
-                              >
-                                <Play className="w-3 h-3 fill-current" />
-                              </button>
-                            </Tooltip>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Main panel: schedule form */}
-            <div className="w-[420px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
-              <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Tooltip label={statusPanelOpen ? t('hud_clock_status_hide') : t('hud_clock_status_show')} placement="bottom">
-                    <button
-                      type="button"
-                      onClick={() => setStatusPanelOpen(prev => !prev)}
-                      className={`p-1.5 rounded-lg border transition-all shrink-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
-                        statusPanelOpen
-                          ? 'border-cyan-500/40 text-cyan-400 bg-cyan-500/10'
-                          : 'border-white/10 text-slate-400 hover:text-cyan-400 hover:border-cyan-500/30 hover:bg-cyan-500/10'
-                      }`}
-                    >
-                      {statusPanelOpen
-                        ? <Timer className="w-4 h-4" />
-                        : <ChevronLeft className="w-4 h-4" />}
-                    </button>
-                  </Tooltip>
-                  <h2 className="text-sm font-cyber font-bold text-white tracking-widest truncate">
-                    {t('hud_clock_title')}
-                  </h2>
-                </div>
-                <Tooltip label={t('tooltip_close')} placement="bottom">
-                  <button 
-                    type="button"
-                    onClick={onClose}
-                    className="p-1.5 px-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-                    aria-label={t('tooltip_close')}
-                  >
-                    <EscKeyBadge label={t('key_escape')} />
-                    <X className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-              </div>
-
-              <div className="flex-1 min-h-0 flex flex-col p-5">
-                <div 
-                  className="flex-1 min-h-0 flex flex-col bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-5 text-left overflow-y-auto custom-scrollbar"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !isAppDropdownOpen && canSchedule) {
-                      if ((e.target as HTMLElement).tagName === 'BUTTON') return;
-                      e.preventDefault();
-                      handleAddTask();
-                    }
-                  }}
-                >
-                  <div className="shrink-0 mb-4 flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-xs font-cyber font-bold text-cyan-400 tracking-widest">{t('hud_clock_new_timer')}</h3>
-                      <p className="text-[11px] text-slate-500 leading-snug mt-1.5">{t('hud_clock_helper')}</p>
-                    </div>
-                    <Tooltip label={t('hud_clock_reset_form')} placement="left">
-                      <button
-                        type="button"
-                        onClick={handleResetForm}
-                        className="p-1.5 rounded-lg border border-white/10 hover:border-cyan-500/40 text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-all cursor-pointer shrink-0 mt-0.5"
-                        aria-label={t('hud_clock_reset_form')}
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                      </button>
-                    </Tooltip>
-                  </div>
-
-                  <div className="flex gap-2 mb-5 shrink-0">
-                    <button
-                      onClick={() => setSelectedType('app')}
-                      className={`flex-1 py-2.5 px-3 rounded-lg border text-xs font-bold font-cyber tracking-wider transition-all text-center ${
-                        selectedType === 'app'
-                          ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30 shadow-[0_0_8px_rgba(34,211,238,0.25)]'
-                          : 'bg-transparent text-slate-400 border-white/5 hover:text-slate-200 hover:border-white/10'
-                      }`}
-                    >
-                      {t('hud_clock_launch_app')}
-                    </button>
-                    <button
-                      onClick={() => setSelectedType('command')}
-                      className={`flex-1 py-2.5 px-3 rounded-lg border text-xs font-bold font-cyber tracking-wider transition-all text-center ${
-                        selectedType === 'command'
-                          ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30 shadow-[0_0_8px_rgba(34,211,238,0.25)]'
-                          : 'bg-transparent text-slate-400 border-white/5 hover:text-slate-200 hover:border-white/10'
-                      }`}
-                    >
-                      {t('hud_clock_console_cmd')}
-                    </button>
-                  </div>
-
-                  {selectedType === 'app' ? (
-                    <div className="relative mb-5 shrink-0" ref={appDropdownRef}>
-                      <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_select_app')}</label>
-                      <button
-                        type="button"
-                        onClick={() => setIsAppDropdownOpen(prev => !prev)}
-                        className={`w-full bg-slate-950/80 border rounded-lg px-3 py-2.5 text-sm text-left flex items-center justify-between transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-cyan-500/40 ${
-                          isAppDropdownOpen 
-                            ? 'border-cyan-400 text-white shadow-[0_0_12px_rgba(34,211,238,0.2)]' 
-                            : 'border-cyan-500/20 text-slate-200 hover:border-cyan-500/40'
-                        }`}
-                      >
-                        <span className={`truncate mr-2 ${!selectedAppId ? 'text-slate-500 italic' : 'text-slate-200 font-medium'}`}>
-                          {selectedApp
-                            ? `${selectedApp.name} (${getCategoryDisplayName(selectedApp.category)})`
-                            : t('hud_clock_select_placeholder')}
-                        </span>
-                        <ChevronDown className={`w-4 h-4 text-cyan-400 shrink-0 transition-transform duration-200 ${isAppDropdownOpen ? 'rotate-180 text-cyan-300' : ''}`} />
-                      </button>
-
-                      {isAppDropdownOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-[#070b13] border border-cyan-500/30 rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl max-h-60 overflow-y-auto custom-scrollbar p-1.5">
-                          <div className="sticky -top-1.5 z-10 bg-[#070b13] pt-0.5 pb-1.5 mb-1 border-b border-white/[0.06]">
-                            <div className="cl-search-field flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1">
-                              <Search className="cl-search-icon w-3.5 h-3.5 shrink-0" />
-                              <input
-                                ref={appSearchInputRef}
-                                type="text"
-                                value={appSearchQuery}
-                                onChange={(e) => setAppSearchQuery(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Escape') {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setIsAppDropdownOpen(false);
-                                  } else if (e.key === 'Enter' && filteredDropdownApps.length > 0) {
-                                    e.preventDefault();
-                                    setSelectedAppId(filteredDropdownApps[0].id.toString());
-                                    setIsAppDropdownOpen(false);
-                                  }
-                                }}
-                                placeholder={t('hud_clock_search_apps')}
-                                aria-label={t('hud_clock_search_apps')}
-                                className="w-full min-w-0 py-1 text-xs"
-                              />
-                              {appSearchQuery && (
-                                <button
-                                  type="button"
-                                  onMouseDown={(e) => e.preventDefault()}
-                                  onClick={() => {
-                                    setAppSearchQuery('');
-                                    appSearchInputRef.current?.focus();
-                                  }}
-                                  aria-label={t('app_cancel')}
-                                  className="shrink-0 p-0.5 rounded text-slate-500 hover:text-slate-200 hover:bg-white/10 transition-colors"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              )}
-                              <span className="cl-search-underline" aria-hidden="true" />
-                            </div>
-                          </div>
-
-                          {apps.length === 0 ? (
-                            <div className="px-3 py-2 text-xs text-slate-500 italic text-center">
-                              {t('hud_clock_no_apps')}
-                            </div>
-                          ) : filteredDropdownApps.length === 0 ? (
-                            <div className="px-3 py-2 text-xs text-slate-500 italic text-center">
-                              {t('hud_clock_no_matching_apps')}
-                            </div>
-                          ) : (
-                            filteredDropdownApps.map(app => {
-                              const isSelected = selectedAppId === app.id.toString();
-                              return (
-                                <button
-                                  key={app.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedAppId(app.id.toString());
-                                    setIsAppDropdownOpen(false);
-                                  }}
-                                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors flex items-center justify-between mb-0.5 cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-cyan-500/25 text-cyan-200 font-bold border border-cyan-500/40 shadow-[0_0_10px_rgba(34,211,238,0.2)]'
-                                      : 'text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300'
-                                  }`}
-                                >
-                                  <span className="truncate mr-2 font-medium">{app.name}</span>
-                                  <span className="text-[11px] text-slate-500 font-mono shrink-0">
-                                    {getCategoryDisplayName(app.category)}
-                                  </span>
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="mb-5 shrink-0">
-                      <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-2 tracking-wider">{t('hud_clock_console_command')}</label>
-                      <input
-                        type="text"
-                        placeholder={t('hud_clock_command_placeholder')}
-                        value={customCommand}
-                        onChange={(e) => setCustomCommand(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && canSchedule) {
-                            e.preventDefault();
-                            handleAddTask();
-                          }
-                        }}
-                        className="w-full bg-slate-950/80 border border-cyan-500/20 rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
-                      />
-                    </div>
-                  )}
-
-                  <div className="flex-1 flex flex-col justify-center min-h-[220px] mb-5">
-                    <label className="block text-[11px] font-cyber font-bold text-slate-400 mb-3 tracking-wider">{t('hud_clock_wait_time')}</label>
-                    <div className="flex items-center gap-4 bg-slate-950/60 border border-cyan-500/10 rounded-xl px-4 py-5 mb-4">
-                      <div className="flex-1 flex flex-col items-center gap-1">
-                        <span className="text-[11px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_minutes')}</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="999"
-                          value={timerMinutes}
-                          onChange={(e) => setTimerMinutes(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && canSchedule) {
-                              e.preventDefault();
-                              handleAddTask();
-                            }
-                          }}
-                          className="bg-transparent text-center text-white font-digits font-bold text-4xl w-full focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 tabular-nums leading-none"
-                        />
-                      </div>
-                      <div className="text-cyan-500/50 font-digits font-bold text-3xl pb-1">:</div>
-                      <div className="flex-1 flex flex-col items-center gap-1">
-                        <span className="text-[11px] font-mono text-slate-500 uppercase tracking-widest">{t('hud_clock_seconds')}</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="59"
-                          value={timerSeconds}
-                          onChange={(e) => setTimerSeconds(Math.max(0, Math.min(59, parseInt(e.target.value, 10) || 0)))}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && canSchedule) {
-                              e.preventDefault();
-                              handleAddTask();
-                            }
-                          }}
-                          className="bg-transparent text-center text-white font-digits font-bold text-4xl w-full focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 tabular-nums leading-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Quick 1-click Presets */}
-                    <div className="mb-4">
-                      <div className="text-[11px] font-cyber font-bold text-slate-400 mb-1.5 uppercase tracking-wider">
-                        {t('hud_clock_quick_presets')}
-                      </div>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {QUICK_PRESETS.map((preset) => {
-                          const isSelected = timerMinutes * 60 + timerSeconds === preset.totalSecs;
-                          return (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              onClick={() => {
-                                setTimerMinutes(Math.floor(preset.totalSecs / 60));
-                                setTimerSeconds(preset.totalSecs % 60);
-                              }}
-                              className={`py-1.5 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-[0_0_8px_rgba(34,211,238,0.3)]'
-                                  : 'bg-slate-900/90 border-cyan-500/20 text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 hover:border-cyan-500/40'
-                              }`}
-                            >
-                              {preset.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-2 mb-2">
-                      {[
-                        { l: '+30s', v: 30 },
-                        { l: '+1m', v: 60 },
-                        { l: '+5m', v: 300 },
-                        { l: '+15m', v: 900 },
-                      ].map((preset) => (
-                        <button
-                          key={preset.l}
-                          type="button"
-                          onClick={() => adjustTimer(preset.v)}
-                          className="py-3 rounded-lg bg-slate-900/90 border border-cyan-500/20 text-xs text-cyan-400 hover:bg-cyan-500/10 hover:border-cyan-500/40 transition-all font-mono font-bold cursor-pointer"
-                        >
-                          {preset.l}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-2">
-                      {[
-                        { l: '-30s', v: -30 },
-                        { l: '-1m', v: -60 },
-                        { l: '-5m', v: -300 },
-                        { l: '-15m', v: -900 },
-                      ].map((preset) => (
-                        <button
-                          key={preset.l}
-                          type="button"
-                          onClick={() => adjustTimer(preset.v)}
-                          className="py-3 rounded-lg bg-slate-900/90 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/10 hover:border-red-500/40 transition-all font-mono font-bold cursor-pointer"
-                        >
-                          {preset.l}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleAddTask}
-                    disabled={!canSchedule}
-                    className="w-full shrink-0 mt-auto py-3.5 bg-cyan-400/90 hover:bg-cyan-300 disabled:bg-cyan-500/10 disabled:border disabled:border-white/5 disabled:text-slate-500 disabled:hover:shadow-none disabled:cursor-not-allowed text-slate-950 font-cyber font-bold text-xs tracking-widest rounded-xl hover:shadow-[0_0_15px_rgba(34,211,238,0.5)] transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{t('hud_clock_schedule_btn')}</span>
-                    <EnterKeyBadge label={t('key_enter')} variant="primary" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-};
-
-const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCount, showSuiteRecommendations, openExternalUrl, t }: { isOpen: boolean, onClose: () => void, activationShortcut: string, dailyLaunchCount: number, showSuiteRecommendations: boolean, openExternalUrl: (url: string) => void, t: (key: any, variables?: any) => string }) => {
-  const [memPercent, setMemPercent] = useState<number>(0);
-  const [memUsed, setMemUsed] = useState<number>(0);
-  const [cpuInfo, setCpuInfo] = useState<{ model: string; cores: number } | null>(null);
-  const [uptime, setUptime] = useState<number>(0);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(panelRef, isOpen);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const fetchStats = async () => {
-      try {
-        if (isElectron) {
-          const info = await window.electronAPI!.getSystemInfo();
-          setMemPercent(info.memory.percent);
-          setMemUsed(info.memory.used);
-          setCpuInfo(info.cpu);
-          setUptime(info.uptime);
-        } else {
-          setMemPercent(prev => prev === 0 ? 42 : Math.max(20, Math.min(90, prev + (Math.random() * 6 - 3))));
-          setMemUsed(prev => prev === 0 ? 8.2 : prev);
-          setCpuInfo({ model: 'AMD Ryzen 9 7950X3D 16-Core Processor', cores: 16 });
-          setUptime(3600 * 2.5);
-        }
-      } catch (err) {
-        console.error('Error fetching system metrics:', err);
-      }
-    };
-
-    fetchStats();
-    const interval = setInterval(fetchStats, 3000);
-    return () => clearInterval(interval);
-  }, [isOpen]);
-
-  const formatUptime = (seconds: number) => {
-    const total = Math.max(0, Math.floor(seconds));
-    if (total <= 0) return '00:00:00';
-    const hrs = Math.floor(total / 3600);
-    const mins = Math.floor((total % 3600) / 60);
-    const secs = total % 60;
-    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const memTotalGb = memPercent > 0 ? Math.round(memUsed / (memPercent / 100)) : 0;
-  const platformLabel = typeof navigator !== 'undefined'
-    ? `${navigator.platform || t('system_unknown')}${/\bwow64|win64|x64\b/i.test(navigator.userAgent) ? ' x64' : ''}`
-    : '—';
-
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-          />
-          <motion.div 
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="system-hud-title"
-            tabIndex={-1}
-            initial={{ x: '100%', opacity: 0.9 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '100%', opacity: 0.9 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            onClick={(e) => e.stopPropagation()}
-            data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 w-[420px] max-w-[100vw] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
-          >
-            <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-              <h2 id="system-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-cyan-400 shrink-0" />
-                {t('hud_system_title')}
-              </h2>
-              <Tooltip label={t('tooltip_close')} placement="bottom">
-                <button 
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t('tooltip_close')}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </Tooltip>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 space-y-5 text-left">
-              <div className="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-4 space-y-4">
-                <h3 className="text-xs font-cyber font-bold text-cyan-400 tracking-wider flex items-center gap-2">
-                  <Monitor className="w-3.5 h-3.5" /> {t('hud_system_performance')}
-                </h3>
-                
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-slate-400">{t('hud_system_ram')}</span>
-                      <span className="text-cyan-400 font-bold tabular-nums">{Math.round(memPercent)}%</span>
-                    </div>
-                    <div className="h-2 bg-slate-950/80 rounded-full border border-cyan-500/10 overflow-hidden">
-                      <motion.div 
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min(100, Math.max(0, memPercent))}%` }}
-                        className="h-full bg-cyan-500/80 rounded-full"
-                      />
-                    </div>
-                    <div className="flex justify-between text-[11px] font-mono text-slate-500">
-                      <span>{t('hud_system_used', { used: memUsed.toFixed(1) })}</span>
-                      <span>{t('hud_system_total', { total: memTotalGb.toString() })}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 pt-3 border-t border-cyan-500/10">
-                    <div className="flex justify-between text-[11px] font-mono">
-                      <span className="text-slate-400">{t('hud_system_cpu')}</span>
-                      <span className="text-cyan-400 font-bold">{t('hud_system_cores', { cores: (cpuInfo?.cores || 0).toString() })}</span>
-                    </div>
-                    <p className="text-[11px] font-mono text-slate-300 truncate bg-slate-950/60 px-3 py-2 rounded-lg border border-cyan-500/10">
-                      {cpuInfo?.model || '—'}
-                    </p>
-                  </div>
-
-                  <div className="flex justify-between items-center text-[11px] font-mono pt-3 border-t border-cyan-500/10">
-                    <span className="text-slate-400">{t('hud_system_uptime')}</span>
-                    <span className="text-white font-bold font-digits tabular-nums tracking-wider">{formatUptime(uptime)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-4 space-y-3">
-                <h3 className="text-xs font-cyber font-bold text-cyan-400 tracking-wider flex items-center gap-2">
-                  <TerminalSquare className="w-3.5 h-3.5" /> {t('hud_system_parameters')}
-                </h3>
-                <div className="space-y-2.5 text-[11px] font-mono">
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500 shrink-0">{t('hud_system_launches_label')}</span>
-                    <span className="text-slate-200 text-right tabular-nums">{t('hud_system_launches_value', { count: dailyLaunchCount.toString() })}</span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500 shrink-0">{t('hud_system_shortcut_label')}</span>
-                    <span className="text-slate-200 text-right">{activationShortcut || t('shortcut_disabled')}</span>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500 shrink-0">{t('hud_system_platform_label')}</span>
-                    <span className="text-slate-200 text-right truncate">{platformLabel}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {showSuiteRecommendations && (
-              <div className="shrink-0 px-5 py-3 border-t border-cyan-500/10 bg-[#070b13]">
-                <CyberManagerRecommendation t={t} openExternalUrl={openExternalUrl} />
-              </div>
-            )}
-
-            <div className="px-5 py-4 border-t border-cyan-500/20 shrink-0">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-2.5 rounded-xl text-[11px] font-cyber font-bold tracking-widest text-slate-400 hover:text-slate-200 bg-black/30 hover:bg-white/[0.04] border border-white/10 hover:border-white/15 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{t('tooltip_close').toUpperCase()}</span>
-                <EscKeyBadge label={t('key_escape')} />
-              </button>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-};
-
-const StorageHUD = ({ isOpen, onClose, t }: { isOpen: boolean, onClose: () => void, t: (key: any, variables?: any) => string }) => {
-  const [disksList, setDisksList] = useState<Array<{ drive: string; total: number; free: number; used: number; percent: number }>>([]);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDialogFocusTrap(panelRef, isOpen);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const fetchStats = async () => {
-      try {
-        if (isElectron) {
-          const disks = await window.electronAPI!.getDiskInfo();
-          setDisksList(disks);
-        } else {
-          setDisksList([
-            { drive: 'C:', total: 500, free: 230, used: 270, percent: 54 },
-            { drive: 'D:', total: 1000, free: 620, used: 380, percent: 38 },
-          ]);
-        }
-      } catch (err) {
-        console.error('Error fetching storage metrics:', err);
-      }
-    };
-
-    fetchStats();
-    const interval = setInterval(fetchStats, 10000);
-    return () => clearInterval(interval);
-  }, [isOpen]);
-
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-          />
-          <motion.div 
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="storage-hud-title"
-            tabIndex={-1}
-            initial={{ x: '100%', opacity: 0.9 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '100%', opacity: 0.9 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            onClick={(e) => e.stopPropagation()}
-            data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 w-[420px] max-w-[100vw] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
-          >
-            <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-              <h2 id="storage-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
-                {t('hud_storage_title')}
-              </h2>
-              <Tooltip label={t('tooltip_close')} placement="bottom">
-                <button 
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t('tooltip_close')}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </Tooltip>
-            </div>
-
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-5 text-left">
-              <div className="bg-cyan-500/5 border border-cyan-500/10 rounded-xl p-4 space-y-4">
-                <h3 className="text-xs font-cyber font-bold text-cyan-400 tracking-wider flex items-center gap-2">
-                  <HardDrive className="w-3.5 h-3.5" /> {t('hud_storage_drives')}
-                </h3>
-                
-                <div className="space-y-4">
-                  {disksList.map((disk) => {
-                    const isAlert = disk.percent >= RESOURCE_ALERT_THRESHOLD;
-                    return (
-                      <div key={disk.drive} className="space-y-1.5">
-                        <div className="flex justify-between text-[11px] font-mono">
-                          <span className="text-slate-300 font-bold">{t('hud_storage_drive', { drive: disk.drive })}</span>
-                          <span className={`font-bold tabular-nums ${isAlert ? 'text-amber-400' : 'text-cyan-400'}`}>
-                            {Math.round(disk.percent)}%
-                          </span>
-                        </div>
-                        <div className="h-2 bg-slate-950/80 rounded-full border border-cyan-500/10 overflow-hidden">
-                          <motion.div 
-                            initial={{ width: 0 }}
-                            animate={{ width: `${Math.min(100, Math.max(0, disk.percent))}%` }}
-                            className={`h-full rounded-full ${isAlert ? 'bg-amber-500/80' : 'bg-cyan-500/80'}`}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[11px] font-mono text-slate-500">
-                          <span>{t('hud_storage_free', { free: disk.free.toFixed(1) })}</span>
-                          <span>{t('hud_storage_total', { total: disk.total.toFixed(1) })}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {disksList.length === 0 && (
-                    <p className="text-xs text-slate-500 font-mono">{t('hud_storage_scanning')}</p>
-                  )}
-                </div>
-              </div>
-
-            </div>
-
-            <div className="px-5 py-4 border-t border-cyan-500/20 shrink-0">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-2.5 rounded-xl text-[11px] font-cyber font-bold tracking-widest text-slate-400 hover:text-slate-200 bg-black/30 hover:bg-white/[0.04] border border-white/10 hover:border-white/15 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{t('tooltip_close').toUpperCase()}</span>
-                <EscKeyBadge label={t('key_escape')} />
-              </button>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
-  );
-};
 
 let globalAudioCtx: AudioContext | null = null;
 
@@ -1714,6 +548,8 @@ export default function App() {
   const [cachedWorkspace] = useState(() => readWorkspaceCache(localStorage, getSystemLanguage()));
   const [language, setLanguage] = useState<CategoryLang>(cachedWorkspace.language);
   const intlLocale = languageInfo(language).intlLocale;
+  const t = useCallback((translationKey: TranslationKey, variables?: Record<string, string>) =>
+    translate(language, translationKey, variables), [language]);
   useEffect(() => { document.documentElement.lang = languageInfo(language).htmlLang; }, [language]);
   const [categories, setCategories] = useState<CategoryRecord[]>(cachedWorkspace.categories);
   const [apps, setApps] = useState<LauncherApp[]>(() => restoreDefaultAppIcons(cachedWorkspace.apps));
@@ -1729,7 +565,6 @@ export default function App() {
   const [draggedFavId, setDraggedFavId] = useState<number | null>(null);
   const [favDropTarget, setFavDropTarget] = useState<number | null>(null);
   const isDraggingFavRef = useRef(false);
-  const isFavReorderingRef = useRef(false);
   const favContainerRef = useRef<HTMLDivElement>(null);
   const slotRectsRef = useRef<{
     index: number;
@@ -1750,10 +585,6 @@ export default function App() {
   const taskbarContainerRef = useRef<HTMLDivElement>(null);
   const taskbarLastWheelTime = useRef(0);
   const taskbarMousePos = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    isFavReorderingRef.current = false;
-  });
 
   // Restore taskbar hover effects only after wheel scrolling has stopped AND the mouse physically moves
   useEffect(() => {
@@ -1820,45 +651,7 @@ export default function App() {
   const [monitors, setMonitors] = useState<Array<{ id: string; label: string; isPrimary: boolean }>>([]);
   const [cardScale, setCardScale] = useState(100);
 
-  const [dailyLaunchCount, setDailyLaunchCount] = useState(() => {
-    const now = Date.now();
-    const raw = localStorage.getItem('cl_launch_timestamps_24h');
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter((t: number) => typeof t === 'number' && now - t < 24 * 60 * 60 * 1000);
-          return valid.length;
-        }
-      } catch {}
-    }
-    const saved = localStorage.getItem('dailyLaunchCount');
-    const savedDate = localStorage.getItem('dailyLaunchDate');
-    const legacyCount = savedDate === new Date().toDateString() ? (saved ? parseInt(saved, 10) : 0) : 0;
-    if (legacyCount > 0) {
-      const seeded = Array(legacyCount).fill(now);
-      localStorage.setItem('cl_launch_timestamps_24h', JSON.stringify(seeded));
-      return legacyCount;
-    }
-    return 0;
-  });
-
-  const record24hLaunch = useCallback(() => {
-    const now = Date.now();
-    let timestamps: number[] = [];
-    try {
-      const raw = localStorage.getItem('cl_launch_timestamps_24h');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          timestamps = parsed.filter((t: number) => typeof t === 'number' && now - t < 24 * 60 * 60 * 1000);
-        }
-      }
-    } catch {}
-    timestamps.push(now);
-    localStorage.setItem('cl_launch_timestamps_24h', JSON.stringify(timestamps));
-    setDailyLaunchCount(timestamps.length);
-  }, []);
+  const { dailyLaunchCount, record24hLaunch, resetDailyLaunchCount } = useDailyLaunchCount();
   
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1866,6 +659,7 @@ export default function App() {
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [systemSearchResults, setSystemSearchResults] = useState<Array<{ name: string; path: string; ext: string; type: 'app' | 'file' | 'folder'; icon?: string }>>([]);
   const [isSearchingSystem, setIsSearchingSystem] = useState(false);
+  const [systemSearchError, setSystemSearchError] = useState('');
 
   const [searchTypeFilter, setSearchTypeFilter] = useState<'all' | 'apps' | 'folders' | 'files'>(() => {
     const saved = localStorage.getItem('search_type_filter');
@@ -1961,6 +755,7 @@ export default function App() {
   useEffect(() => {
     if (searchScope !== 'system' || !searchQuery.trim() || isTerminalOpen) {
       setSystemSearchResults([]);
+      setSystemSearchError('');
       return;
     }
 
@@ -1971,6 +766,7 @@ export default function App() {
 
     const delayDebounce = setTimeout(async () => {
       setIsSearchingSystem(true);
+      setSystemSearchError('');
       try {
         if (isElectron) {
           const results = await window.electronAPI!.searchSystemFiles(searchQuery);
@@ -1989,6 +785,10 @@ export default function App() {
         }
       } catch (err) {
         console.error('System search failed:', err);
+        if (active) {
+          setSystemSearchResults([]);
+          setSystemSearchError(t('search_system_failed'));
+        }
       } finally {
         if (active) {
           setIsSearchingSystem(false);
@@ -2000,7 +800,7 @@ export default function App() {
       active = false;
       clearTimeout(delayDebounce);
     };
-  }, [searchQuery, searchScope, isTerminalOpen]);
+  }, [searchQuery, searchScope, isTerminalOpen, t]);
 
 
 
@@ -2144,9 +944,6 @@ export default function App() {
   // Customization State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-
-  const t = useCallback((translationKey: TranslationKey, variables?: Record<string, string>) =>
-    translate(language, translationKey, variables), [language]);
 
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [settingsSearchQuery, setSettingsSearchQuery] = useState('');
@@ -2628,6 +1425,56 @@ export default function App() {
     }
   }, [handleBrowseFile, handleBrowseFolder]);
 
+  const focusBrowseMenuItem = (edge: 'first' | 'last' = 'first') => {
+    const items = [...(browseDropdownMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+    (edge === 'first' ? items[0] : items.at(-1))?.focus();
+  };
+
+  const closeBrowseMenu = (restoreFocus: boolean) => {
+    isBrowsePinnedRef.current = false;
+    setBrowseDropdownOpen(false);
+    if (restoreFocus) window.requestAnimationFrame(() => browseMenuTriggerRef.current?.focus());
+  };
+
+  const handleBrowseTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (browseHoverTimeoutRef.current) clearTimeout(browseHoverTimeoutRef.current);
+      isBrowsePinnedRef.current = true;
+      setBrowseDropdownOpen(true);
+      window.requestAnimationFrame(() => focusBrowseMenuItem('first'));
+    } else if (event.key === 'Escape' && browseDropdownOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeBrowseMenu(true);
+    }
+  };
+
+  const handleBrowseMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      const next = current < 0
+        ? (delta > 0 ? 0 : items.length - 1)
+        : (current + delta + items.length) % items.length;
+      items[next]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      event.stopPropagation();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeBrowseMenu(true);
+    } else if (event.key === 'Tab') {
+      closeBrowseMenu(false);
+    }
+  };
+
   const handleMainBrowseClick = useCallback(() => {
     if (browseHoverTimeoutRef.current) {
       clearTimeout(browseHoverTimeoutRef.current);
@@ -2664,6 +1511,16 @@ export default function App() {
   const [isHelpSubmenuOpen, setIsHelpSubmenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const appContextMenuRef = useRef<HTMLDivElement>(null);
+  const categoryContextMenuRef = useRef<HTMLDivElement>(null);
+  const footerContextMenuRef = useRef<HTMLDivElement>(null);
+  const browseMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const powerMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const powerMenuListRef = useRef<HTMLDivElement>(null);
+  useMenuKeyboard(appContextMenuRef, Boolean(contextMenu), () => setContextMenu(null));
+  useMenuKeyboard(categoryContextMenuRef, Boolean(categoryContextMenu), () => setCategoryContextMenu(null));
+  useMenuKeyboard(footerContextMenuRef, Boolean(footerContextMenu), () => setFooterContextMenu(null));
+  useMenuKeyboard(powerMenuListRef, isPowerMenuOpen, () => setIsPowerMenuOpen(false), powerMenuButtonRef);
   const focusMoreMenuOnOpen = useRef(false);
   const helpItemRef = useRef<HTMLDivElement>(null);
   const helpSubmenuRef = useRef<HTMLDivElement>(null);
@@ -3053,7 +1910,6 @@ export default function App() {
     if (isElectron && window.electronAPI?.systemPowerAction) {
       void window.electronAPI.systemPowerAction(action, force);
     } else {
-      console.log(`[POWER DEMO] Executed ${action} (force: ${force})`);
       setNotification({
         message: t(force ? 'power_demo_forced' : 'power_demo', { action: t(`power_action_${action}` as TranslationKey) }),
         type: 'info'
@@ -3503,7 +2359,6 @@ export default function App() {
           return;
         }
       } else {
-        console.log(`[WEB SIMULATOR] Launching scheduled app: ${task.name} path: ${task.targetPath}`);
       }
       const matchedApp = apps.find(app => normalizeHistoryKey(app.path) === normalizeHistoryKey(task.targetPath));
       if (matchedApp) {
@@ -3521,7 +2376,6 @@ export default function App() {
       if (isElectron) {
         window.electronAPI!.runShellCommand(task.command);
       } else {
-        console.log(`[WEB SIMULATOR] Running scheduled command: ${task.command}`);
       }
       setNotification({
         message: t('notif_scheduled_cmd_executed'),
@@ -4313,28 +3167,6 @@ export default function App() {
     localStorage.setItem('cl_advanced_open', advancedOptionsOpen ? 'true' : 'false');
   }, [advancedOptionsOpen]);
 
-  useEffect(() => {
-    localStorage.setItem('dailyLaunchCount', dailyLaunchCount.toString());
-    const refresh24hCount = () => {
-      const now = Date.now();
-      try {
-        const raw = localStorage.getItem('cl_launch_timestamps_24h');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            const valid = parsed.filter((t: number) => typeof t === 'number' && now - t < 24 * 60 * 60 * 1000);
-            if (valid.length !== parsed.length) {
-              localStorage.setItem('cl_launch_timestamps_24h', JSON.stringify(valid));
-            }
-            setDailyLaunchCount(valid.length);
-          }
-        }
-      } catch {}
-    };
-    const interval = setInterval(refresh24hCount, 60000);
-    return () => clearInterval(interval);
-  }, [dailyLaunchCount]);
-
   // --- PERSISTENCIA CENTRALIZADA ---
   // Intentamos cargar la configuracion inicial desde el archivo de Electron
   // Siempre preferimos la fuente con mas datos (evita perdida por race condition)
@@ -4351,7 +3183,6 @@ export default function App() {
     const initConfig = async () => {
       if (isElectron) {
         const configPath = await window.electronAPI!.getConfigPath();
-        console.log('[CONFIG] Ruta:', configPath);
         const config = await window.electronAPI!.loadConfig();
         // Recuperar backup de beforeunload si existe (fallback de emergencia)
         const pendingJson = localStorage.getItem('__pending_config__');
@@ -4364,8 +3195,7 @@ export default function App() {
         const rawSource = config || pending;
         const source = rawSource ? normalizeWorkspaceConfig(rawSource, getSystemLanguage(), cachedWorkspace.language) : null;
         if (source) {
-          console.log('CONFIGURACIÓN CENTRALIZADA CARGADA - apps:', source.apps?.length, 'favs:', source.favoriteIds?.length, 'taskbar:', source.taskbarAppIds?.length);
-          if (source.apps) { console.log('  apps names:', source.apps.map((a: any) => a.name).join(', ')); setApps(restoreDefaultAppIcons(source.apps)); }
+          if (source.apps) setApps(restoreDefaultAppIcons(source.apps));
           if (source.categories) setCategories(ensureUncategorizedCategory(source.categories, source.language));
           if (source.favoriteIds) setFavoriteIds(source.favoriteIds);
           if (source.taskbarAppIds) setTaskbarAppIds(source.taskbarAppIds);
@@ -4470,7 +3300,6 @@ export default function App() {
         }
         localStorage.removeItem('__pending_config__');
         setIsConfigLoaded(true);
-        console.log('[CONFIG] Carga inicial completada, guardado habilitado');
       } else {
         // En navegador siempre marcar como cargado
         if (localStorage.getItem('cyber_onboarding_done') === 'true') {
@@ -4502,7 +3331,6 @@ export default function App() {
         if (payload.length === 0) return;
         const res = await window.electronAPI!.refreshAllAppIcons(payload, false);
         if (res && res.success && res.updatedIcons && Object.keys(res.updatedIcons).length > 0) {
-          console.log('[ICONS] Auto-check refreshed icons for', Object.keys(res.updatedIcons).length, 'apps');
           setApps(prev => applyRefreshedIcons(prev, res.updatedIcons));
         }
       } catch (err) {
@@ -4545,7 +3373,9 @@ export default function App() {
 
   // Guardar automáticamente cada vez que algo cambie
   const configRef = useRef({ apps, categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule });
-  configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
+  useEffect(() => {
+    configRef.current = { apps: sanitizeAppsForSave(apps), categories, favoriteIds, taskbarAppIds, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage, bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized, activationShortcut, cyberBotShortcut, hotspotCorners, hotspotDelay, hotspotsDisableInFullscreen, leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed, hideOnClickDeadSpot, hideOnBlur, showTaskbarIcon, resetOnLaunch, enableTooltips, showHeaderClock, showFooterDateTime, showFooterUptime, showFooterLaunches, systemAlertsEnabled, diskAlertsEnabled, ramAlertsEnabled, ramThresholdPercent, ramLowAbsoluteAlertEnabled, selectedMonitor, autoUpdate, language, autoBackupEnabled, autoBackupHours, autoBackupKeep, autoBackupLast, autoBackupFolder, showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule };
+  });
 
   const forceSaveConfig = useCallback(async () => {
     if (!isElectron || !isConfigLoaded) return;
@@ -4596,16 +3426,14 @@ export default function App() {
           showTrayRecents, showSuiteRecommendations, cyberBotSettings: cyberBot.settings, onboardingCompleted, powerSchedule
         }));
       } catch (e) {
-        console.error('[SAVE] Error sanitizando config:', e);
+        console.error('[SAVE] Error sanitizing config:', e);
         return;
       }
-      console.log('[SAVE] Guardando', cleanConfig.apps?.length, 'apps al archivo...');
       try {
         const ok = await window.electronAPI!.saveConfig(cleanConfig);
         if (ok) notifySettingsSaved();
-        console.log('[SAVE] Resultado:', ok ? 'OK' : 'FALLÓ', '- apps:', cleanConfig.apps?.length);
       } catch (e) {
-        console.error('[SAVE] Error guardando config:', e);
+        console.error('[SAVE] Error saving config:', e);
       }
     };
     const timer = setTimeout(saveAll, 200);
@@ -4828,17 +3656,15 @@ export default function App() {
     ] as const;
 
     const cleanup = window.electronAPI!.onReloadConfig(async () => {
-      console.log('[CONFIG] Recargando desde disco...');
       let config: any = null;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           config = await window.electronAPI!.loadConfig();
           if (config && config.apps) {
-            console.log('[CONFIG] Cargado en intento', attempt, '- apps:', config.apps.length);
             break;
           }
         } catch (e) {
-          console.warn('[CONFIG] Error leyendo config en intento', attempt, e);
+          console.warn('[CONFIG] Error reading config on attempt', attempt, e);
         }
         if (attempt < 3) {
           await new Promise(r => setTimeout(r, 100));
@@ -4846,7 +3672,7 @@ export default function App() {
       }
 
       if (!config) {
-        console.warn('[CONFIG] No se pudo recargar config tras 3 intentos');
+        console.warn('[CONFIG] Could not reload config after 3 attempts');
         return;
       }
 
@@ -4864,7 +3690,6 @@ export default function App() {
       }
 
       if (!hasChanges) {
-        console.log('[CONFIG] Datos en disco identicos al estado actual, ignorando recarga');
         return;
       }
 
@@ -5077,7 +3902,6 @@ export default function App() {
           localStorage.setItem('selectedMonitor', normalizedMonitor);
         }
       }
-      console.log('[CONFIG] Estado actualizado desde disco');
     });
     return cleanup;
   }, [restoreCyberBotSettings]);
@@ -5630,7 +4454,7 @@ export default function App() {
       setTaskbarAppIds([...DEFAULT_TASKBAR_APP_IDS]);
       setActiveCategory('all');
       setLaunchHistory([]);
-      setDailyLaunchCount(0);
+      resetDailyLaunchCount();
       setOnboardingCompleted(false);
       [
         'cyber_launch_history',
@@ -5674,7 +4498,7 @@ export default function App() {
       message: translations[sysLang][includeAppsAndData ? 'notif_factory_reset_full_done' : 'notif_factory_reset_done'],
       type: 'success',
     });
-  }, [monitors, defaultBackupsDir, cyberBot, handleLanguageChange]);
+  }, [monitors, defaultBackupsDir, cyberBot, handleLanguageChange, resetDailyLaunchCount]);
 
   const handleOnboardingLanguageSelect = handleLanguageChange;
 
@@ -8012,7 +6836,6 @@ export default function App() {
         try {
           const resolved = await window.electronAPI!.resolveFilePath(filePath);
           if (resolved) {
-            console.log('[ICON] Resuelto:', resolved.name, '| iconSize:', resolved.iconPath?.length || 0, '| isDirectory:', resolved.isDirectory === true, '| debug:', JSON.stringify(resolved.debug));
             setEditForm({
               name: dropShortcutName(resolved, file.name),
               path: resolved.path,
@@ -8051,6 +6874,7 @@ export default function App() {
   handleSystemDropRef.current = handleSystemDrop;
 
   return (
+    <SystemMetricsProvider systemHudOpen={isSystemHUDOpen} storageHudOpen={isStorageHUDOpen}>
     <div 
       ref={rootRef}
       className="fixed inset-0 flex w-full h-full text-slate-300 font-sans overflow-hidden selection:bg-blue-500/30"
@@ -8149,60 +6973,54 @@ export default function App() {
             >
         {!isLeftSidebarRailCollapsed ? (
           <div className="pt-3 pb-2 px-3 flex items-center justify-between min-w-0">
-            <Tooltip label={withShortcut(t('tooltip_about'), 'F1')} placement="bottom">
-              <button 
-                type="button"
-                aria-label={t('tooltip_about')}
-                onClick={() => setIsAboutOpen(true)}
-                className="group relative flex items-center gap-2.5 min-w-0 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-              >
-                <span className="relative flex-shrink-0">
-                  <CyberLogo className="w-[26.6px] h-[26.6px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
-                  {updateNotice.pending && (
-                    <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
-                  )}
-                </span>
-                <BrandWordmark className="truncate leading-none" />
-              </button>
-            </Tooltip>
-            <Tooltip label={withShortcut(t('tooltip_left_sidebar_collapse'), 'Alt+B')} placement="bottom">
-              <button
-                type="button"
-                aria-label={t('tooltip_left_sidebar_collapse')}
-                aria-keyshortcuts="Alt+B"
-                onClick={() => setLeftSidebarCollapsed(true)}
-                className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0"
-              >
-                <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              aria-label={t('tooltip_about')}
+              aria-keyshortcuts="F1"
+              onClick={() => setIsAboutOpen(true)}
+              className="group relative flex items-center gap-2.5 min-w-0 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+            >
+              <span className="relative flex-shrink-0">
+                <CyberLogo className="w-[26.6px] h-[26.6px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
+                {updateNotice.pending && (
+                  <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
+                )}
+              </span>
+              <BrandWordmark className="truncate leading-none" />
+            </button>
+            <button
+              type="button"
+              aria-label={t('tooltip_left_sidebar_collapse')}
+              aria-keyshortcuts="Alt+B"
+              onClick={() => setLeftSidebarCollapsed(true)}
+              className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+            </button>
           </div>
         ) : (
           <div className="pt-3 pb-1 flex flex-col items-center gap-1 shrink-0 px-1">
-            <Tooltip label={withShortcut(t('tooltip_about'), 'F1')} placement="right">
-              <button 
-                type="button"
-                aria-label={t('tooltip_about')}
-                onClick={() => setIsAboutOpen(true)}
-                className="group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-              >
-                <CyberLogo className="w-[22.8px] h-[22.8px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
-                {updateNotice.pending && (
-                  <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
-                )}
-              </button>
-            </Tooltip>
-            <Tooltip label={withShortcut(t('tooltip_left_sidebar_expand'), 'Alt+B')} placement="right">
-              <button
-                type="button"
-                aria-label={t('tooltip_left_sidebar_expand')}
-                aria-keyshortcuts="Alt+B"
-                onClick={() => setLeftSidebarCollapsed(false)}
-                className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-              >
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              aria-label={t('tooltip_about')}
+              aria-keyshortcuts="F1"
+              onClick={() => setIsAboutOpen(true)}
+              className="group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+            >
+              <CyberLogo className="w-[22.8px] h-[22.8px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
+              {updateNotice.pending && (
+                <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
+              )}
+            </button>
+            <button
+              type="button"
+              aria-label={t('tooltip_left_sidebar_expand')}
+              aria-keyshortcuts="Alt+B"
+              onClick={() => setLeftSidebarCollapsed(false)}
+              className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+            >
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+            </button>
             <div className="w-5 h-px bg-white/10 my-0.5" />
           </div>
         )}
@@ -8212,50 +7030,33 @@ export default function App() {
             <span className="text-[11px] font-cyber font-semibold text-slate-400/80 tracking-wider">
               {t('title_categories')}
             </span>
-            <Tooltip 
-              label={
-                <span className="flex items-center gap-1.5">
-                  <span>{t('tooltip_add_category')}</span>
-                  <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
-                </span>
-              } 
-              placement="bottom"
+            <button
+              type="button"
+              onClick={() => {
+                setNewCategoryForm({ name: '', color: '#38bdf8' });
+                setIsAddingCategory(true);
+              }}
+              aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
+              aria-keyshortcuts="Control+Shift+N"
+              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-400"
             >
-              <button 
-                onClick={() => {
-                  setNewCategoryForm({ name: '', color: '#38bdf8' });
-                  setIsAddingCategory(true);
-                }}
-                aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
-                aria-keyshortcuts="Control+Shift+N"
-                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </Tooltip>
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
         ) : (
           <div className="pb-1.5 flex justify-center">
-            <Tooltip 
-              label={
-                <span className="flex items-center gap-1.5">
-                  <span>{t('tooltip_add_category')}</span>
-                  <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+Shift+N</kbd>
-                </span>
-              } 
-              placement="right"
+            <button
+              type="button"
+              onClick={() => {
+                setNewCategoryForm({ name: '', color: '#38bdf8' });
+                setIsAddingCategory(true);
+              }}
+              aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
+              aria-keyshortcuts="Control+Shift+N"
+              className="w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-400"
             >
-              <button 
-                onClick={() => {
-                  setNewCategoryForm({ name: '', color: '#38bdf8' });
-                  setIsAddingCategory(true);
-                }}
-                aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
-                className="w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </Tooltip>
+              <Plus className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
@@ -8998,6 +7799,11 @@ export default function App() {
                   <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
                   <span className="text-xs font-cyber animate-pulse">{t('search_indexing')}</span>
                 </div>
+              ) : systemSearchError ? (
+                <div role="alert" className="flex flex-1 flex-col items-center justify-center py-20 text-red-300 space-y-2">
+                  <AlertTriangle className="w-7 h-7" aria-hidden="true" />
+                  <span className="text-xs font-cyber text-center">{systemSearchError}</span>
+                </div>
               ) : displayedResults.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-500 space-y-2">
                   <Search className="w-8 h-8 text-slate-600 border border-dashed border-slate-700 p-1.5 rounded-lg" />
@@ -9502,23 +8308,23 @@ export default function App() {
                           isAppHighlighted
                             ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.01] -translate-y-0.5 z-20"
                             : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.01] hover:-translate-y-0.5 hover:z-10"
-                        } active:scale-[0.98] transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden`
+                        } active:scale-[0.98] transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
                       : `flex items-center justify-between bg-black/20 backdrop-blur-xl border ${
                           isAppHighlighted
                             ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.005] z-20"
                             : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.005] hover:-translate-y-0.5"
-                        } active:scale-[0.99] group cursor-pointer transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-md overflow-hidden`
+                        } active:scale-[0.99] group cursor-pointer transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-md overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
                     }
                   >
                     {viewMode === 'grid' ? (
                       <>
                         {favoriteIds.includes(app.id) && (
-                          <Tooltip label={t('tooltip_in_favorites')} placement="left">
-                            <Star 
-                              className="absolute top-[8px] right-[8px] text-blue-400 fill-blue-500/30 drop-shadow-md pointer-events-auto" 
-                              style={{ width: `${12 * (cardScale / 100)}px`, height: `${12 * (cardScale / 100)}px` }}
-                            />
-                          </Tooltip>
+                          <Star
+                            role="img"
+                            aria-label={t('tooltip_in_favorites')}
+                            className="absolute top-[8px] right-[8px] text-blue-400 fill-blue-500/30 drop-shadow-md pointer-events-auto"
+                            style={{ width: `${12 * (cardScale / 100)}px`, height: `${12 * (cardScale / 100)}px` }}
+                          />
                         )}
                         <div className={`absolute inset-0 bg-white ${isAppContextActive ? 'opacity-[0.06]' : 'opacity-0 group-hover:opacity-[0.04]'} transition-opacity duration-100 pointer-events-none`} />
                         <div 
@@ -9586,12 +8392,12 @@ export default function App() {
                           </div>
                         </div>
                         {favoriteIds.includes(app.id) && (
-                          <Tooltip label={t('tooltip_in_favorites')} placement="left">
-                            <Star 
-                              className="text-blue-400 fill-blue-500/30 group-hover:text-blue-300 flex-shrink-0" 
-                              style={{ width: `${16 * (cardScale / 100)}px`, height: `${16 * (cardScale / 100)}px` }}
-                            />
-                          </Tooltip>
+                          <Star
+                            role="img"
+                            aria-label={t('tooltip_in_favorites')}
+                            className="text-blue-400 fill-blue-500/30 group-hover:text-blue-300 flex-shrink-0"
+                            style={{ width: `${16 * (cardScale / 100)}px`, height: `${16 * (cardScale / 100)}px` }}
+                          />
                         )}
                       </>
                     )}
@@ -9825,7 +8631,7 @@ export default function App() {
                   }}
                   aria-label={t('tooltip_more')}
                   aria-keyshortcuts="Alt+M"
-                  aria-haspopup="true"
+                  aria-haspopup="menu"
                   aria-expanded={isMoreMenuOpen}
                   className={`relative flex items-center justify-center w-7 h-7 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
                     isMoreMenuOpen ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-slate-400 hover:text-white'
@@ -9851,6 +8657,7 @@ export default function App() {
                       : undefined
                     }
                     role="menu"
+                    aria-label={t('tooltip_more')}
                   >
                     {/* Donate */}
                     <button
@@ -9976,7 +8783,7 @@ export default function App() {
                         role="menuitem"
                         tabIndex={-1}
                         onClick={() => setIsHelpSubmenuOpen(prev => !prev)}
-                        aria-haspopup="true"
+                        aria-haspopup="menu"
                         aria-expanded={isHelpSubmenuOpen}
                         className={`more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 ${
                           isHelpSubmenuOpen ? 'text-white bg-white/10' : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -10024,6 +8831,7 @@ export default function App() {
                     className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
                     style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
                     role="menu"
+                    aria-label={t('more_menu_help')}
                   >
                     <button
                       type="button"
@@ -10661,12 +9469,16 @@ export default function App() {
           <div className="relative" ref={powerMenuRef}>
             <Tooltip label={isPowerMenuOpen ? undefined : t('tooltip_power_menu')} placement="top">
               <button
+                ref={powerMenuButtonRef}
                 type="button"
                 data-no-hide
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsPowerMenuOpen(prev => !prev);
                 }}
+                aria-haspopup="menu"
+                aria-expanded={isPowerMenuOpen}
+                aria-controls="power-menu"
                 className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
                   isPowerMenuOpen
                     ? 'bg-rose-500/20 border-rose-500/40 text-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
@@ -10682,6 +9494,10 @@ export default function App() {
             <AnimatePresence>
               {isPowerMenuOpen && (
                 <motion.div
+                  ref={powerMenuListRef}
+                  id="power-menu"
+                  role="menu"
+                  aria-label={t('power_menu_title')}
                   initial={{ opacity: 0, y: 8, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
@@ -10713,6 +9529,8 @@ export default function App() {
                   <div className="space-y-1">
                     <button
                       type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsPowerMenuOpen(false);
                         setPowerConfirmAction('lock');
@@ -10730,6 +9548,8 @@ export default function App() {
 
                     <button
                       type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsPowerMenuOpen(false);
                         setPowerConfirmAction('sleep');
@@ -10747,6 +9567,8 @@ export default function App() {
 
                     <button
                       type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsPowerMenuOpen(false);
                         setPowerConfirmAction('signout');
@@ -10766,6 +9588,8 @@ export default function App() {
 
                     <button
                       type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsPowerMenuOpen(false);
                         setPowerConfirmAction('restart');
@@ -10783,6 +9607,8 @@ export default function App() {
 
                     <button
                       type="button"
+                      role="menuitem"
+                      tabIndex={-1}
                       onClick={() => {
                         setIsPowerMenuOpen(false);
                         setPowerConfirmAction('shutdown');
@@ -10874,14 +9700,14 @@ export default function App() {
             data-no-hide
             onClick={(e) => e.stopPropagation()}
             data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 z-[60] flex shadow-2xl outline-none"
+            className="fixed right-0 top-0 bottom-0 z-[60] flex max-w-[100vw] shadow-2xl outline-none"
           >
             {/* Advanced options column (left of main form) */}
             <motion.div
               initial={false}
               animate={{ width: advancedOptionsOpen ? 300 : 0, opacity: advancedOptionsOpen ? 1 : 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-              className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl ${advancedOptionsOpen ? 'border-l border-cyan-500/15' : ''}`}
+              className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl max-sm:hidden ${advancedOptionsOpen ? 'border-l border-cyan-500/15' : ''}`}
             >
               <div className="w-[300px] h-full flex flex-col overflow-hidden">
                 <div className="px-4 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
@@ -11022,14 +9848,14 @@ export default function App() {
             </motion.div>
 
             {/* Main form panel */}
-            <div className="w-[420px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
+            <div className="w-full sm:w-[420px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Tooltip label={advancedOptionsOpen ? t('app_advanced_hide') : t('app_advanced_show')} placement="bottom">
                     <button
                       type="button"
                       onClick={() => setAdvancedOptionsOpen(prev => !prev)}
-                      className={`p-1.5 rounded-lg border transition-all shrink-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
+                      className={`p-1.5 rounded-lg border transition-all shrink-0 max-sm:hidden focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
                         advancedOptionsOpen
                           ? 'border-cyan-500/40 text-cyan-400 bg-cyan-500/10'
                           : 'border-white/10 text-slate-400 hover:text-cyan-400 hover:border-cyan-500/30 hover:bg-cyan-500/10'
@@ -11233,8 +10059,13 @@ export default function App() {
                           {/* Chevron trigger (Hover/Click to open dropdown) */}
                           <Tooltip label={browseDropdownOpen ? null : t('tooltip_browse_options')} placement="top">
                             <button
+                              ref={browseMenuTriggerRef}
                               type="button"
                               aria-label={t('tooltip_browse_options')}
+                              aria-haspopup="menu"
+                              aria-expanded={browseDropdownOpen}
+                              aria-controls="browse-mode-menu"
+                              onKeyDown={handleBrowseTriggerKeyDown}
                               onClick={() => {
                                 if (browseHoverTimeoutRef.current) clearTimeout(browseHoverTimeoutRef.current);
                                 if (browseDropdownOpen && isBrowsePinnedRef.current) {
@@ -11253,8 +10084,6 @@ export default function App() {
                               className={`flex items-center justify-center px-2 text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/15 cursor-pointer transition-colors disabled:opacity-50 active:scale-95 ${
                                 browseDropdownOpen ? 'bg-cyan-500/20 text-cyan-300' : ''
                               }`}
-                              aria-haspopup="true"
-                              aria-expanded={browseDropdownOpen}
                             >
                               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${browseDropdownOpen ? 'rotate-180 text-cyan-300' : ''}`} />
                             </button>
@@ -11270,13 +10099,16 @@ export default function App() {
                               exit={{ opacity: 0, scale: 0.95, y: -4 }}
                               transition={{ duration: 0.12 }}
                               onMouseEnter={handleBrowseContainerMouseEnter}
-                              className="absolute right-0 top-full mt-1.5 z-[70] w-64 p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
+                              id="browse-mode-menu"
                               role="menu"
+                              aria-label={t('tooltip_browse_options')}
+                              onKeyDown={handleBrowseMenuKeyDown}
+                              className="absolute right-0 top-full mt-1.5 z-[70] w-64 p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
                             >
                               <button
                                 type="button"
                                 onClick={() => selectBrowseMode('file')}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors text-left group/item cursor-pointer ${
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors text-left group/item cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400/60 ${
                                   lastBrowseMode === 'file'
                                     ? 'bg-cyan-500/15 text-cyan-200'
                                     : 'text-slate-200 hover:text-cyan-300 hover:bg-cyan-500/10'
@@ -11298,7 +10130,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => selectBrowseMode('folder')}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors text-left group/item cursor-pointer ${
+                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors text-left group/item cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400/60 ${
                                   lastBrowseMode === 'folder'
                                     ? 'bg-amber-500/15 text-amber-200'
                                     : 'text-slate-200 hover:text-amber-300 hover:bg-amber-500/10'
@@ -11553,7 +10385,7 @@ export default function App() {
               data-no-hide
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="right"
-              className={`fixed right-0 top-0 bottom-0 w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
+              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
                 isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
               }`}
             >
@@ -13972,23 +12804,21 @@ export default function App() {
                 {/* (CyberTray Section removed) */}
                 </div>
               </div>
-              <Tooltip label={t('tooltip_about')} placement="top">
-                <button
-                  type="button"
-                  className="config-brand-footer"
-                  onClick={() => { setIsSettingsOpen(false); setIsAboutOpen(true); }}
-                  aria-label={t('tooltip_about')}
-                >
-                  <span className="config-brand-line">
-                    <BrandIcon className="config-brand-icon shrink-0" />
-                    <span className="inline-flex items-baseline gap-1">
-                      <BrandWordmark className="text-[11px] leading-none" />
-                      <span className="config-brand-version">v{settingsAppVersion || '…'}</span>
-                    </span>
+              <button
+                type="button"
+                className="config-brand-footer"
+                onClick={() => { setIsSettingsOpen(false); setIsAboutOpen(true); }}
+                aria-label={t('tooltip_about')}
+              >
+                <span className="config-brand-line">
+                  <BrandIcon className="config-brand-icon shrink-0" />
+                  <span className="inline-flex items-baseline gap-1">
+                    <BrandWordmark className="text-[11px] leading-none" />
+                    <span className="config-brand-version">v{settingsAppVersion || '…'}</span>
                   </span>
-                  <span className="config-brand-copyright">© 2026 CyberGems</span>
-                </button>
-              </Tooltip>
+                </span>
+                <span className="config-brand-copyright">© 2026 CyberGems</span>
+              </button>
             </motion.div>
           </>
         )}
@@ -14188,6 +13018,9 @@ export default function App() {
       <AnimatePresence>
         {contextMenu && (
           <motion.div 
+            ref={appContextMenuRef}
+            role="menu"
+            aria-label={t('ctx_menu_label')}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -14201,7 +13034,7 @@ export default function App() {
             {contextMenu.app ? (
               <>
                 {taskbarAppIds.includes(contextMenu.app.id) ? (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setTaskbarAppIds(prev => prev.filter(id => id !== contextMenu.app!.id));
                       setContextMenu(null);
@@ -14211,7 +13044,7 @@ export default function App() {
                     {t('ctx_unpin_taskbar')} <Minus className="w-4 h-4 ml-2 text-slate-400" />
                   </button>
                 ) : (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setTaskbarAppIds([...taskbarAppIds, contextMenu.app!.id]);
                       setContextMenu(null);
@@ -14223,7 +13056,7 @@ export default function App() {
                 )}
 
                 {favoriteIds.includes(contextMenu.app.id) ? (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setFavoriteIds(prev => prev.filter(id => id !== contextMenu.app!.id));
                       setContextMenu(null);
@@ -14233,7 +13066,7 @@ export default function App() {
                     {t('ctx_remove_fav')} <Star className="w-4 h-4 ml-2 fill-slate-500 text-slate-500" />
                   </button>
                 ) : (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setFavoriteIds([...favoriteIds, contextMenu.app!.id]);
                       setContextMenu(null);
@@ -14247,7 +13080,7 @@ export default function App() {
                 <div className="h-px bg-white/10 my-1 mx-2" />
 
                 {(contextMenu.app as any).path && (
-                  <button
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       window.electronAPI!.openFileLocation((contextMenu.app as any).path);
                       setContextMenu(null);
@@ -14259,7 +13092,7 @@ export default function App() {
                 )}
 
                 {(contextMenu.app as any).path && isElectron && (
-                  <button
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       const targetApp = contextMenu.app!;
                       setContextMenu(null);
@@ -14273,7 +13106,7 @@ export default function App() {
                   </button>
                 )}
 
-                <button
+                <button role="menuitem" tabIndex={-1}
                   onClick={() => {
                     const appId = String(contextMenu.app!.id);
                     setSchedulerPreselectedAppId(appId);
@@ -14287,7 +13120,7 @@ export default function App() {
 
                 <div className="h-px bg-white/10 my-1 mx-2" />
                 
-                <button
+                <button role="menuitem" tabIndex={-1}
                    onClick={() => {
                      setEditingApp(contextMenu.app!);
                      setEditForm({
@@ -14307,7 +13140,7 @@ export default function App() {
                   {t('ctx_edit_app')} <PenBox className="w-4 h-4 ml-2 text-slate-400" />
                 </button>
                 
-                <button
+                <button role="menuitem" tabIndex={-1}
                    onClick={() => {
                      const app = contextMenu.app!;
                      setContextMenu(null);
@@ -14326,7 +13159,7 @@ export default function App() {
                 {contextMenu.source === 'most-used' && (
                   <>
                     <div className="h-px bg-white/10 my-1 mx-2" />
-                    <button 
+                    <button role="menuitem" tabIndex={-1}
                       onClick={() => {
                         setConfirmResetType('most-used');
                         setContextMenu(null);
@@ -14341,7 +13174,7 @@ export default function App() {
                 {contextMenu.source === 'recent' && (
                   <>
                     <div className="h-px bg-white/10 my-1 mx-2" />
-                    <button 
+                    <button role="menuitem" tabIndex={-1}
                       onClick={() => {
                         if (contextMenu.recentItem) handleRemoveSingleRecent(contextMenu.recentItem);
                         else if (contextMenu.app) handleRemoveSingleRecent(contextMenu.app);
@@ -14351,7 +13184,7 @@ export default function App() {
                     >
                       {t('ctx_remove_recent')} <X className="w-4 h-4 ml-2 text-slate-400" />
                     </button>
-                    <button 
+                    <button role="menuitem" tabIndex={-1}
                       onClick={() => {
                         setConfirmResetType('recent');
                         setContextMenu(null);
@@ -14366,7 +13199,7 @@ export default function App() {
             ) : (
               <>
                 {contextMenu.recentItem && (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       handleRemoveSingleRecent(contextMenu.recentItem!);
                       setContextMenu(null);
@@ -14377,7 +13210,7 @@ export default function App() {
                   </button>
                 )}
                 {contextMenu.source === 'most-used' && (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setConfirmResetType('most-used');
                       setContextMenu(null);
@@ -14388,7 +13221,7 @@ export default function App() {
                   </button>
                 )}
                 {contextMenu.source === 'recent' && (
-                  <button 
+                  <button role="menuitem" tabIndex={-1}
                     onClick={() => {
                       setConfirmResetType('recent');
                       setContextMenu(null);
@@ -14408,6 +13241,8 @@ export default function App() {
       <AnimatePresence>
         {systemContextMenu && (
           <motion.div 
+            role="menu"
+            aria-label={t('ctx_menu_label')}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -14419,7 +13254,7 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Abrir */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={0}
               onMouseEnter={() => setSystemContextMenuIndex(0)}
               onClick={() => {
@@ -14434,7 +13269,7 @@ export default function App() {
             </button>
 
             {/* Copiar */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={1}
               onMouseEnter={() => setSystemContextMenuIndex(1)}
               onClick={async () => {
@@ -14457,7 +13292,7 @@ export default function App() {
             </button>
 
             {/* Cortar */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={2}
               onMouseEnter={() => setSystemContextMenuIndex(2)}
               onClick={() => {
@@ -14476,7 +13311,7 @@ export default function App() {
             </button>
 
             {/* Copiar Ruta completa al Portapapeles */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={3}
               onMouseEnter={() => setSystemContextMenuIndex(3)}
               onClick={async () => {
@@ -14501,7 +13336,7 @@ export default function App() {
             <div className="h-px bg-white/10 my-1 mx-2" />
 
             {/* Anclar a Favoritos de CyberLauncher */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={4}
               onMouseEnter={() => setSystemContextMenuIndex(4)}
               onClick={() => {
@@ -14542,7 +13377,7 @@ export default function App() {
             </button>
 
             {/* Anclar a Barra de Tareas de CyberLauncher */}
-            <button
+            <button role="menuitem"
               data-system-menu-index={5}
               onMouseEnter={() => setSystemContextMenuIndex(5)}
               onClick={() => {
@@ -14589,6 +13424,9 @@ export default function App() {
       <AnimatePresence>
         {categoryContextMenu && (
           <motion.div 
+            ref={categoryContextMenuRef}
+            role="menu"
+            aria-label={t('ctx_menu_label')}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -14612,7 +13450,7 @@ export default function App() {
               </span>
             </div>
 
-            <button
+            <button role="menuitem" tabIndex={-1}
               onClick={() => {
                 const cat = categoryContextMenu.category;
                 setCategoryContextMenu(null);
@@ -14624,7 +13462,7 @@ export default function App() {
               {t('ctx_edit_category')} <Pencil className="w-4 h-4 ml-2 text-cyan-400" />
             </button>
 
-            <button
+            <button role="menuitem" tabIndex={-1}
               onClick={() => {
                 const cat = categoryContextMenu.category;
                 setCategoryContextMenu(null);
@@ -14642,6 +13480,9 @@ export default function App() {
       <AnimatePresence>
         {footerContextMenu && (
           <motion.div 
+            ref={footerContextMenuRef}
+            role="menu"
+            aria-label={t('ctx_menu_label')}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -14652,7 +13493,7 @@ export default function App() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <button role="menuitem" tabIndex={-1}
               onClick={() => {
                 if (footerContextMenu.target === 'uptime') {
                   setShowFooterUptime(false);
@@ -14675,7 +13516,7 @@ export default function App() {
 
             <div className="my-1 border-t border-white/10" />
 
-            <button
+            <button role="menuitem" tabIndex={-1}
               onClick={() => {
                 setFooterContextMenu(null);
                 setSettingsTab('appearance');
@@ -14917,6 +13758,16 @@ export default function App() {
           void handleRelinkShortcut();
         }}
       />
+
+      {/* --- SCREEN READER ANNOUNCEMENTS --- */}
+      <div
+        className="sr-only"
+        role={notification?.type === 'error' ? 'alert' : 'status'}
+        aria-live={notification?.type === 'error' ? 'assertive' : 'polite'}
+        aria-atomic="true"
+      >
+        {notification ? `${notification.message}${notification.detail ? `: ${notification.detail}` : ''}` : ''}
+      </div>
 
       {/* --- TOAST NOTIFICATIONS --- */}
       <AnimatePresence>
@@ -15289,6 +14140,7 @@ export default function App() {
         }
       `}</style>
     </div>
+    </SystemMetricsProvider>
   );
 }
 

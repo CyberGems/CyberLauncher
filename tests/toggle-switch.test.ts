@@ -18,8 +18,8 @@ test('ToggleSwitch renders CyberGems suite-standard geometry and states', () => 
   assert.ok(offMarkup.includes('role="switch"'));
   assert.ok(offMarkup.includes('aria-checked="false"'));
   assert.ok(offMarkup.includes('w-11 h-6'));
-  assert.ok(offMarkup.includes('bg-[#5e6672]'));
-  assert.ok(offMarkup.includes('bg-[#12161e]'));
+  assert.ok(offMarkup.includes('bg-[var(--cl-switch-off)]'));
+  assert.ok(offMarkup.includes('bg-[var(--cl-switch-thumb)]'));
   assert.ok(offMarkup.includes('translate-x-0'));
 
   const onMarkup = renderToStaticMarkup(
@@ -32,7 +32,7 @@ test('ToggleSwitch renders CyberGems suite-standard geometry and states', () => 
 
   assert.ok(onMarkup.includes('aria-checked="true"'));
   assert.ok(onMarkup.includes('bg-accent-strong'));
-  assert.ok(onMarkup.includes('shadow-[0_0_12px_rgba(6,182,212,0.45)]'));
+  assert.ok(onMarkup.includes('shadow-[0_0_12px_var(--cl-accent-glow)]'));
   assert.ok(onMarkup.includes('translate-x-[20px] bg-white'));
   assert.ok(onMarkup.includes('M3.2 8.35 6.45 11.45 12.8 4.7'));
 });

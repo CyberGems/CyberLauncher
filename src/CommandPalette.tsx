@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { EscKeyBadge } from './KeyBadge';
+import { useDialogFocusTrap } from './components/useDialogFocusTrap';
 import type { TranslationKey } from './locales';
 
 export interface CommandPaletteItem {
@@ -48,6 +49,7 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(dialogRef, isOpen, onClose);
 
   // Filter commands by query (label, description, keywords, group, shortcut)
   const rows = useMemo(() => {
@@ -72,11 +74,11 @@ export function CommandPalette({
   const firstSelectableIndex = selectableIndices[0] ?? -1;
 
   useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 40);
-    }
+    if (!isOpen) return;
+    setQuery('');
+    setActiveIndex(0);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
+    return () => window.clearTimeout(timer);
   }, [isOpen]);
 
   useEffect(() => {
@@ -111,13 +113,6 @@ export function CommandPalette({
     cmd.onSelect();
   };
 
-  const handleDialogKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-    }
-  };
-
   return (
     <AnimatePresence>
       {isOpen && (
@@ -136,12 +131,12 @@ export function CommandPalette({
             role="dialog"
             aria-modal="true"
             aria-label={label}
+            tabIndex={-1}
             initial={{ scale: 0.96, opacity: 0, y: -16 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.96, opacity: 0, y: -16 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={handleDialogKeyDown}
             data-no-hide
             className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-3/95 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_10px_rgba(34,211,238,0.05)] backdrop-blur-2xl select-none"
           >

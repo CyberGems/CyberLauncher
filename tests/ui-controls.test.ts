@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import React, { act, useRef } from 'react';
+import React, { act, useRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Window } from 'happy-dom';
 import { CustomSelect } from '../src/components/CustomSelect';
@@ -17,6 +17,7 @@ import {
 } from '../src/components/companion/cyberBotBubbleTheme';
 import { translations } from '../src/locales';
 import { useDialogFocusTrap } from '../src/components/useDialogFocusTrap';
+import { useMenuKeyboard } from '../src/components/useMenuKeyboard';
 import AboutModal from '../src/AboutModal';
 import { MissingShortcutModal } from '../src/components/MissingShortcutModal';
 import { CommandPalette } from '../src/CommandPalette';
@@ -274,6 +275,7 @@ test('CyberAnalogClock renders sober dial with etched CyberLauncher icon waterma
 
 test('Collapsible favorites, scheduler inline shortcut search, and tray pin popup wrapping are localized and intact', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const clockHudSource = readFileSync('src/components/hud/ClockHUD.tsx', 'utf8');
   const trayTipJs = readFileSync('public/tray/tray-pin-tip.js', 'utf8');
   const trayTipCss = readFileSync('public/tray/tray-pin-tip.css', 'utf8');
   const trayTipHtml = readFileSync('public/tray/tray-pin-tip.html', 'utf8');
@@ -287,8 +289,8 @@ test('Collapsible favorites, scheduler inline shortcut search, and tray pin popu
 
   assert.ok(appSource.includes('cl_favorites_collapsed'));
   assert.ok(appSource.includes('aria-expanded={!isFavoritesCollapsed}'));
-  assert.ok(appSource.includes('setAppSearchQuery'));
-  assert.ok(appSource.includes("t('hud_clock_no_matching_apps')"));
+  assert.ok(clockHudSource.includes('setAppSearchQuery'));
+  assert.ok(clockHudSource.includes("t('hud_clock_no_matching_apps')"));
 
   assert.ok(trayTipJs.includes("inline.className = 'overflow-inline'"));
   assert.ok(trayTipJs.includes('bodyEl.replaceChildren'));
@@ -447,14 +449,29 @@ test('About and missing-shortcut dialogs expose dialog semantics', () => {
 
 test('Launcher drawers and category dialogs use the shared focus trap', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  for (const id of ['settings-title', 'app-drawer-title', 'add-category-title', 'edit-category-title', 'system-hud-title', 'storage-hud-title']) {
-    assert.ok(appSource.includes(`aria-labelledby="${id}"`), `${id} labelledby missing`);
-    assert.ok(appSource.includes(`id="${id}"`), `${id} heading id missing`);
+  const systemHudSource = readFileSync('src/components/hud/SystemHUD.tsx', 'utf8');
+  const storageHudSource = readFileSync('src/components/hud/StorageHUD.tsx', 'utf8');
+  const clockHudSource = readFileSync('src/components/hud/ClockHUD.tsx', 'utf8');
+  const labelledBySource: Record<string, string> = {
+    'settings-title': appSource,
+    'app-drawer-title': appSource,
+    'add-category-title': appSource,
+    'edit-category-title': appSource,
+    'system-hud-title': systemHudSource,
+    'storage-hud-title': storageHudSource,
+    'clock-hud-title': clockHudSource,
+  };
+  for (const [id, source] of Object.entries(labelledBySource)) {
+    assert.ok(source.includes(`aria-labelledby="${id}"`), `${id} labelledby missing`);
+    assert.ok(source.includes(`id="${id}"`), `${id} heading id missing`);
   }
   assert.ok(appSource.includes('useDialogFocusTrap(settingsPanelRef, isSettingsOpen)'));
   assert.ok(appSource.includes('useDialogFocusTrap(appDrawerPanelRef, Boolean(editingApp || isAddingApp))'));
   assert.ok(appSource.includes('useDialogFocusTrap(addCategoryPanelRef, isAddingCategory)'));
   assert.ok(appSource.includes('useDialogFocusTrap(editCategoryPanelRef, Boolean(editingCategory))'));
+  assert.ok(systemHudSource.includes('useDialogFocusTrap(panelRef, isOpen)'));
+  assert.ok(storageHudSource.includes('useDialogFocusTrap(panelRef, isOpen)'));
+  assert.ok(clockHudSource.includes('useDialogFocusTrap(panelRef, isOpen, onClose)'));
 });
 
 test('useDialogFocusTrap focuses the panel, traps Tab, handles Escape, and restores focus', async () => {
@@ -520,6 +537,97 @@ test('useDialogFocusTrap focuses the panel, traps Tab, handles Escape, and resto
     }
     win.close();
   }
+});
+
+test('useMenuKeyboard focuses items, wraps arrows, closes on Escape and restores the opener', async () => {
+  const win = new Window({ url: 'http://localhost' });
+  const globals = ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Event', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = globals.map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  for (const key of globals) {
+    const value = key === 'IS_REACT_ACT_ENVIRONMENT' ? true : (win as any)[key];
+    Object.defineProperty(globalThis, key, { value, writable: true, configurable: true });
+  }
+  const doc = win.document as unknown as Document;
+  const opener = doc.createElement('button');
+  opener.textContent = 'Open menu';
+  doc.body.append(opener);
+  opener.focus();
+
+  const host = doc.createElement('div');
+  doc.body.append(host);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(host);
+
+  function Harness() {
+    const menuRef = useRef<HTMLDivElement>(null);
+    const [open, setOpen] = useState(true);
+    useMenuKeyboard(menuRef, open, () => setOpen(false));
+    if (!open) return React.createElement('button', { id: 'closed' }, 'Closed');
+    return React.createElement('div', { ref: menuRef, role: 'menu', 'aria-label': 'Test menu' },
+      React.createElement('button', { role: 'menuitem', id: 'one', type: 'button' }, 'One'),
+      React.createElement('button', { role: 'menuitem', id: 'two', type: 'button' }, 'Two'),
+      React.createElement('button', { role: 'menuitem', id: 'three', type: 'button', disabled: true }, 'Three'));
+  }
+
+  const keydown = async (target: Element, key: string) => {
+    await act(async () => {
+      target.dispatchEvent(new (win as any).KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    });
+  };
+
+  try {
+    await act(async () => root.render(React.createElement(Harness)));
+    const one = host.querySelector('#one') as HTMLElement;
+    const two = host.querySelector('#two') as HTMLElement;
+    assert.ok(one && two);
+    assert.equal(doc.activeElement, one, 'first enabled item receives focus on open');
+    await keydown(one, 'ArrowDown');
+    assert.equal(doc.activeElement, two);
+    await keydown(two, 'ArrowDown');
+    assert.equal(doc.activeElement, one, 'ArrowDown wraps and skips disabled items');
+    await keydown(one, 'End');
+    assert.equal(doc.activeElement, two);
+    await keydown(two, 'Home');
+    assert.equal(doc.activeElement, one);
+    await keydown(one, 'Escape');
+    assert.equal(host.querySelector('[role="menu"]'), null, 'Escape closes the menu');
+    assert.equal(doc.activeElement, opener, 'focus returns to the element that opened the menu');
+  } finally {
+    await act(async () => root.unmount());
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete (globalThis as any)[key];
+    }
+    win.close();
+  }
+});
+
+test('CommandPalette traps focus and exposes a labelled dialog', () => {
+  const source = readFileSync('src/CommandPalette.tsx', 'utf8');
+  assert.ok(source.includes('useDialogFocusTrap(dialogRef, isOpen, onClose)'));
+  const promptSource = readFileSync('src/components/companion/CyberBotPrompt.tsx', 'utf8');
+  assert.ok(promptSource.includes('useDialogFocusTrap(containerRef, isOpen)'));
+  const confirmSource = readFileSync('src/components/UwpImportConfirmModal.tsx', 'utf8');
+  assert.ok(confirmSource.includes('useDialogFocusTrap(panelRef, true, onCancel)'));
+  const updateNotice = readFileSync('src/UpdateNotice.tsx', 'utf8');
+  assert.ok(updateNotice.includes('role="region"'));
+  assert.ok(updateNotice.includes('aria-live="polite"'));
+});
+
+test('Power menu, system search and terminal expose keyboard and screen reader access', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const terminalSource = readFileSync('src/CyberTerminal.tsx', 'utf8');
+  assert.ok(appSource.includes('useMenuKeyboard(powerMenuListRef, isPowerMenuOpen, () => setIsPowerMenuOpen(false), powerMenuButtonRef)'));
+  assert.ok(appSource.includes('aria-haspopup="menu"'));
+  assert.ok(appSource.includes('aria-expanded={isPowerMenuOpen}'));
+  assert.ok(appSource.includes('id="power-menu"'));
+  assert.ok(appSource.includes('aria-label={t(\'ctx_menu_label\')}'));
+  assert.ok(appSource.includes("role={notification?.type === 'error' ? 'alert' : 'status'}"));
+  assert.ok(appSource.includes('aria-live={notification?.type === \'error\' ? \'assertive\' : \'polite\'}'));
+  assert.ok(appSource.includes('systemSearchError') && appSource.includes("t('search_system_failed')"));
+  assert.ok(terminalSource.includes('role="group"'));
+  assert.ok(terminalSource.includes('tabIndex={0}'));
+  assert.ok(terminalSource.includes("aria-label={t('terminal_input_label')}"));
 });
 
 test('CommandPalette input is a combobox linked to the active option', () => {
@@ -849,6 +957,49 @@ test('Main grid cannot overflow its container and the footer date yields on narr
   assert.ok(dateBlock.includes('hidden sm:inline'), 'footer date must hide below sm instead of clipping');
 });
 
+test('Tooltip, terminal, controls and clock use surface-aware component tokens', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  for (const token of [
+    '--cl-tooltip-bg', '--cl-tooltip-border', '--cl-tooltip-text', '--cl-tooltip-shadow',
+    '--cl-switch-off', '--cl-switch-thumb', '--cl-control-bg', '--cl-term-bg', '--cl-term-fg', '--cl-term-cursor-accent',
+  ]) {
+    assert.ok(css.includes(`${token}:`), `missing ${token}`);
+  }
+  const grayStart = css.indexOf('[data-surface="gray"] {');
+  const lightStart = css.indexOf('[data-surface="light"] {');
+  assert.ok(grayStart > 0 && lightStart > grayStart);
+  const grayBlock = css.slice(grayStart, css.indexOf('}', grayStart));
+  const lightBlock = css.slice(lightStart, css.indexOf('}', lightStart));
+  assert.ok(grayBlock.includes('--cl-tooltip-bg:'));
+  assert.ok(grayBlock.includes('--cl-term-bg:'));
+  assert.ok(lightBlock.includes('--cl-tooltip-bg:'));
+  assert.ok(lightBlock.includes('--cl-term-bg:'));
+  assert.ok(lightBlock.includes('--cl-term-fg:'));
+
+  const tooltipSource = readFileSync('src/Tooltip.tsx', 'utf8');
+  assert.ok(tooltipSource.includes('var(--cl-tooltip-bg)'));
+  assert.ok(tooltipSource.includes('var(--cl-tooltip-text)'));
+  assert.equal(tooltipSource.includes('rgba(10, 15, 24, 0.98)'), false);
+
+  const terminalSource = readFileSync('src/CyberTerminal.tsx', 'utf8');
+  assert.ok(terminalSource.includes('readTerminalTheme'));
+  assert.ok(terminalSource.includes('--cl-term-bg'));
+  assert.ok(terminalSource.includes("attributeFilter: ['data-surface', 'style']"));
+
+  const checkboxSource = readFileSync('src/components/Checkbox.tsx', 'utf8');
+  assert.equal(checkboxSource.includes('#140d02'), false);
+  assert.equal(checkboxSource.includes('#051018'), false);
+  assert.ok(checkboxSource.includes('var(--cl-control-bg)'));
+  const toggleSource = readFileSync('src/components/ToggleSwitch.tsx', 'utf8');
+  assert.equal(toggleSource.includes('#5e6672'), false);
+  assert.equal(toggleSource.includes('#12161e'), false);
+
+  const clockSource = readFileSync('src/components/CyberAnalogClock.tsx', 'utf8');
+  assert.equal(/#[0-9a-fA-F]{3,8}/.test(clockSource), false, 'clock artwork must use theme variables');
+  assert.ok(clockSource.includes('var(--color-surface-4)'));
+  assert.ok(clockSource.includes('useNow('));
+});
+
 test('Semantic surface tokens back the migrated launcher surfaces', () => {
   const css = readFileSync('src/index.css', 'utf8');
   assert.ok(css.includes('--color-surface-0: #0a0f18;'));
@@ -933,7 +1084,8 @@ test('Search fields share the suite highlight pattern and clear actions keep foc
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 
   const surfaces: Array<[string, number]> = [
-    ['src/App.tsx', 2],
+    ['src/App.tsx', 1],
+    ['src/components/hud/ClockHUD.tsx', 1],
     ['src/components/SettingsSearch.tsx', 1],
     ['src/CommandPalette.tsx', 1],
     ['src/components/ShortcutsModal.tsx', 1],
@@ -950,7 +1102,7 @@ test('Search fields share the suite highlight pattern and clear actions keep foc
   const appSource = readFileSync('src/App.tsx', 'utf8');
   assert.ok(appSource.includes("data-search-accent={searchScope === 'system' ? 'emerald' : undefined}"));
   assert.ok(readFileSync('src/components/companion/CyberBotPrompt.tsx', 'utf8').includes('data-search-accent="cyan"'));
-  for (const file of ['src/App.tsx', 'src/components/SettingsSearch.tsx', 'src/CommandPalette.tsx', 'src/components/ShortcutsModal.tsx', 'src/components/companion/CyberBotPrompt.tsx']) {
+  for (const file of ['src/App.tsx', 'src/components/hud/ClockHUD.tsx', 'src/components/SettingsSearch.tsx', 'src/CommandPalette.tsx', 'src/components/ShortcutsModal.tsx', 'src/components/companion/CyberBotPrompt.tsx']) {
     assert.ok(readFileSync(file, 'utf8').includes('preventDefault()'), `${file} clear actions should keep focus in the field`);
   }
 });

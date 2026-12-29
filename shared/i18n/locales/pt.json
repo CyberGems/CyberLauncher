@@ -1,4 +1,5 @@
 {
+  "search_system_failed": "A pesquisa no sistema falhou. Tente novamente.",
   "search_placeholder": "Pesquisar...",
   "clear_search": "Limpar busca",
   "tooltip_search_scope_toggle": "Alternar escopo da pesquisa (Cyber / Sistema)",
@@ -277,6 +278,7 @@
   "app_bg_browse": "Procurar",
   "app_bg_clear_custom": "Remover imagem personalizada",
   "app_opacity": "Opacidade do fundo",
+  "ctx_menu_label": "Menu de contexto",
   "ctx_refresh_icon": "Atualizar ícone",
   "ctx_refreshing_icon": "Atualizando...",
   "ctx_icon_refreshed": "Ícone atualizado com sucesso",

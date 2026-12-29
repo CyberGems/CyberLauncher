@@ -28,6 +28,7 @@ import type { TranslationKey } from '../../locales';
 import type { CyberBotQuietHoursConfig } from './companionTypes';
 import { createQuietHoursAction } from './quietHoursAction';
 import Tooltip from '../../Tooltip';
+import { useDialogFocusTrap } from '../useDialogFocusTrap';
 import {
   CYBERBOT_BUBBLE_SURFACE,
   CYBERBOT_BUBBLE_TAIL_SURFACE,
@@ -150,6 +151,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  useDialogFocusTrap(containerRef, isOpen);
 
   const isQuietHoursEnabled = !!quietHours?.enabled;
   const isDesktop = desktop !== undefined;
@@ -608,6 +610,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={t(isDesktop ? 'cyberbot_desktop_tag' : 'cyberbot_prompt_tag')}
+      tabIndex={-1}
       data-no-hide
       onKeyDown={handleKeyDown}
       style={desktop ? { minHeight: Math.min(190, desktop.maxHeight), maxHeight: desktop.maxHeight } : undefined}

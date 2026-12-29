@@ -63,7 +63,8 @@ export default function UpdateNotice({
     <div
       ref={noticeRef}
       tabIndex={-1}
-      role="dialog"
+      role="region"
+      aria-live="polite"
       aria-labelledby="update-notice-heading update-notice-version"
       data-no-hide
       data-cyberbot-obstacle="bounds"

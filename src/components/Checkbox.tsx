@@ -27,13 +27,13 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 }) => {
   const checkedStyle =
     tone === 'amber'
-      ? 'bg-amber-500 border-amber-400 text-[#140d02] shadow-[0_0_10px_rgba(245,158,11,0.4)]'
-      : 'bg-accent-strong border-cyan-400 text-[#051018] shadow-[0_0_10px_rgba(6,182,212,0.45)]';
+      ? 'bg-amber-500 border-amber-400 text-[var(--cl-check-on-amber)] shadow-[0_0_10px_rgba(245,158,11,0.4)]'
+      : 'bg-accent-strong border-cyan-400 text-accent-on shadow-[0_0_10px_var(--cl-accent-glow)]';
 
   const uncheckedHover =
     tone === 'amber'
-      ? 'bg-[#090e1a] border-slate-500/70 peer-hover:border-amber-400/75'
-      : 'bg-[#090e1a] border-slate-500/70 peer-hover:border-cyan-400/75';
+      ? 'bg-[var(--cl-control-bg)] border-slate-500/70 peer-hover:border-amber-400/75'
+      : 'bg-[var(--cl-control-bg)] border-slate-500/70 peer-hover:border-cyan-400/75';
 
   const focusRing =
     tone === 'amber'
@@ -56,7 +56,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         aria-hidden="true"
         className={`w-4 h-4 rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,box-shadow] duration-150 ${
           checked ? checkedStyle : uncheckedHover
-        } ${focusRing} peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#0b101b] peer-disabled:opacity-40`}
+        } ${focusRing} peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface-1 peer-disabled:opacity-40`}
       >
         <Check
           strokeWidth={3}

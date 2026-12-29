@@ -1,5 +1,7 @@
 import { DEFAULT_LANGUAGE, languageInfo } from '../../shared/i18n/languages';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useDocumentVisible } from '../useDocumentVisible';
+import { useNow } from '../useNow';
 
 export interface CyberAnalogClockProps {
   locale?: string;
@@ -27,26 +29,8 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
   visible = true,
   timeOverride,
 }) => {
-  const [now, setNow] = useState(() => timeOverride ?? new Date());
-  const [documentVisible, setDocumentVisible] = useState(
-    () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
-  );
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const handleVisibilityChange = () => {
-      setDocumentVisible(document.visibilityState !== 'hidden');
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
-
-  useEffect(() => {
-    if (timeOverride || !visible || !documentVisible) return;
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [visible, documentVisible, timeOverride]);
+  const documentVisible = useDocumentVisible();
+  const now = useNow(visible && documentVisible && !timeOverride);
 
   const activeTime = timeOverride ?? now;
   const hrs = activeTime.getHours();
@@ -85,15 +69,15 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center my-3 relative select-none">
-      <div className="relative w-44 h-44 rounded-full p-1 bg-[#060a13] border border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.05)] flex items-center justify-center">
+      <div className="relative w-44 h-44 rounded-full p-1 bg-surface-3 border border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] flex items-center justify-center">
         <div className="absolute inset-1 rounded-full border border-cyan-500/15 pointer-events-none" />
 
         <svg viewBox="0 0 180 180" className="w-full h-full">
           <defs>
             <radialGradient id="cyber-clock-dial-bg" cx="50%" cy="45%" r="55%">
-              <stop offset="0%" stopColor="#0e172a" />
-              <stop offset="65%" stopColor="#070b15" />
-              <stop offset="100%" stopColor="#03060c" />
+              <stop offset="0%" stopColor="var(--color-surface-4)" />
+              <stop offset="65%" stopColor="var(--color-surface-2)" />
+              <stop offset="100%" stopColor="var(--color-surface-0)" />
             </radialGradient>
 
             <clipPath id="cyber-clock-logo-clip">
@@ -101,20 +85,20 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
             </clipPath>
 
             <radialGradient id="cyber-clock-logo-fade" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#070c16" stopOpacity="0.14" />
-              <stop offset="58%" stopColor="#060a13" stopOpacity="0.42" />
-              <stop offset="90%" stopColor="#050912" stopOpacity="0.94" />
-              <stop offset="100%" stopColor="#050912" stopOpacity="1" />
+              <stop offset="0%" stopColor="var(--color-surface-2)" stopOpacity="0.14" />
+              <stop offset="58%" stopColor="var(--color-surface-3)" stopOpacity="0.42" />
+              <stop offset="90%" stopColor="var(--color-surface-3)" stopOpacity="0.94" />
+              <stop offset="100%" stopColor="var(--color-surface-3)" stopOpacity="1" />
             </radialGradient>
 
             <linearGradient id="cyber-clock-hour-hand" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#e2e8f0" />
-              <stop offset="100%" stopColor="#94a3b8" />
+              <stop offset="0%" stopColor="var(--color-slate-100)" />
+              <stop offset="100%" stopColor="var(--color-slate-400)" />
             </linearGradient>
 
             <linearGradient id="cyber-clock-min-hand" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#f8fafc" />
-              <stop offset="100%" stopColor="#bae6fd" />
+              <stop offset="0%" stopColor="var(--color-slate-50)" />
+              <stop offset="100%" stopColor="var(--color-accent)" />
             </linearGradient>
           </defs>
 
@@ -124,7 +108,7 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
             cy="90"
             r="83"
             fill="url(#cyber-clock-dial-bg)"
-            stroke="#38bdf8"
+            stroke="var(--color-accent)"
             strokeWidth="0.75"
             strokeOpacity="0.16"
           />
@@ -143,8 +127,8 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
           <circle cx="90" cy="90" r="43" fill="url(#cyber-clock-logo-fade)" />
 
           {/* Fine Etched Chapter Ring */}
-          <circle cx="90" cy="90" r="65" fill="none" stroke="#94a3b8" strokeWidth="0.5" strokeOpacity="0.12" />
-          <circle cx="90" cy="90" r="44" fill="none" stroke="#38bdf8" strokeWidth="0.5" strokeOpacity="0.14" />
+          <circle cx="90" cy="90" r="65" fill="none" stroke="var(--color-slate-500)" strokeWidth="0.5" strokeOpacity="0.12" />
+          <circle cx="90" cy="90" r="44" fill="none" stroke="var(--color-accent)" strokeWidth="0.5" strokeOpacity="0.14" />
 
           {/* 60 Crisp Graduation Ticks */}
           {ticks.map((tick, idx) => (
@@ -154,7 +138,7 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
               y1={tick.y1}
               x2={tick.x2}
               y2={tick.y2}
-              stroke={tick.isQuarter ? '#38bdf8' : tick.isHour ? '#64748b' : '#1e293b'}
+              stroke={tick.isQuarter ? 'var(--color-accent)' : tick.isHour ? 'var(--color-slate-500)' : 'var(--color-slate-800)'}
               strokeOpacity={tick.isQuarter ? 0.78 : tick.isHour ? 0.85 : 0.9}
               strokeWidth={tick.isQuarter ? 1.8 : tick.isHour ? 1.15 : 0.75}
               strokeLinecap="round"
@@ -162,10 +146,10 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
           ))}
 
           {/* Cardinal Numbers */}
-          <text x="90" y="29" textAnchor="middle" fill="#cbd5e1" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">12</text>
-          <text x="153" y="92.5" textAnchor="middle" fill="#94a3b8" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">03</text>
-          <text x="90" y="156" textAnchor="middle" fill="#94a3b8" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">06</text>
-          <text x="27" y="92.5" textAnchor="middle" fill="#94a3b8" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">09</text>
+          <text x="90" y="29" textAnchor="middle" fill="var(--color-slate-200)" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">12</text>
+          <text x="153" y="92.5" textAnchor="middle" fill="var(--color-slate-400)" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">03</text>
+          <text x="90" y="156" textAnchor="middle" fill="var(--color-slate-400)" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">06</text>
+          <text x="27" y="92.5" textAnchor="middle" fill="var(--color-slate-400)" fontSize="7.5" fontWeight="600" fontFamily="monospace" letterSpacing="0.5">09</text>
 
           {/* Recessed Digital Time Readout */}
           <g transform="translate(49, 108)">
@@ -175,13 +159,13 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
               width="82"
               height="22"
               rx="5"
-              fill="#030712"
+              fill="var(--color-surface-0)"
               fillOpacity="0.88"
-              stroke="#94a3b8"
+              stroke="var(--color-slate-400)"
               strokeWidth="0.7"
               strokeOpacity="0.25"
             />
-            <text x="41" y="14.7" textAnchor="middle" fill="#e0f2fe" fontSize="11" fontWeight="700" fontFamily="monospace" letterSpacing="1.1">
+            <text x="41" y="14.7" textAnchor="middle" fill="var(--color-slate-100)" fontSize="11" fontWeight="700" fontFamily="monospace" letterSpacing="1.1">
               {timeStr}
             </text>
           </g>
@@ -191,10 +175,10 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
             <path
               d="M88.1 90 L88.7 54 L90 48 L91.3 54 L91.9 90 L91 96 L89 96 Z"
               fill="url(#cyber-clock-hour-hand)"
-              stroke="#475569"
+              stroke="var(--color-slate-600)"
               strokeWidth="0.45"
             />
-            <path d="M89.5 82 L89.5 56 L90.5 56 L90.5 82 Z" fill="#0f172a" fillOpacity="0.45" />
+            <path d="M89.5 82 L89.5 56 L90.5 56 L90.5 82 Z" fill="var(--color-surface-0)" fillOpacity="0.45" />
           </g>
 
           {/* Minute Hand */}
@@ -202,11 +186,11 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
             <path
               d="M88.5 90 L89.1 33 L90 25.5 L90.9 33 L91.5 90 L90.8 100 L89.2 100 Z"
               fill="url(#cyber-clock-min-hand)"
-              stroke="#0284c7"
+              stroke="var(--color-accent-strong)"
               strokeOpacity="0.45"
               strokeWidth="0.5"
             />
-            <path d="M89.6 82 L89.6 35 L90.4 35 L90.4 82 Z" fill="#0369a1" fillOpacity="0.35" />
+            <path d="M89.6 82 L89.6 35 L90.4 35 L90.4 82 Z" fill="var(--color-accent-strong)" fillOpacity="0.35" />
           </g>
 
           {/* Second Hand */}
@@ -216,17 +200,17 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
               y1="106"
               x2="90"
               y2="20"
-              stroke="#22d3ee"
+              stroke="var(--color-accent)"
               strokeOpacity="0.85"
               strokeWidth="0.95"
               strokeLinecap="round"
             />
-            <circle cx="90" cy="100" r="2.8" fill="#050912" stroke="#22d3ee" strokeOpacity="0.8" strokeWidth="1" />
+            <circle cx="90" cy="100" r="2.8" fill="var(--color-surface-3)" stroke="var(--color-accent)" strokeOpacity="0.8" strokeWidth="1" />
           </g>
 
           {/* Center Pivot Cap */}
-          <circle cx="90" cy="90" r="4.6" fill="#0b1220" stroke="#38bdf8" strokeOpacity="0.7" strokeWidth="1.2" />
-          <circle cx="90" cy="90" r="1.4" fill="#e2e8f0" />
+          <circle cx="90" cy="90" r="4.6" fill="var(--color-surface-4)" stroke="var(--color-accent)" strokeOpacity="0.7" strokeWidth="1.2" />
+          <circle cx="90" cy="90" r="1.4" fill="var(--color-slate-100)" />
         </svg>
       </div>
     </div>
