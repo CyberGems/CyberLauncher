@@ -4223,7 +4223,7 @@ function setupIpcHandlers() {
   // windows use their own preloads/channels; rejecting other senders is the
   // defense-in-depth barrier against a compromised secondary renderer.
   const handleMain = (channel: string, listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any) => {
-    handleMain(channel, (event, ...args) => {
+    ipcMain.handle(channel, (event, ...args) => {
       requireMainWindowSender(event);
       return listener(event, ...args);
     });

@@ -29,7 +29,9 @@ function fixture() {
 test('resolveAllowedImagePath accepts regular images inside a root', () => {
   const { allowed, image } = fixture();
   assert.equal(resolveAllowedImagePath(image, [allowed]), fs.realpathSync.native(image));
-  assert.equal(resolveAllowedImagePath(image.toUpperCase(), [allowed.toUpperCase()]), fs.realpathSync.native(image));
+  if (process.platform === 'win32') {
+    assert.equal(resolveAllowedImagePath(image.toUpperCase(), [allowed.toUpperCase()]), fs.realpathSync.native(image));
+  }
   assert.equal(imageMimeTypeForPath(image), 'image/png');
 });
 
