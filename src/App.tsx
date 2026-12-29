@@ -1,11 +1,12 @@
 import { changeWorkspaceLanguage, normalizeWorkspaceConfig, readWorkspaceCache, workspaceSettings } from '../shared/i18n/workspace';
 import { DEFAULT_LANGUAGE, LANGUAGES, languageInfo, resolveLanguage } from '../shared/i18n/languages';
+import { translate } from '../shared/i18n/translate';
 import React, { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, useCallback, useMemo, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { translations, TranslationKey } from './locales';
 import { formatRelativeTime } from './historyRelativeTime';
 import { applyRefreshedIcons } from './iconRefresh';
-import { getVisibleSettingsTabs, nextSettingsTab } from './settingsTabs';
+import { SETTINGS_TAB_IDS, SETTINGS_TABS, getVisibleSettingsTabs, nextSettingsTab, type SettingsTab } from './settingsTabs';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
 import { shortcutFromKeyEvent } from '../shared/shortcuts';
@@ -1702,18 +1703,6 @@ const StorageHUD = ({ isOpen, onClose, t }: { isOpen: boolean, onClose: () => vo
 
 let globalAudioCtx: AudioContext | null = null;
 
-const SETTINGS_TABS = {
-  general: { label: 'tab_general', description: 'tab_general_desc', icon: Keyboard },
-  appearance: { label: 'tab_appearance', description: 'tab_appearance_desc', icon: Palette },
-  system: { label: 'tab_system', description: 'tab_system_desc', icon: Settings },
-  cyberbot: { label: 'tab_cyberbot', description: 'tab_cyberbot_desc', icon: Bot },
-  backup: { label: 'tab_backup', description: 'tab_backup_desc', icon: HardDrive },
-  indexer: { label: 'tab_indexer', description: 'tab_indexer_desc', icon: Search },
-} as const;
-
-type SettingsTab = keyof typeof SETTINGS_TABS;
-const SETTINGS_TAB_IDS = Object.keys(SETTINGS_TABS) as SettingsTab[];
-
 const HOTSPOT_CORNER_LABEL_KEYS = {
   'top-left': 'hotspot_corner_top_left',
   'top-right': 'hotspot_corner_top_right',
@@ -2156,15 +2145,8 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
 
-  const t = useCallback((key: TranslationKey, variables?: Record<string, string>) => {
-    let text = translations[language]?.[key] || translations[DEFAULT_LANGUAGE]?.[key] || String(key);
-    if (variables) {
-      Object.entries(variables).forEach(([k, v]) => {
-        text = text.replace(`{${k}}`, v);
-      });
-    }
-    return text;
-  }, [language]);
+  const t = useCallback((translationKey: TranslationKey, variables?: Record<string, string>) =>
+    translate(language, translationKey, variables), [language]);
 
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [settingsSearchQuery, setSettingsSearchQuery] = useState('');
@@ -2180,7 +2162,7 @@ export default function App() {
     if (next !== currentTab) setSettingsTab(next);
     document.getElementById(`settings-tab-${next}`)?.focus();
   };
-  const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].label) })), [t]);
+  const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].labelKey) })), [t]);
   const handleSettingsSearchMatches = useCallback((counts: Record<string, number>) => {
     setSettingsSearchMatches(previous => Object.keys(counts).length === Object.keys(previous).length
       && Object.keys(counts).every(key => counts[key] === previous[key]) ? previous : counts);
@@ -2188,7 +2170,7 @@ export default function App() {
   useEffect(() => {
     if (!isSettingsOpen) { setSettingsSearchQuery(''); setSettingsSearchMatches({}); }
   }, [isSettingsOpen]);
-  const { label: settingsTabLabel, description: settingsTabDescription, icon: SettingsTabIcon } = SETTINGS_TABS[settingsTab];
+  const { labelKey: settingsTabLabelKey, descriptionKey: settingsTabDescriptionKey, icon: SettingsTabIcon } = SETTINGS_TABS[settingsTab];
   const [settingsAppVersion, setSettingsAppVersion] = useState('');
   // Installed version for the update-notice header (independent of the
   // settings modal so the notice can show installed → available any time).
@@ -11599,9 +11581,9 @@ export default function App() {
                     tabs={settingsSearchTabs} activeTab={settingsTab} onSelectTab={setSettingsTab}
                     captureFindShortcut={!isRecordingShortcut && !isRecordingCyberBotShortcut && !isRecordingAppShortcut}
                     onMatches={handleSettingsSearchMatches} contentRef={settingsContentRef} inputRef={settingsSearchInputRef} t={t} />
-                  <div role="tablist" aria-labelledby="settings-title" className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
+                  <div role="tablist" aria-orientation="vertical" aria-labelledby="settings-title" className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
                     {visibleSettingsTabIds.map(id => {
-                      const { label, icon: IconComponent } = SETTINGS_TABS[id];
+                      const { labelKey, icon: IconComponent } = SETTINGS_TABS[id];
                       const active = settingsTab === id;
                       return (
                         <button
@@ -11621,7 +11603,7 @@ export default function App() {
                           }`}
                         >
                           <IconComponent className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>{t(label)}</span>
+                          <span>{t(labelKey)}</span>
                         </button>
                       );
                     })}
@@ -11657,9 +11639,9 @@ export default function App() {
                     <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
                       <h3 className="settings-section-title settings-page-title">
                         <SettingsTabIcon aria-hidden="true" />
-                        {t(settingsTabLabel)}
+                        {t(settingsTabLabelKey)}
                       </h3>
-                      <p className="settings-page-desc">{t(settingsTabDescription)}</p>
+                      <p className="settings-page-desc">{t(settingsTabDescriptionKey)}</p>
                     </div>
                     {(settingsSearching || settingsTab === 'indexer') && (
                       <section data-settings-search-skip hidden={settingsTab !== 'indexer'} className="shrink-0">

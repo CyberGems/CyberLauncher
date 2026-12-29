@@ -756,7 +756,7 @@ test('Settings tabs expose tablist/tabpanel semantics and keyboard navigation', 
   const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
   const settingsRegion = appSource.slice(settingsStart, settingsEnd);
 
-  assert.ok(settingsRegion.includes('role="tablist" aria-labelledby="settings-title"'));
+  assert.ok(settingsRegion.includes('role="tablist" aria-orientation="vertical" aria-labelledby="settings-title"'));
   assert.ok(settingsRegion.includes('role="tab"'));
   assert.ok(settingsRegion.includes('aria-selected={active}'));
   assert.ok(settingsRegion.includes('aria-controls={`settings-panel-${id}`}'));

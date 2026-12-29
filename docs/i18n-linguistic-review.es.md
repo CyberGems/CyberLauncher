@@ -206,12 +206,7 @@ Contexto: `src/components/companion/cyberBotPhrases.ts, afternoon greeting famil
 
 Contexto: `src/App.tsx, execution-history HUD`.
 
-- `hud_history_empty`, EN: No records found in history
-- `hud_history_empty`, `it`: Nessun record nella cronologia
-- `hud_history_remove_item`, EN: Remove execution record from history
-- `hud_history_remove_item`, `it`: Rimuovi record dalla cronologia
-
-¿Es «record» adecuado para este historial visible al usuario o conviene un término de entrada/ejecución? Revisar juntos el estado vacío y la acción de quitar un elemento para que nombren el mismo objeto.
+Las claves del estado vacío y de quitar elemento del historial de ejecución revisadas aquí eran entradas heredadas sin uso y se han eliminado de todos los catálogos. Este punto de redacción queda cerrado.
 
 #### IT-06 (P1)
 

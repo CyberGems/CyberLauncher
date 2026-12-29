@@ -432,13 +432,13 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
   ) => phraseDeckRef.current!.tryNext(topic, phrase => deliverCyberBotLine(
     cyberBotPhraseKeyForCount(phrase.key, params?.count, language),
     preferredName,
-    key => deliver(t(key, { ...params, userName: preferredName }), phrase.emotion),
+    phraseKey => deliver(t(phraseKey, { ...params, userName: preferredName }), phrase.emotion),
     localStorage,
   )), [t, preferredName, language]);
 
   const confirmName = useCallback((name: string, essential = false) =>
-    deliverCyberBotLine('cyberbot_name_saved', name, key => say({
-      text: t(key, { userName: name }),
+    deliverCyberBotLine('cyberbot_name_saved', name, phraseKey => say({
+      text: t(phraseKey, { userName: name }),
       emotion: essential ? 'success' : 'focused',
       priority: 'normal',
       durationMs: 5000,

@@ -50,6 +50,12 @@ function normalizeShortcutKey(key: string, code?: string): string | null {
   return key.toUpperCase();
 }
 
+/**
+ * Capture a global hotkey from a key event. The three recording sites are the
+ * system-wide activation shortcut, the floating CyberBot hotkey and per-app
+ * global launchers, so two-modifier combinations remain valid here. Local
+ * shortcuts are handled in src/App.tsx and src/CyberTerminal.tsx instead.
+ */
 export function shortcutFromKeyEvent(event: ShortcutKeyInput): ShortcutKeyResult {
   if (event.key === 'Escape') return { status: 'cancel' };
   if (MODIFIER_KEYS.has(event.key)) return { status: 'incomplete' };

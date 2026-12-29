@@ -19,6 +19,36 @@ export function literalTranslationKeys(node) {
   return [];
 }
 
+export function isLiteralKeyExpression(node) {
+  node = unwrap(node);
+  if (!node) return false;
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return true;
+  if (ts.isConditionalExpression(node)) return isLiteralKeyExpression(node.whenTrue) && isLiteralKeyExpression(node.whenFalse);
+  return false;
+}
+
+/**
+ * Dynamic keys are accepted only through reviewed conventions: identifiers or
+ * properties named *Key(s), or templates built from a finite source family.
+ */
+export function reviewedDynamicKey(node, templatePrefixes = new Set()) {
+  node = unwrap(node);
+  if (!node) return false;
+  if (isLiteralKeyExpression(node)) return true;
+  if (ts.isConditionalExpression(node)) {
+    return reviewedDynamicKey(node.whenTrue, templatePrefixes) && reviewedDynamicKey(node.whenFalse, templatePrefixes);
+  }
+  if (ts.isTemplateExpression(node)) {
+    return node.templateSpans.length === 1
+      && node.templateSpans[0].literal.text === ''
+      && templatePrefixes.has(node.head.text);
+  }
+  if (ts.isIdentifier(node)) return node.text.length > 3 && /(?:Key|Keys)$/i.test(node.text);
+  if (ts.isPropertyAccessExpression(node)) return /(?:Key|Keys)$/i.test(node.name.text);
+  if (ts.isElementAccessExpression(node)) return reviewedDynamicKey(node.expression, templatePrefixes);
+  return false;
+}
+
 function binding(name, from) {
   // Resolve only lexical variable initializers. Do not guess at arbitrary calls,
   // object mutations, props or runtime data flowing through a component.
@@ -91,9 +121,11 @@ export function rendererReferences(source) {
       let owner = node.parent;
       while (owner && !ts.isVariableDeclaration(owner) && !ts.isFunctionLike(owner)) owner = owner.parent;
       const table = owner && ts.isVariableDeclaration(owner) ? owner.name.getText(source) : '';
-      if ((/Keys$/.test(table) || table === 'namedPhrases')
-        || (table === 'SETTINGS_TABS' && ['label', 'description'].includes(name))
+      if ((/Keys$/i.test(table) || table === 'namedPhrases')
         || (table === 'cyberBotPhrases' && name === 'key')) add(node.initializer);
+      if (table === 'namedPhrases' && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))) {
+        keys.push({ text: node.name.text, getStart: () => node.name.getStart(source) });
+      }
     }
     // Special zero/one phrase variants are returned by the reviewed phrase helper.
     if (ts.isReturnStatement(node) && source.fileName.replaceAll('\\', '/').endsWith('/cyberBotPhrases.ts')) {
@@ -108,6 +140,7 @@ export function rendererReferences(source) {
 /** Derive finite families from their source IDs, never from surviving catalog keys. */
 export function sourceKeyFamilies(source) {
   const keys = [];
+  const templatePrefixes = new Set();
   const constants = new Map();
   function collect(node) {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isStringLiteral(node.initializer)) {
@@ -119,12 +152,16 @@ export function sourceKeyFamilies(source) {
   function visit(node) {
     if (source.fileName.replaceAll('\\', '/').endsWith('/shared/defaultApps.ts') && ts.isObjectLiteralExpression(node)) {
       const id = node.properties.find((property) => ts.isPropertyAssignment(property) && property.name.text === 'id');
-      if (id && ts.isNumericLiteral(id.initializer)) keys.push({ key: `starter_app_${id.initializer.text}`, node: id.initializer });
+      if (id && ts.isNumericLiteral(id.initializer)) {
+        keys.push({ key: `starter_app_${id.initializer.text}`, node: id.initializer });
+        templatePrefixes.add('starter_app_');
+      }
     }
     if (ts.isTypeAliasDeclaration(node) && node.name.text === 'PowerConfirmAction' && ts.isUnionTypeNode(node.type)) {
       for (const member of node.type.types) if (ts.isLiteralTypeNode(member) && ts.isStringLiteral(member.literal)) {
         keys.push({ key: `power_action_${member.literal.text}`, node: member.literal });
       }
+      templatePrefixes.add('power_action_');
     }
     if (ts.isVariableDeclaration(node) && /_CATEGORY_PRESETS$/.test(node.name.getText(source))) {
       const array = unwrap(node.initializer);
@@ -136,11 +173,12 @@ export function sourceKeyFamilies(source) {
           if (id) keys.push({ key: `cat_${id}`, node: value });
         }
       }
+      templatePrefixes.add('cat_');
     }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  return keys;
+  return { keys, templatePrefixes };
 }
 
 export function rendererUiLiterals(source, keyNodes) {

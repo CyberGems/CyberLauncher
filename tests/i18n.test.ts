@@ -11,6 +11,8 @@ import { EnterKeyBadge, EscKeyBadge } from '../src/KeyBadge';
 import { useGitHubStar } from '../src/useGitHubStar';
 import registry from '../shared/i18n/languages.json';
 import { translations } from '../shared/i18n/catalogs';
+import type { TranslationKey } from '../shared/i18n/catalogs';
+import { translate } from '../shared/i18n/translate';
 import { translations as facadeTranslations } from '../src/locales';
 import { trayMenuLabels } from '../shared/i18n/native';
 import {
@@ -49,7 +51,7 @@ function fixture(t: TestContext) {
   writeJson('shared/i18n/languages.json', registry);
   for (const { code } of registry.languages) writeCatalog(code, { welcome: 'Welcome {name}', goodbye: 'Goodbye' });
   writeJson('shared/i18n/identical-values.json', Object.fromEntries(registry.languages.filter(l => l.code !== referenceCode).map(({ code }) => [code, { welcome: { value: 'Welcome {name}', reason: 'Intentional fixture value' }, goodbye: { value: 'Goodbye', reason: 'Intentional fixture value' } }])));
-  fs.writeFileSync(path.join(dir, 'src/screen.tsx'), "const screen = <p>{t('welcome', { name: 'Alex' })}</p>;");
+  fs.writeFileSync(path.join(dir, 'src/screen.tsx'), "const screen = <p>{t('welcome', { name: 'Alex' })}{t('goodbye')}</p>;");
   return { dir, writeJson, writeCatalog, audit: () => auditLocalization(dir) };
 }
 
@@ -83,14 +85,52 @@ test('shared metadata and resolution accept regional tags without accepting inva
   }
 });
 
-test('guard checks TSX, JS and Electron sources but ignores comments and counts unresolved keys', (t) => {
+test('guard checks TSX, JS and Electron sources, counts dynamic calls and rejects unresolved ones', (t) => {
   const f = fixture(t);
   fs.writeFileSync(path.join(f.dir, 'electron/menu.js'), 't(`goodbye`); t(computed); // t("not_a_key")');
   const result = f.audit();
-  assert.deepEqual(result.problems, []);
   assert.equal(result.sourceFiles, 2);
   assert.equal(result.referencedKeys, 2);
   assert.equal(result.dynamicCalls, 1);
+  assert.equal(result.unresolvedDynamicCalls, 1);
+  assert.ok(result.problems.some(({ category, detail }) =>
+    category === 'Unresolved dynamic translation key' && detail.includes('t(computed)')));
+});
+
+test('guard rejects catalog keys that no source references', (t) => {
+  const f = fixture(t);
+  for (const { code } of registry.languages) {
+    f.writeCatalog(code, { welcome: 'Welcome {name}', goodbye: 'Goodbye', unused: `Unused ${code}` });
+  }
+  const unused = f.audit().problems.filter(({ category }) => category === 'Unused catalog key');
+  assert.deepEqual(unused.map(({ detail }) => detail), [`${referenceCode}.unused`]);
+});
+
+test('guard accepts dynamic templates backed by a finite source family and rejects unknown prefixes', (t) => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.dir, 'src/power.ts'), "type PowerConfirmAction = 'shutdown' | 'sleep';");
+  fs.writeFileSync(path.join(f.dir, 'src/dynamic.tsx'),
+    'const good = t(`power_action_${action}`); const bad = t(`unknown_${value}`);');
+  const result = f.audit();
+  const unresolved = result.problems.filter(({ category }) => category === 'Unresolved dynamic translation key');
+  assert.equal(unresolved.length, 1);
+  assert.match(unresolved[0].detail, /unknown_/);
+  assert.ok(result.problems.some(({ category, detail }) =>
+    category === 'Missing referenced key' && detail.endsWith('.power_action_shutdown')));
+});
+
+test('translate falls back per key to English then the key and interpolates every placeholder once', () => {
+  assert.equal(translate('en', 'header_memory_usage', { percent: 42 }), '42% of RAM in use');
+  assert.equal(translate('xx', 'header_disk_usage', { drive: 'C', percent: 50 }), 'Drive C · 50% in use');
+  assert.equal(translate('es', 'not_a_real_key' as TranslationKey), 'not_a_real_key');
+  assert.equal(translate('es', 'header_memory_usage', { percent: '{percent}' }), '{percent}% de RAM en uso');
+  const original = translations.es.header_memory_usage;
+  try {
+    delete (translations.es as Record<string, string>).header_memory_usage;
+    assert.equal(translate('es', 'header_memory_usage', { percent: 5 }), '5% of RAM in use');
+  } finally {
+    (translations.es as Record<string, string>).header_memory_usage = original;
+  }
 });
 
 const brokenCatalogCases = [
@@ -237,7 +277,7 @@ test('conditional keys, reviewed tables and direct catalog access fail when miss
   const f = fixture(t);
   fs.writeFileSync(path.join(f.dir, 'src/tables.tsx'), `
     const actionKeys = { save: 'missing_table_key' };
-    const SETTINGS_TABS = { general: { label: 'missing_tab_key', description: 'goodbye' } };
+    const SETTINGS_TABS = { general: { labelKey: 'missing_tab_key', descriptionKey: 'goodbye' } };
     const phrase = { titleKey: 'missing_title_key' };
     t(ok ? 'goodbye' : 'missing_conditional_key');
     translations[language].missing_direct_key;
@@ -275,7 +315,7 @@ test('phrase decks and named variants are checked even without a literal t() con
   fs.writeFileSync(path.join(f.dir, 'src/cyberBotPhrases.ts'), `
     const cyberBotPhrases = { greeting: [{ key: 'missing_phrase', emotion: 'happy' }] };
     function counted() { return 'cyberbot_missing_one'; }
-    const namedPhrases = { base: 'missing_named_phrase' };
+    const namedPhrases = { goodbye: 'missing_named_phrase' };
   `);
   const missing = f.audit().problems.filter(({ category }) => category === 'Missing referenced key');
   for (const key of ['missing_phrase', 'cyberbot_missing_one', 'missing_named_phrase']) {

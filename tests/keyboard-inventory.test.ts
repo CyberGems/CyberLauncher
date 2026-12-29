@@ -97,6 +97,11 @@ test('no local chord combines a second modifier beyond the justified exemptions'
     },
     {
       file: 'CyberTerminal.tsx',
+      snippet: "if (event.type !== 'keydown' || !event.ctrlKey || !event.shiftKey) return true;",
+      reason: 'Ctrl+Shift+C and Ctrl+Shift+V copy/paste, fixed by the Windows console convention',
+    },
+    {
+      file: 'CyberTerminal.tsx',
       snippet: "if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;",
       reason: 'terminal pass-through guard, not a binding',
     },
@@ -129,6 +134,18 @@ test('no local chord combines a second modifier beyond the justified exemptions'
       'If Windows fixes this exact chord for this exact action, add a justified exemption above; ' +
       `otherwise move the binding to a single modifier.\n${violations.join('\n')}`,
   );
+});
+
+test('two-modifier recording stays limited to the three global hotkey fields', () => {
+  const uses = appSource.match(/shortcutFromKeyEvent\(/g) ?? [];
+  assert.equal(uses.length, 3, 'new shortcutFromKeyEvent call sites must be reviewed as global hotkeys');
+  for (const assignment of [
+    'setEditForm(prev => ({ ...prev, shortcut: result.shortcut }))',
+    'setActivationShortcut(result.shortcut)',
+    'setCyberBotShortcut(result.shortcut)',
+  ]) {
+    assert.ok(appSource.includes(assignment), `missing global hotkey recording target: ${assignment}`);
+  }
 });
 
 test('global hotkeys register through the three sites and unregister on quit', () => {
