@@ -18,6 +18,14 @@ let autoUpdateEnabled = false;
 let currentStatus: PendingUpdate | null = null;
 let activeCheck: Promise<UpdateCheckResult> | null = null;
 let activeDownload: { token: CancellationToken; requests: Set<Electron.ClientRequest> } | null = null;
+let trustedSender: ((event: Electron.IpcMainInvokeEvent) => boolean) | null = null;
+
+function trustedHandler(channel: string, listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (trustedSender && !trustedSender(event)) throw new Error('Unauthorized IPC sender');
+    return listener(event, ...args);
+  });
+}
 
 export function getAppVersions(): AppVersions {
   return {
@@ -68,8 +76,15 @@ function refreshReleaseNotes(version: string, tag: string): void {
 }
 
 function checkForUpdates(): Promise<UpdateCheckResult> {
-  if (currentStatus && currentStatus.state !== 'available') {
-    return Promise.resolve({ ok: true, available: true, version: currentStatus.release.version });
+  if (currentStatus) {
+    // A check must not claim a fresh "available" result while a download or
+    // installation is already in progress; report the active version only
+    // when the update is still waiting to be downloaded.
+    return Promise.resolve({
+      ok: true,
+      available: currentStatus.state === 'available',
+      ...(currentStatus.state === 'available' ? { version: currentStatus.release.version } : {}),
+    } as UpdateCheckResult);
   }
   if (activeCheck) return activeCheck;
 
@@ -136,8 +151,19 @@ function connectDownloadCancellation(): void {
   };
 }
 
-export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(undefined, app.getLocale()) }: { autoUpdate: boolean; getLanguage?: () => LanguageCode }): void {
+export function initUpdater({
+  autoUpdate,
+  getLanguage = () => resolveLanguage(undefined, app.getLocale()),
+  persistAutoUpdate,
+  isTrustedSender,
+}: {
+  autoUpdate: boolean;
+  getLanguage?: () => LanguageCode;
+  persistAutoUpdate?: (enabled: boolean) => Promise<void>;
+  isTrustedSender?: (event: Electron.IpcMainInvokeEvent) => boolean;
+}): void {
   autoUpdateEnabled = autoUpdate;
+  trustedSender = isTrustedSender ?? null;
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = false;
   connectDownloadCancellation();
@@ -154,8 +180,8 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     }
   });
 
-  ipcMain.handle('update:get-status', () => currentStatus);
-  ipcMain.handle('update:check', async () => {
+  trustedHandler('update:get-status', () => currentStatus);
+  trustedHandler('update:check', async () => {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
@@ -169,10 +195,10 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     }
   });
 
-  ipcMain.handle('update:download', async (_event, version: string) => {
+  trustedHandler('update:download', async (_event, version: unknown) => {
     // Let any outstanding check finish selecting its installer first.
     await activeCheck;
-    if (isPortable || currentStatus?.state !== 'available' || currentStatus.release.version !== version) return;
+    if (typeof version !== 'string' || isPortable || currentStatus?.state !== 'available' || currentStatus.release.version !== version) return;
 
     const { release } = currentStatus;
     const token = new CancellationToken();
@@ -194,16 +220,16 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     }
   });
 
-  ipcMain.handle('update:cancel-download', (_event, version: string) => {
-    if (currentStatus?.state !== 'downloading' || currentStatus.release.version !== version || !activeDownload) return;
+  trustedHandler('update:cancel-download', (_event, version: unknown) => {
+    if (typeof version !== 'string' || currentStatus?.state !== 'downloading' || currentStatus.release.version !== version || !activeDownload) return;
     broadcast({ ...currentStatus, cancelling: true });
     // The updater can reject its promise without closing the HTTP response.
     activeDownload.token.cancel();
     for (const request of activeDownload.requests) request.abort();
   });
 
-  ipcMain.handle('update:install', (_event, version: string) => {
-    if (isPortable || currentStatus?.state !== 'downloaded' || currentStatus.release.version !== version) return;
+  trustedHandler('update:install', (_event, version: unknown) => {
+    if (typeof version !== 'string' || isPortable || currentStatus?.state !== 'downloaded' || currentStatus.release.version !== version) return;
     const { release } = currentStatus;
     broadcast({ release, state: 'installing' });
     try {
@@ -215,14 +241,15 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     }
   });
 
-  ipcMain.handle('app:get-versions', () => getAppVersions());
-  ipcMain.handle('app:copy-diagnostics', (_event, language?: unknown) => {
+  trustedHandler('app:get-versions', () => getAppVersions());
+  ipcMain.handle('app:copy-diagnostics', (event, language?: unknown) => {
+    if (trustedSender && !trustedSender(event)) throw new Error('Unauthorized IPC sender');
     const resolved = resolveLanguage(typeof language === 'string' ? language : undefined, getLanguage());
     clipboard.writeText(formatDiagnosticReport(getAppVersions(), resolved));
     return true;
   });
 
-  ipcMain.handle('open-external', async (_event, url: string) => {
+  trustedHandler('open-external', async (_event, url: unknown) => {
     if (typeof url === 'string' && (/^https?:\/\//i.test(url) || /^ms-windows-store:\/\//i.test(url))) {
       await shell.openExternal(url);
       return { success: true };
@@ -230,8 +257,15 @@ export function initUpdater({ autoUpdate, getLanguage = () => resolveLanguage(un
     return { success: false, error: translate(getLanguage(), 'native_invalid_url') };
   });
 
-  ipcMain.handle('set-auto-update', (_event, enabled: boolean) => {
-    autoUpdateEnabled = Boolean(enabled);
+  trustedHandler('set-auto-update', async (_event, enabled: unknown) => {
+    if (typeof enabled !== 'boolean') return { success: false, enabled: autoUpdateEnabled };
+    autoUpdateEnabled = enabled;
+    try {
+      await persistAutoUpdate?.(enabled);
+    } catch (error) {
+      console.warn('[Updater] Could not persist the auto-update preference:', error);
+      return { success: false, enabled: autoUpdateEnabled };
+    }
     return { success: true, enabled: autoUpdateEnabled };
   });
 

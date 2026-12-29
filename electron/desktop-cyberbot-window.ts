@@ -530,16 +530,21 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     else openSearch();
   };
 
-  screen.on('display-removed', () => {
+  const onDisplayRemoved = () => {
     const wasPrepared = Boolean(active || preloadTimer);
     destroy();
     if (wasPrepared) preload();
-  });
+  };
+  screen.on('display-removed', onDisplayRemoved);
   const getVisibleBounds = () => {
     if (launcherVisible || !active?.avatarWindow.isVisible()) return [];
     const bounds = [active.avatarWindow.getBounds()];
     if (active.bubbleVisible) bounds.push(active.bubbleWindow.getBounds());
     return bounds;
   };
-  return { refreshCatalog, toggle, openSearch, show, isRequested, setPreloadEnabled, destroy, getVisibleBounds, setLauncherVisible };
+  const dispose = () => {
+    screen.removeListener('display-removed', onDisplayRemoved);
+    destroy();
+  };
+  return { refreshCatalog, toggle, openSearch, show, isRequested, setPreloadEnabled, destroy, dispose, getVisibleBounds, setLauncherVisible };
 }
