@@ -1450,31 +1450,6 @@ export default function App() {
     }
   };
 
-  const handleBrowseMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
-    if (!items.length) return;
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      event.stopPropagation();
-      const delta = event.key === 'ArrowDown' ? 1 : -1;
-      const next = current < 0
-        ? (delta > 0 ? 0 : items.length - 1)
-        : (current + delta + items.length) % items.length;
-      items[next]?.focus();
-    } else if (event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-      event.stopPropagation();
-      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeBrowseMenu(true);
-    } else if (event.key === 'Tab') {
-      closeBrowseMenu(false);
-    }
-  };
-
   const handleMainBrowseClick = useCallback(() => {
     if (browseHoverTimeoutRef.current) {
       clearTimeout(browseHoverTimeoutRef.current);
@@ -1521,6 +1496,7 @@ export default function App() {
   useMenuKeyboard(categoryContextMenuRef, Boolean(categoryContextMenu), () => setCategoryContextMenu(null));
   useMenuKeyboard(footerContextMenuRef, Boolean(footerContextMenu), () => setFooterContextMenu(null));
   useMenuKeyboard(powerMenuListRef, isPowerMenuOpen, () => setIsPowerMenuOpen(false), powerMenuButtonRef);
+  useMenuKeyboard(browseDropdownMenuRef, browseDropdownOpen, () => closeBrowseMenu(false), undefined, false);
   const focusMoreMenuOnOpen = useRef(false);
   const helpItemRef = useRef<HTMLDivElement>(null);
   const helpSubmenuRef = useRef<HTMLDivElement>(null);
@@ -10066,7 +10042,7 @@ export default function App() {
                               aria-expanded={browseDropdownOpen}
                               aria-controls="browse-mode-menu"
                               onKeyDown={handleBrowseTriggerKeyDown}
-                              onClick={() => {
+                              onClick={(event) => {
                                 if (browseHoverTimeoutRef.current) clearTimeout(browseHoverTimeoutRef.current);
                                 if (browseDropdownOpen && isBrowsePinnedRef.current) {
                                   isBrowsePinnedRef.current = false;
@@ -10074,6 +10050,7 @@ export default function App() {
                                 } else {
                                   isBrowsePinnedRef.current = true;
                                   setBrowseDropdownOpen(true);
+                                  if (event.detail === 0) window.requestAnimationFrame(() => focusBrowseMenuItem('first'));
                                 }
                               }}
                               onMouseEnter={() => {
@@ -10102,7 +10079,6 @@ export default function App() {
                               id="browse-mode-menu"
                               role="menu"
                               aria-label={t('tooltip_browse_options')}
-                              onKeyDown={handleBrowseMenuKeyDown}
                               className="absolute right-0 top-full mt-1.5 z-[70] w-64 p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
                             >
                               <button

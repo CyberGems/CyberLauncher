@@ -13,6 +13,7 @@ export function useMenuKeyboard(
   active: boolean,
   onClose?: () => void,
   restoreFocusRef?: RefObject<HTMLElement | null>,
+  focusOnOpen = true,
 ): void {
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -28,7 +29,7 @@ export function useMenuKeyboard(
     const explicitRestore = restoreFocusRef?.current ?? null;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (focused && !menu.contains(focused)) previousFocusRef.current = focused;
-    if (!menu.contains(document.activeElement)) {
+    if (focusOnOpen && !menu.contains(document.activeElement)) {
       menu.querySelector<HTMLElement>(ITEM_SELECTOR)?.focus();
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,5 +71,5 @@ export function useMenuKeyboard(
       const focusStillInMenu = !activeElement || activeElement === document.body || menu.contains(activeElement);
       if (focusStillInMenu && !menu.contains(target)) target.focus({ preventScroll: true });
     };
-  }, [active, menuRef, restoreFocusRef]);
+  }, [active, menuRef, restoreFocusRef, focusOnOpen]);
 }
