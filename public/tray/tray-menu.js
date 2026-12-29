@@ -295,6 +295,12 @@ function renderHead() {
   const titleWrap = document.createElement('span');
   titleWrap.className = 'head-title';
   titleWrap.innerHTML = `<span class="brand-wordmark"><span class="brand-wordmark__prefix">Cyber</span><span class="brand-wordmark__suffix">Launcher</span></span> <span class="head-ver">v${version}</span>`;
+  if (currentState && currentState.dev) {
+    const devChip = document.createElement('span');
+    devChip.className = 'head-dev';
+    devChip.textContent = 'Dev';
+    titleWrap.appendChild(devChip);
+  }
 
   headEl.appendChild(logo);
   headEl.appendChild(titleWrap);

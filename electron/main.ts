@@ -735,8 +735,9 @@ function getTrayIcon() {
     ? path.join(__dirname, '../public')
     : path.join(__dirname, '../dist');
 
+  const isDevBuild = !app.isPackaged;
   if (process.platform === 'win32') {
-    const icoPath = path.join(dir, 'icon.ico');
+    const icoPath = path.join(dir, isDevBuild ? 'icon-dev.ico' : 'icon.ico');
     if (fs.existsSync(icoPath)) {
       const ico = nativeImage.createFromPath(icoPath);
       if (!ico.isEmpty()) return ico;
@@ -754,7 +755,8 @@ function getTrayIcon() {
     { scale: 3, file: 'icon-48.png' },
   ];
   for (const r of reps) {
-    const p = path.join(dir, r.file);
+    const devFile = r.file.replace(/^icon-/, 'icon-dev-');
+    const p = path.join(dir, isDevBuild && fs.existsSync(path.join(dir, devFile)) ? devFile : r.file);
     if (!fs.existsSync(p)) continue;
     const slice = nativeImage.createFromPath(p);
     if (slice.isEmpty()) continue;
@@ -1781,6 +1783,7 @@ function buildTrayMenuState(resetView = false) {
 
   return {
     version: app.getVersion(),
+    dev: !app.isPackaged,
     lang,
     htmlLang: languageInfo(lang).htmlLang,
     windowTitle: 'CyberLauncher',
