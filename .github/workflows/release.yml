@@ -33,11 +33,23 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Check documentation links, catalog keys and settings tabs
+        run: npm run docs:check
+
+      - name: Run test suite
+        run: npm test
 
       - name: Check installer language configuration
         run: npm run installer:check
@@ -51,6 +63,11 @@ jobs:
       - name: Check React hook rules
         run: npm run lint:hooks
 
+      - name: Rebuild native Windows helpers
+        run: |
+          npm run build:native-helpers
+          npm run build:cyberbot-dpi
+
       - name: Compile and Package Electron App
         # --publish never: packaging only. Artifact upload is handled below.
         # electron-builder otherwise auto-publishes on tags and fails without GH_TOKEN.
@@ -58,8 +75,20 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
+      - name: Desktop end-to-end test (English)
+        run: node tests/e2e/launcher.e2e.mjs
+
+      - name: Desktop end-to-end test (Spanish)
+        run: node tests/e2e/launcher.e2e.mjs --lang=es
+
+      - name: Keyboard end-to-end test
+        run: node tests/e2e/keyboard.e2e.mjs
+
       - name: Check packaged localization
         run: node scripts/check-packaged-i18n.mjs release/win-unpacked/resources/app.asar
+
+      - name: Check packaged size budget
+        run: node scripts/check-packaged-size.mjs release/win-unpacked
 
       - name: Upload Build Artifacts to Actions Run
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

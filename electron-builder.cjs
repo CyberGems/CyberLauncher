@@ -72,11 +72,6 @@ const config = {
     "artifactName": "${productName}-Portable-${version}.${ext}",
     "unpackDirName": "CyberLauncher-portable",
     "requestExecutionLevel": "user"
-  },
-  "publish": {
-    "provider": "github",
-    "owner": "CyberGems",
-    "repo": "CyberLauncher"
   }
 };
 config.nsis.installerLanguages = registry.languages.map(({ intlLocale }) => intlLocale.replaceAll('-', '_'));
