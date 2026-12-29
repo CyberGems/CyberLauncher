@@ -233,7 +233,7 @@ Consulta [¿Cómo se usa CyberLauncher?](https://github.com/CyberGems/CyberLaunc
 | **Arquitectura** | x64 |
 | **Procesador** | Doble núcleo a 1 GHz o equivalente |
 | **Memoria** | 2 GB |
-| **Espacio en disco** | ~150 MB |
+| **Espacio en disco** | ~500 MB |
 | **Entorno de ejecución** | Ninguno (Electron incluye todas las dependencias) |
 | **Privilegios** | Usuario estándar |
 

@@ -233,7 +233,7 @@ See [How Do You Use CyberLauncher?](https://github.com/CyberGems/CyberLauncher/w
 | **Architecture** | x64 |
 | **Processor** | Dual-core 1 GHz or equivalent |
 | **Memory** | 2 GB |
-| **Disk space** | ~150 MB |
+| **Disk space** | ~500 MB |
 | **Runtime** | None (Electron bundles all dependencies) |
 | **Privileges** | Standard user |
 

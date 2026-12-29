@@ -18,19 +18,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Audit dependencies
-        run: npm audit
+        run: npm audit --audit-level=high
 
       - name: Typecheck
         run: npm run lint
@@ -50,9 +50,15 @@ jobs:
       - name: Tests
         run: npm test
 
-      - name: Build Windows review installer
+      - name: Rebuild native Windows helpers
         if: runner.os == 'Windows'
-        run: npm run build && npx electron-builder --win nsis --publish never
+        run: |
+          npm run build:native-helpers
+          npm run build:cyberbot-dpi
+
+      - name: Build Windows review installer and portable
+        if: runner.os == 'Windows'
+        run: npm run build && npx electron-builder --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
@@ -68,6 +74,10 @@ jobs:
         if: runner.os == 'Windows'
         run: node scripts/check-squirrel-packaging.mjs release/win-unpacked
 
+      - name: Check packaged size budget
+        if: runner.os == 'Windows'
+        run: node scripts/check-packaged-size.mjs release/win-unpacked
+
   e2e:
     # The desktop end-to-end test drives the real Electron window, so it needs
     # a Windows runner with a desktop session.
@@ -75,12 +85,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -94,6 +104,9 @@ jobs:
 
       - name: Desktop end-to-end test (Spanish)
         run: node tests/e2e/launcher.e2e.mjs --lang=es
+
+      - name: Keyboard end-to-end test
+        run: node tests/e2e/keyboard.e2e.mjs
 
       # One packaging pass produces both release/win-unpacked and the NSIS
       # installer, so the packaged and installed variants share it.
@@ -116,7 +129,7 @@ jobs:
 
       - name: Upload failure screenshot
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-failure
           path: test-results/e2e-failure.png
