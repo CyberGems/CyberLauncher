@@ -8,10 +8,6 @@
       "value": "Cyber Terminal",
       "reason": "Brand or Windows tool name"
     },
-    "about_title": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
-    },
     "about_portable_badge": {
       "value": "PORTABLE",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
@@ -26,14 +22,6 @@
     },
     "edit_cat_color": {
       "value": "Color",
-      "reason": "Accepted identical spelling for a technical term or cognate in Español"
-    },
-    "stat_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Español"
-    },
-    "stat_offline": {
-      "value": "OFFLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
     },
     "cat_ai": {
@@ -56,21 +44,9 @@
       "value": "CYBER TERMINAL",
       "reason": "Brand or Windows tool name"
     },
-    "terminal_shell_powershell": {
-      "value": "PowerShell",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_cmd": {
-      "value": "CMD",
-      "reason": "Brand or Windows tool name"
-    },
     "terminal_status_online": {
       "value": "ONLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
-    },
-    "cyberbot_tag_name": {
-      "value": "CYBERBOT",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_desktop_tag": {
       "value": "CyberBot",
@@ -83,10 +59,6 @@
     "key_escape": {
       "value": "Escape",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
-    },
-    "app_brand": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_brand": {
       "value": "CyberBot",
@@ -146,10 +118,6 @@
       "value": "Name",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
-    "about_title": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
-    },
     "about_version": {
       "value": "Version {version}",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
@@ -165,14 +133,6 @@
     "app_bg_url_placeholder": {
       "value": "https://example.com/background.jpg",
       "reason": "Literal URL example"
-    },
-    "stat_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
-    "stat_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
     "cat_design": {
       "value": "Design",
@@ -202,21 +162,9 @@
       "value": "CYBER TERMINAL",
       "reason": "Brand or Windows tool name"
     },
-    "terminal_shell_powershell": {
-      "value": "PowerShell",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_cmd": {
-      "value": "CMD",
-      "reason": "Brand or Windows tool name"
-    },
     "terminal_status_online": {
       "value": "ONLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
-    "cyberbot_tag_name": {
-      "value": "CYBERBOT",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_desktop_tag": {
       "value": "CyberBot",
@@ -234,21 +182,9 @@
       "value": "Optional",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
     },
-    "idx_engine_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
-    "idx_engine_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
     "key_escape": {
       "value": "Escape",
       "reason": "Accepted identical spelling for a technical term or cognate in Deutsch"
-    },
-    "app_brand": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_brand": {
       "value": "CyberBot",
@@ -312,16 +248,8 @@
       "value": "Cyber Terminal",
       "reason": "Brand or Windows tool name"
     },
-    "about_title": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
-    },
     "about_version": {
       "value": "Version {version}",
-      "reason": "Accepted identical spelling for a technical term or cognate in Français"
-    },
-    "about_maintenance": {
-      "value": "Maintenance",
       "reason": "Accepted identical spelling for a technical term or cognate in Français"
     },
     "about_portable_badge": {
@@ -360,28 +288,8 @@
       "value": "Console",
       "reason": "Accepted identical spelling for a technical term or cognate in Français"
     },
-    "hud_history_type_app": {
-      "value": "Application",
-      "reason": "Accepted identical spelling for a technical term or cognate in Français"
-    },
-    "backup_auto_keep_unit": {
-      "value": "{count} copies",
-      "reason": "Accepted identical spelling for a technical term or cognate in Français"
-    },
     "terminal_title": {
       "value": "CYBER TERMINAL",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_powershell": {
-      "value": "PowerShell",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_cmd": {
-      "value": "CMD",
-      "reason": "Brand or Windows tool name"
-    },
-    "cyberbot_tag_name": {
-      "value": "CYBERBOT",
       "reason": "Brand or Windows tool name"
     },
     "cyberbot_desktop_tag": {
@@ -395,10 +303,6 @@
     "cyberbot_prompt_action_palette_short": {
       "value": "Palette",
       "reason": "Accepted identical spelling for a technical term or cognate in Français"
-    },
-    "app_brand": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_brand": {
       "value": "CyberBot",
@@ -466,10 +370,6 @@
       "value": "Cyber Terminal",
       "reason": "Brand or Windows tool name"
     },
-    "about_title": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
-    },
     "about_footer": {
       "value": "© CyberGems • 2026",
       "reason": "Brand or Windows tool name"
@@ -477,14 +377,6 @@
     "app_bg_url_placeholder": {
       "value": "https://example.com/background.jpg",
       "reason": "Literal URL example"
-    },
-    "stat_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
-    },
-    "stat_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
     },
     "cat_design": {
       "value": "Design",
@@ -502,10 +394,6 @@
       "value": "Console",
       "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
     },
-    "hud_history_type_file": {
-      "value": "File",
-      "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
-    },
     "toast_brand_timer": {
       "value": "TIMER",
       "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
@@ -514,21 +402,9 @@
       "value": "CYBER TERMINAL",
       "reason": "Brand or Windows tool name"
     },
-    "terminal_shell_powershell": {
-      "value": "PowerShell",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_cmd": {
-      "value": "CMD",
-      "reason": "Brand or Windows tool name"
-    },
     "terminal_status_online": {
       "value": "ONLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
-    },
-    "cyberbot_tag_name": {
-      "value": "CYBERBOT",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_desktop_tag": {
       "value": "CyberBot",
@@ -536,18 +412,6 @@
     },
     "cyberbot_prompt_action_terminal": {
       "value": "Cyber Terminal",
-      "reason": "Brand or Windows tool name"
-    },
-    "idx_engine_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
-    },
-    "idx_engine_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Italiano"
-    },
-    "app_brand": {
-      "value": "CyberLauncher",
       "reason": "Brand or Windows tool name"
     },
     "cyberbot_brand": {
@@ -600,10 +464,6 @@
       "value": "Cyber Terminal",
       "reason": "Brand or Windows tool name"
     },
-    "about_title": {
-      "value": "CyberLauncher",
-      "reason": "Brand or Windows tool name"
-    },
     "about_footer": {
       "value": "© CyberGems • 2026",
       "reason": "Brand or Windows tool name"
@@ -611,14 +471,6 @@
     "app_bg_url_placeholder": {
       "value": "https://example.com/background.jpg",
       "reason": "Literal URL example"
-    },
-    "stat_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
-    },
-    "stat_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
     },
     "cat_design": {
       "value": "Design",
@@ -644,21 +496,9 @@
       "value": "CYBER TERMINAL",
       "reason": "Brand or Windows tool name"
     },
-    "terminal_shell_powershell": {
-      "value": "PowerShell",
-      "reason": "Brand or Windows tool name"
-    },
-    "terminal_shell_cmd": {
-      "value": "CMD",
-      "reason": "Brand or Windows tool name"
-    },
     "terminal_status_online": {
       "value": "ONLINE",
       "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
-    },
-    "cyberbot_tag_name": {
-      "value": "CYBERBOT",
-      "reason": "Brand or Windows tool name"
     },
     "cyberbot_desktop_tag": {
       "value": "CyberBot",
@@ -666,18 +506,6 @@
     },
     "cyberbot_prompt_action_terminal": {
       "value": "Cyber Terminal",
-      "reason": "Brand or Windows tool name"
-    },
-    "idx_engine_online": {
-      "value": "ONLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
-    },
-    "idx_engine_offline": {
-      "value": "OFFLINE",
-      "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
-    },
-    "app_brand": {
-      "value": "CyberLauncher",
       "reason": "Brand or Windows tool name"
     },
     "cyberbot_brand": {

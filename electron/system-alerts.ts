@@ -39,8 +39,8 @@ let lastDiskAlertTime = 0;
 let lastRamAlertTime = 0;
 let ramHighConsecutiveCount = 0;
 
-function nativeText(key: Parameters<typeof translate>[1], params?: Record<string, string | number>) {
-  return translate(currentConfig.language ?? DEFAULT_LANGUAGE, key, params);
+function nativeText(translationKey: Parameters<typeof translate>[1], params?: Record<string, string | number>) {
+  return translate(currentConfig.language ?? DEFAULT_LANGUAGE, translationKey, params);
 }
 
 function getSystemDriveLetter(): string {

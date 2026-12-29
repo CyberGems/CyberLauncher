@@ -1,5 +1,6 @@
 import { DEFAULT_LANGUAGE, LANGUAGES, isLanguageCode, type LanguageCode } from '../shared/i18n/languages';
-import { translations, type TranslationKey } from './locales';
+import { translate } from '../shared/i18n/translate';
+import type { TranslationKey } from './locales';
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -37,7 +38,7 @@ function Review() {
   const [visible, setVisible] = useState(true);
   const [live, setLive] = useState(false);
   const [state, setState] = useState<CyberBotReviewState>({ face: 'launcher', marqueeMode: 'screen', speaking: false, motion: true });
-  const t = (key: TranslationKey) => translations[language][key];
+  const t = (translationKey: TranslationKey) => translate(language, translationKey);
   return <CyberBotReviewContext.Provider value={live ? null : state}>
     <App />
     <aside className="cyberbot-review-controls" data-no-hide data-cyberbot-obstacle={live ? undefined : "bounds"} aria-label={t('review_title')}>

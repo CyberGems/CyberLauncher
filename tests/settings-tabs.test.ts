@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getVisibleSettingsTabs, nextSettingsTab } from '../src/settingsTabs';
+import { getVisibleSettingsTabs, nextSettingsTab, SETTINGS_TABS, SETTINGS_TAB_IDS } from '../src/settingsTabs';
+import { translations } from '../shared/i18n/catalogs';
 
 const TABS = ['general', 'appearance', 'system', 'indexer'] as const;
 
@@ -29,6 +30,17 @@ test('nextSettingsTab wraps arrow keys, supports Home/End, and ignores other key
   assert.equal(nextSettingsTab([], 'general', 'ArrowRight'), null);
   assert.equal(nextSettingsTab(TABS, 'missing' as (typeof TABS)[number], 'ArrowRight'), 'general');
   assert.equal(nextSettingsTab(TABS, 'missing' as (typeof TABS)[number], 'ArrowLeft'), 'indexer');
+});
+
+test('the tab table is shared, complete and uses catalog-backed typed keys', () => {
+  assert.deepEqual(SETTINGS_TAB_IDS, ['general', 'appearance', 'system', 'cyberbot', 'backup', 'indexer']);
+  for (const id of SETTINGS_TAB_IDS) {
+    const tab = SETTINGS_TABS[id];
+    for (const code of Object.keys(translations) as Array<keyof typeof translations>) {
+      assert.ok(translations[code][tab.labelKey]?.trim(), `${code}.${tab.labelKey}`);
+      assert.ok(translations[code][tab.descriptionKey]?.trim(), `${code}.${tab.descriptionKey}`);
+    }
+  }
 });
 
 test('nextSettingsTab steps only across the visible tabs during a search', () => {

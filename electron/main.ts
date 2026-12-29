@@ -1253,8 +1253,8 @@ function createWindow() {
 // CATALOG-BACKED NATIVE TRAY MENU
 // =====================================
 
-function nativeText(key: Parameters<typeof translate>[1], params?: Record<string, string | number>) {
-  return translate(getTrayLanguage(), key, params);
+function nativeText(translationKey: Parameters<typeof translate>[1], params?: Record<string, string | number>) {
+  return translate(getTrayLanguage(), translationKey, params);
 }
 
 let runtimeLanguage: LanguageCode | undefined;

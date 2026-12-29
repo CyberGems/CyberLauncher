@@ -206,12 +206,7 @@ Context: `src/components/companion/cyberBotPhrases.ts, afternoon greeting family
 
 Context: `src/App.tsx, execution-history HUD`.
 
-- `hud_history_empty`, EN: No records found in history
-- `hud_history_empty`, `it`: Nessun record nella cronologia
-- `hud_history_remove_item`, EN: Remove execution record from history
-- `hud_history_remove_item`, `it`: Rimuovi record dalla cronologia
-
-Is “record” appropriate for this user-facing history, or should the glossary use an entry/execution term? Review the empty state and remove-item action together so the action names the same object.
+The execution-history empty state and remove-item keys reviewed here were unused legacy entries and have been removed from every shipped catalog. This wording item is closed.
 
 #### IT-06 (P1)
 
