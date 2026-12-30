@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import {
@@ -5,13 +6,14 @@ import {
   ClipboardCopy, Clock, Command, Cpu, Download, File, Folder, Gem, HardDrive,
   Heart, HelpCircle, History, Info, Keyboard, LoaderCircle, MoreHorizontal,
   PackagePlus, Pin, Power, RefreshCw, RotateCcw, Settings, Shrink, Star, Tag,
-  Terminal, TerminalSquare, Timer,
+  Terminal, TerminalSquare, Timer, Wrench,
 } from 'lucide-react';
 import { formatRelativeTime } from '../historyRelativeTime';
-import { RIGHT_SIDEBAR_MIN_WIDTH, RIGHT_SIDEBAR_RAIL_WIDTH } from '../sidebarLayout';
+import { RIGHT_SIDEBAR_COMPACT_BREAKPOINT, RIGHT_SIDEBAR_MIN_WIDTH, RIGHT_SIDEBAR_RAIL_WIDTH } from '../sidebarLayout';
 import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
 import { OverflowMarquee } from './OverflowMarquee';
+import { useMenuKeyboard } from './useMenuKeyboard';
 
 const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
 
@@ -37,6 +39,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     helpSubmenuPos,
     helpSubmenuRef,
     isAlwaysOnTop,
+    isClockHUDOpen,
     isDraggingRight,
     isElectron,
     isHelpSubmenuOpen,
@@ -46,6 +49,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     isRightSidebarRailCollapsed,
     isSettingsOpen,
     isTerminalOpen,
+    isToolsMenuOpen,
     keepHelpSubmenuOpen,
     launchingAppIds,
     moreMenuButtonRef,
@@ -76,6 +80,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     setIsSettingsOpen,
     setIsStorageHUDOpen,
     setIsSystemHUDOpen,
+    setIsToolsMenuOpen,
     setRightSidebarCollapsed,
     setSuppressCyberBotHoverPreview,
     setSystemContextMenu,
@@ -83,11 +88,66 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     t,
     titlebarTooltipPlacement,
     toggleMoreMenu,
+    toolsMenuButtonRef,
+    toolsMenuRef,
     triggerPinFlash,
     updateNotice,
     withShortcut,
   } = scope;
   const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';
+
+  // Track the rendered panel width so compact mode follows live resize drags
+  // without lifting each mousemove into App state.
+  const [measuredWidth, setMeasuredWidth] = useState(rightSidebarWidth);
+  useEffect(() => {
+    const el = rightAsideRef.current;
+    if (!el) return;
+    const update = () => {
+      const width = el.getBoundingClientRect().width;
+      setMeasuredWidth(prev => Math.abs(prev - width) < 0.5 ? prev : width);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rightAsideRef]);
+  useEffect(() => {
+    if (!isRightSidebarRailCollapsed) setMeasuredWidth(rightSidebarWidth);
+  }, [isRightSidebarRailCollapsed, rightSidebarWidth]);
+
+  const isCompactTitlebar = !isRightSidebarRailCollapsed && measuredWidth < RIGHT_SIDEBAR_COMPACT_BREAKPOINT;
+  const hasSecondaryAttention = Boolean(updateNotice.pending) || isTerminalOpen || scheduledTasks.length > 0;
+
+  useMenuKeyboard(toolsMenuRef, isToolsMenuOpen, () => setIsToolsMenuOpen(false), toolsMenuButtonRef);
+  useEffect(() => {
+    if (!isCompactTitlebar && isToolsMenuOpen) setIsToolsMenuOpen(false);
+  }, [isCompactTitlebar, isToolsMenuOpen, setIsToolsMenuOpen]);
+  useEffect(() => {
+    if (!isToolsMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (toolsMenuRef.current?.contains(target) || toolsMenuButtonRef.current?.contains(target)) return;
+      setIsToolsMenuOpen(false);
+    };
+    const close = () => setIsToolsMenuOpen(false);
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('blur', close);
+    document.addEventListener('visibilitychange', close);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('blur', close);
+      document.removeEventListener('visibilitychange', close);
+    };
+  }, [isToolsMenuOpen, toolsMenuButtonRef, toolsMenuRef, setIsToolsMenuOpen]);
+  useEffect(() => {
+    if (isTerminalOpen || isSettingsOpen || isMoreMenuOpen || isHelpSubmenuOpen || isRightSidebarRailCollapsed) {
+      setIsToolsMenuOpen(false);
+    }
+  }, [isTerminalOpen, isSettingsOpen, isMoreMenuOpen, isHelpSubmenuOpen, isRightSidebarRailCollapsed, setIsToolsMenuOpen]);
 
   return (
     <>
@@ -118,7 +178,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                   : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />}
               </button>
             </Tooltip>
-            {updateNotice.pending && (
+            {!isCompactTitlebar && updateNotice.pending && (
               <Tooltip label={withShortcut(t('update_titlebar_button', { version: updateNotice.pending.release.version }), 'Ctrl+U')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
                 <button
                   type="button"
@@ -139,64 +199,195 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                   <Command aria-hidden="true" className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
-              <Tooltip label={withShortcut(t('cmd_palette_action_terminal'), 'Ctrl+J')} placement={titlebarTooltipPlacement}>
-                <button type="button" onClick={() => isTerminalOpen ? closeTerminal() : openTerminal()}
-                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${isTerminalOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'}`}
-                  aria-label={t('cmd_palette_action_terminal')} aria-pressed={isTerminalOpen} aria-keyshortcuts="Control+J">
-                  <TerminalSquare aria-hidden="true" className="w-3.5 h-3.5" />
-                </button>
-              </Tooltip>
-              <Tooltip label={withShortcut(t('hud_clock'), 'Ctrl+T')} placement={titlebarTooltipPlacement}>
-                <button type="button" onClick={() => setIsClockHUDOpen(prev => !prev)}
-                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${scheduledTasks.length > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'}`}
-                  aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
-                  <Timer aria-hidden="true" className="w-3.5 h-3.5" />
-                  {scheduledTasks.length > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
-                      {scheduledTasks.length}
-                    </span>
-                  )}
-                </button>
-              </Tooltip>
-
-              {/* CyberBot Companion Quick Toggle */}
-              <div className="relative">
-                <Tooltip
-                  label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
-                  placement={titlebarTooltipPlacement}
-                >
-                  <button
-                    type="button"
-                    onClick={event => {
-                      if (!cyberBot.enabled && event.currentTarget.matches(':hover')) {
-                        setSuppressCyberBotHoverPreview(true);
-                      }
-                      handleCyberBotToggle();
-                    }}
-                    onPointerEnter={() => setSuppressCyberBotHoverPreview(false)}
-                    aria-label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
-                    aria-pressed={cyberBot.enabled}
-                    className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} group/cyberbot-toggle ${
-                      cyberBot.enabled
-                        ? 'text-cyan-400 bg-cyan-500/15 hover:bg-cyan-500/25'
-                        : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'
-                    }`}
-                  >
-                    <Bot
-                      aria-hidden="true"
-                      className={`size-3.5 ${canPreviewCyberBotDisable ? 'group-hover/cyberbot-toggle:hidden' : ''}`}
-                    />
-                    {canPreviewCyberBotDisable && (
-                      <BotOff aria-hidden="true" className="hidden size-3.5 group-hover/cyberbot-toggle:block" />
+              {isCompactTitlebar ? (
+                <div className="relative" ref={toolsMenuRef}>
+                  <Tooltip label={isToolsMenuOpen ? null : t('tooltip_more_tools')} placement={titlebarTooltipPlacement}>
+                    <button
+                      type="button"
+                      ref={toolsMenuButtonRef}
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        setIsHelpSubmenuOpen(false);
+                        setIsToolsMenuOpen(prev => !prev);
+                      }}
+                      aria-label={t('tooltip_more_tools')}
+                      aria-haspopup="menu"
+                      aria-expanded={isToolsMenuOpen}
+                      className={`relative flex items-center justify-center ${rightTitlebarButtonClass} rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
+                        isToolsMenuOpen ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <Wrench aria-hidden="true" className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                      {hasSecondaryAttention && (
+                        <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_5px_rgba(34,211,238,0.8)]" />
+                      )}
+                    </button>
+                  </Tooltip>
+                  <AnimatePresence>
+                    {isToolsMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                        transition={{ duration: 0.12 }}
+                        className="absolute right-0 top-full mt-1.5 z-[70] w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                        role="menu"
+                        aria-label={t('tooltip_more_tools')}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          tabIndex={-1}
+                          aria-keyshortcuts="Control+J"
+                          aria-label={`${t('more_menu_terminal')} (${isTerminalOpen ? t('more_tools_state_active') : t('more_tools_state_inactive')})`}
+                          onClick={() => {
+                            setIsToolsMenuOpen(false);
+                            if (isTerminalOpen) closeTerminal();
+                            else openTerminal();
+                          }}
+                          className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                        >
+                          <TerminalSquare aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 transition-colors ${isTerminalOpen ? 'text-emerald-300' : 'text-slate-400 group-hover:text-emerald-300'}`} />
+                          <span className="flex-1 truncate">{t('more_menu_terminal')}</span>
+                          <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${isTerminalOpen ? 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.8)]' : 'bg-slate-600'}`} />
+                          <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+J</kbd>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          tabIndex={-1}
+                          aria-keyshortcuts="Control+T"
+                          aria-label={scheduledTasks.length > 0 ? `${t('hud_clock')} (${scheduledTasks.length})` : t('hud_clock')}
+                          onClick={() => {
+                            setIsToolsMenuOpen(false);
+                            setIsClockHUDOpen(prev => !prev);
+                          }}
+                          className={`more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 ${
+                            isClockHUDOpen || scheduledTasks.length > 0 ? 'text-cyan-200 hover:bg-cyan-500/10 hover:text-white' : 'text-slate-300 hover:text-white hover:bg-white/10'
+                          }`}
+                        >
+                          <Timer aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                          <span className="flex-1 truncate">{t('more_menu_hud_clock')}</span>
+                          {scheduledTasks.length > 0 && (
+                            <span className="text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full tabular-nums">
+                              {scheduledTasks.length}
+                            </span>
+                          )}
+                          <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+T</kbd>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          tabIndex={-1}
+                          onClick={() => {
+                            setIsToolsMenuOpen(false);
+                            handleCyberBotToggle();
+                          }}
+                          className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                        >
+                          {cyberBot.enabled ? (
+                            <Bot aria-hidden="true" className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                          ) : (
+                            <BotOff aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                          )}
+                          <span className="flex-1 truncate">{t('more_tools_cyberbot')}</span>
+                          <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full border ${
+                            cyberBot.enabled
+                              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+                              : 'bg-white/5 text-slate-400 border-white/10'
+                          }`}>
+                            {cyberBot.enabled ? t('more_tools_state_active') : t('more_tools_state_inactive')}
+                          </span>
+                        </button>
+                        {updateNotice.pending && (
+                          <>
+                            <div className="h-px bg-white/10 my-1 mx-1.5" />
+                            <button
+                              type="button"
+                              role="menuitem"
+                              tabIndex={-1}
+                              aria-keyshortcuts="Control+U"
+                              onClick={() => {
+                                setIsToolsMenuOpen(false);
+                                openUpdateNotice();
+                              }}
+                              className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-cyan-500/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                            >
+                              <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 shrink-0 motion-safe:group-hover:scale-110 transition-transform ${updateNotice.pending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
+                              <span className="flex-1 truncate">{t('update_available')}</span>
+                              <span className="text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full tabular-nums">
+                                v{updateNotice.pending.release.version}
+                              </span>
+                              <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+U</kbd>
+                            </button>
+                          </>
+                        )}
+                      </motion.div>
                     )}
-                  </button>
-                </Tooltip>
-                {cyberBotFarewell.state.confirmation && !isSettingsOpen && (
-                  <span role="status" className="absolute top-full right-0 mt-2 whitespace-nowrap rounded-lg border border-cyan-500/30 bg-slate-950 px-3 py-2 text-xs text-slate-300 pointer-events-none">
-                    {t('cyberbot_disabled_confirmation')}
-                  </span>
-                )}
-              </div>
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <>
+                  <Tooltip label={withShortcut(t('cmd_palette_action_terminal'), 'Ctrl+J')} placement={titlebarTooltipPlacement}>
+                    <button type="button" onClick={() => isTerminalOpen ? closeTerminal() : openTerminal()}
+                      className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${isTerminalOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'}`}
+                      aria-label={t('cmd_palette_action_terminal')} aria-pressed={isTerminalOpen} aria-keyshortcuts="Control+J">
+                      <TerminalSquare aria-hidden="true" className="w-3.5 h-3.5" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label={withShortcut(t('hud_clock'), 'Ctrl+T')} placement={titlebarTooltipPlacement}>
+                    <button type="button" onClick={() => setIsClockHUDOpen(prev => !prev)}
+                      className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${scheduledTasks.length > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'}`}
+                      aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
+                      <Timer aria-hidden="true" className="w-3.5 h-3.5" />
+                      {scheduledTasks.length > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
+                          {scheduledTasks.length}
+                        </span>
+                      )}
+                    </button>
+                  </Tooltip>
+
+                  {/* CyberBot Companion Quick Toggle */}
+                  <div className="relative">
+                    <Tooltip
+                      label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
+                      placement={titlebarTooltipPlacement}
+                    >
+                      <button
+                        type="button"
+                        onClick={event => {
+                          if (!cyberBot.enabled && event.currentTarget.matches(':hover')) {
+                            setSuppressCyberBotHoverPreview(true);
+                          }
+                          handleCyberBotToggle();
+                        }}
+                        onPointerEnter={() => setSuppressCyberBotHoverPreview(false)}
+                        aria-label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
+                        aria-pressed={cyberBot.enabled}
+                        className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} group/cyberbot-toggle ${
+                          cyberBot.enabled
+                            ? 'text-cyan-400 bg-cyan-500/15 hover:bg-cyan-500/25'
+                            : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'
+                        }`}
+                      >
+                        <Bot
+                          aria-hidden="true"
+                          className={`size-3.5 ${canPreviewCyberBotDisable ? 'group-hover/cyberbot-toggle:hidden' : ''}`}
+                        />
+                        {canPreviewCyberBotDisable && (
+                          <BotOff aria-hidden="true" className="hidden size-3.5 group-hover/cyberbot-toggle:block" />
+                        )}
+                      </button>
+                    </Tooltip>
+                    {cyberBotFarewell.state.confirmation && !isSettingsOpen && (
+                      <span role="status" className="absolute top-full right-0 mt-2 whitespace-nowrap rounded-lg border border-cyan-500/30 bg-slate-950 px-3 py-2 text-xs text-slate-300 pointer-events-none">
+                        {t('cyberbot_disabled_confirmation')}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             <Tooltip label={withShortcut(t('tooltip_settings'), 'Ctrl+,')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>

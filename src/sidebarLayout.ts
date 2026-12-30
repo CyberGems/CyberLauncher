@@ -4,10 +4,12 @@ export const LEFT_SIDEBAR_DEFAULT_WIDTH = 280;
 export const LEFT_SIDEBAR_RAIL_WIDTH = 52;
 
 // Keep the right titlebar (collapse, update, tools, settings, more, pin and
-// window controls) on one row. Expanded buttons use 24px targets, so all ten
-// controls plus a pending update fit in 280px with room to spare; the
-// collapsed rail keeps its larger 28px buttons.
-export const RIGHT_SIDEBAR_MIN_WIDTH = 280;
+// window controls) on one row. At 280px and wider all controls fit directly.
+// Below that breakpoint the compact titlebar moves terminal, clock, CyberBot
+// and the update button into an overflow menu, so the panel can shrink to
+// 220px without wrapping; the collapsed rail keeps its larger 28px buttons.
+export const RIGHT_SIDEBAR_MIN_WIDTH = 220;
+export const RIGHT_SIDEBAR_COMPACT_BREAKPOINT = 280;
 export const RIGHT_SIDEBAR_MAX_WIDTH = 600;
 export const RIGHT_SIDEBAR_DEFAULT_WIDTH = 280;
 export const RIGHT_SIDEBAR_RAIL_WIDTH = 52;

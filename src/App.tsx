@@ -9,7 +9,7 @@ import { applyRefreshedIcons } from './iconRefresh';
 import { SETTINGS_TAB_IDS, SETTINGS_TABS, getVisibleSettingsTabs, nextSettingsTab, type SettingsTab } from './settingsTabs';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
-import { BrandIcon, BrandWordmark } from './components/BrandIcon';
+import { CyberLogo } from './components/CyberLogo';
 import { IndexerDriveButton } from './components/IndexerDriveButton';
 import {
   DEFAULT_BG_IMAGE,
@@ -52,6 +52,8 @@ import { StoreImporterModal } from './components/StoreImporterModal';
 import { AppIcon, preloadAppIcons } from './components/AppIcon';
 import { AppGrid } from './components/AppGrid';
 import { AppDrawer } from './components/AppDrawer';
+import { AppContextMenus } from './components/AppContextMenus';
+import { LeftSidebar } from './components/LeftSidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { Taskbar } from './components/Taskbar';
 import {
@@ -154,9 +156,7 @@ export { DEFAULT_TASKBAR_APP_IDS, DEFAULT_FAVORITE_APP_IDS, getDefaultWindowsApp
 const DEFAULT_ACTIVATION_SHORTCUT = 'Alt+Shift+L';
 const DEFAULT_CYBERBOT_SHORTCUT = 'Alt+Shift+B';
 
-export const CyberLogo = ({ className = "w-6 h-6", animated = false }: { className?: string, animated?: boolean }) => (
-  <BrandIcon className={className} animated={animated} />
-);
+export { CyberLogo };
 
 // --- MOCK DATA ---
 const UNCATEGORIZED_NAME = getPresetCategoryName(UNCATEGORIZED_ID, DEFAULT_LANGUAGE);
@@ -445,18 +445,28 @@ export default function App() {
 
   // Restore taskbar hover effects only after wheel scrolling has stopped AND the mouse physically moves
   useEffect(() => {
+    const recordMousePos = (x: number, y: number) => {
+      const pos = taskbarMousePos.current;
+      if (pos) {
+        pos.x = x;
+        pos.y = y;
+      } else {
+        taskbarMousePos.current = { x, y };
+      }
+    };
+
     const handleWindowMouseMove = (e: MouseEvent) => {
       const container = taskbarContainerRef.current;
       if (!container) return;
 
       if (!container.classList.contains('taskbar-scrolling')) {
-        taskbarMousePos.current = { x: e.clientX, y: e.clientY };
+        recordMousePos(e.clientX, e.clientY);
         return;
       }
 
       // Ignore mouse events if wheeling was active in the last 80ms (filters wheel jitter)
       if (Date.now() - taskbarLastWheelTime.current < 80) {
-        taskbarMousePos.current = { x: e.clientX, y: e.clientY };
+        recordMousePos(e.clientX, e.clientY);
         return;
       }
 
@@ -467,7 +477,7 @@ export default function App() {
 
       if (dx >= 2 || dy >= 2) {
         container.classList.remove('taskbar-scrolling');
-        taskbarMousePos.current = { x: e.clientX, y: e.clientY };
+        recordMousePos(e.clientX, e.clientY);
       }
     };
 
@@ -1338,9 +1348,12 @@ export default function App() {
   const [isRecordingShortcut, setIsRecordingShortcut] = useState(false);
   const [isAppActive, setIsAppActive] = useState(true);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const [isHelpSubmenuOpen, setIsHelpSubmenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
+  const toolsMenuButtonRef = useRef<HTMLButtonElement>(null);
   const appContextMenuRef = useRef<HTMLDivElement>(null);
   const categoryContextMenuRef = useRef<HTMLDivElement>(null);
   const footerContextMenuRef = useRef<HTMLDivElement>(null);
@@ -1365,6 +1378,7 @@ export default function App() {
 
   const toggleMoreMenu = useCallback((fromKeyboard: boolean) => {
     focusMoreMenuOnOpen.current = fromKeyboard;
+    setIsToolsMenuOpen(false);
     setIsMoreMenuOpen(open => !open);
   }, []);
 
@@ -3839,11 +3853,16 @@ export default function App() {
     window.addEventListener('mouseup', handleMouseUp);
   };
 
-  // Auto-hide scrollbars independently per container on hover-move and scroll
+  // Auto-hide scrollbars independently per container on hover-move and scroll.
+  // Mousemove sweeps over the app cards can fire dozens of times per second:
+  // coalesce them into one animation frame and keep a single hide timer instead
+  // of allocating/clearing a timeout on every pointer event.
   useEffect(() => {
     const hoverTimeouts = new Map<HTMLElement, number>();
     const scrollTimeouts = new Map<HTMLElement, number>();
     let activeHoverEl: HTMLElement | null = null;
+    let pendingMoveTarget: EventTarget | null = null;
+    let moveFrame = 0;
 
     const clearHover = (el: HTMLElement | null) => {
       if (!el) return;
@@ -3859,31 +3878,40 @@ export default function App() {
     const findScrollableContainer = (target: EventTarget | null): HTMLElement | null => {
       let node = target instanceof HTMLElement ? target : (target instanceof Node ? target.parentElement : null);
       while (node) {
-        if (
-          node.classList.contains('custom-scrollbar') &&
-          (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)
-        ) {
-          return node;
+        if (node.classList.contains('custom-scrollbar')) {
+          // Only read layout when the pointer is inside a scrollable surface.
+          if (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1) {
+            return node;
+          }
         }
         node = node.parentElement;
       }
       return null;
     };
 
-    const onMouseMove = (e: MouseEvent) => {
-      const targetEl = findScrollableContainer(e.target);
+    const applyMove = () => {
+      moveFrame = 0;
+      const targetEl = findScrollableContainer(pendingMoveTarget);
+      pendingMoveTarget = null;
       if (activeHoverEl && activeHoverEl !== targetEl) {
         clearHover(activeHoverEl);
       }
       if (!targetEl) return;
 
-      activeHoverEl = targetEl;
-      targetEl.classList.add('scrollbar-active');
+      if (activeHoverEl !== targetEl) {
+        activeHoverEl = targetEl;
+        targetEl.classList.add('scrollbar-active');
+      }
       const existing = hoverTimeouts.get(targetEl);
       if (existing) clearTimeout(existing);
       hoverTimeouts.set(targetEl, window.setTimeout(() => {
         clearHover(targetEl);
       }, 900));
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      pendingMoveTarget = e.target;
+      if (!moveFrame) moveFrame = window.requestAnimationFrame(applyMove);
     };
 
     const onMouseLeaveWindow = () => {
@@ -3906,6 +3934,7 @@ export default function App() {
     document.addEventListener('mouseleave', onMouseLeaveWindow);
     window.addEventListener('scroll', onScroll, true);
     return () => {
+      if (moveFrame) window.cancelAnimationFrame(moveFrame);
       window.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseleave', onMouseLeaveWindow);
       window.removeEventListener('scroll', onScroll, true);
@@ -5118,7 +5147,7 @@ export default function App() {
   );
 
   const isFavoritesVisible = !searchQuery && activeCategory === 'all' && favorites.length > 0 && !isFavoritesCollapsed;
-  const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || isShortcutsOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
+  const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || isShortcutsOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || isToolsMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
 
   // While any modal or blocking overlay is open, block hide-on-blur (separate from native dialogs).
   useEffect(() => {
@@ -6877,6 +6906,85 @@ export default function App() {
     taskbarMousePos,
   };
 
+  const contextMenusScope = {
+    appContextMenuRef,
+    categories,
+    categoryContextMenu,
+    categoryContextMenuRef,
+    confirmBeforeDeletingApps,
+    contextMenu,
+    deleteApp,
+    favoriteIds,
+    footerContextMenu,
+    footerContextMenuRef,
+    getCatDisplayName,
+    handleLaunchExternalItem,
+    handleRefreshSingleAppIcon,
+    handleRemoveSingleRecent,
+    isElectron,
+    language,
+    refreshingAppId,
+    setAppToDelete,
+    setApps,
+    setCategoryContextMenu,
+    setCategoryToDelete,
+    setConfirmResetType,
+    setContextMenu,
+    setDontAskAgainOnAppDelete,
+    setEditCategoryForm,
+    setEditingApp,
+    setEditingCategory,
+    setEditForm,
+    setFavoriteIds,
+    setFooterContextMenu,
+    setIsClockHUDOpen,
+    setIsSettingsOpen,
+    setNotification,
+    setSchedulerPreselectedAppId,
+    setSettingsTab,
+    setShowFooterDateTime,
+    setShowFooterLaunches,
+    setShowFooterUptime,
+    setSystemContextMenu,
+    setSystemContextMenuIndex,
+    setTaskbarAppIds,
+    systemContextMenu,
+    systemContextMenuIndex,
+    t,
+    taskbarAppIds,
+  };
+
+  const leftSidebarScope = {
+    activeCategory,
+    apps,
+    categoriesScrollRef,
+    categoriesWithCount,
+    categoryContextMenu,
+    categoryMaskClass,
+    getCatDisplayName,
+    getGlassStyle,
+    isDraggingLeft,
+    isLeftSidebarRailCollapsed,
+    leftAsideRef,
+    leftSidebarWidth,
+    setActiveCategory,
+    setCategoryContextMenu,
+    setContextMenu,
+    setEditCategoryForm,
+    setEditingCategory,
+    setIsAboutOpen,
+    setIsAddingCategory,
+    setLeftSidebarCollapsed,
+    setNewCategoryForm,
+    setSidebarStatsCollapsed,
+    setSystemContextMenu,
+    sidebarStatsCollapsed,
+    startResizingLeft,
+    t,
+    updateCategoryScrollState,
+    updateNotice,
+  };
+
   const rightSidebarScope = {
     apps,
     brokenAppIds,
@@ -6898,6 +7006,7 @@ export default function App() {
     helpSubmenuPos,
     helpSubmenuRef,
     isAlwaysOnTop,
+    isClockHUDOpen,
     isDraggingRight,
     isElectron,
     isHelpSubmenuOpen,
@@ -6907,6 +7016,7 @@ export default function App() {
     isRightSidebarRailCollapsed,
     isSettingsOpen,
     isTerminalOpen,
+    isToolsMenuOpen,
     keepHelpSubmenuOpen,
     launchingAppIds,
     moreMenuButtonRef,
@@ -6937,6 +7047,7 @@ export default function App() {
     setIsSettingsOpen,
     setIsStorageHUDOpen,
     setIsSystemHUDOpen,
+    setIsToolsMenuOpen,
     setRightSidebarCollapsed,
     setSuppressCyberBotHoverPreview,
     setSystemContextMenu,
@@ -6944,6 +7055,8 @@ export default function App() {
     t,
     titlebarTooltipPlacement,
     toggleMoreMenu,
+    toolsMenuButtonRef,
+    toolsMenuRef,
     triggerPinFlash,
     updateNotice,
     withShortcut,
@@ -7091,366 +7204,7 @@ export default function App() {
           className="flex-1 min-h-0 flex overflow-hidden relative z-10"
           style={getGlassStyle(0.4)}
         >
-            {/* --- LEFT SIDEBAR (Categories) --- */}
-            <aside 
-              ref={leftAsideRef}
-              className={`flex flex-col min-w-0 border-r border-white/5 z-10 ${isLeftSidebarRailCollapsed ? 'shrink-0' : 'shrink'} ${!isDraggingLeft && 'transition-[width,background-color] duration-200'}`}
-              style={{ ...getGlassStyle(0.8), width: isLeftSidebarRailCollapsed ? LEFT_SIDEBAR_RAIL_WIDTH : leftSidebarWidth }}
-            >
-        {!isLeftSidebarRailCollapsed ? (
-          <div className="pt-3 pb-2 px-3 flex items-center justify-between min-w-0">
-            <button
-              type="button"
-              aria-label={t('tooltip_about')}
-              aria-keyshortcuts="F1"
-              onClick={() => setIsAboutOpen(true)}
-              className="group relative flex items-center gap-2.5 min-w-0 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-            >
-              <span className="relative flex-shrink-0">
-                <CyberLogo className="w-[26.6px] h-[26.6px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
-                {updateNotice.pending && (
-                  <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
-                )}
-              </span>
-              <BrandWordmark className="truncate leading-none" />
-            </button>
-            <button
-              type="button"
-              aria-label={t('tooltip_left_sidebar_collapse')}
-              aria-keyshortcuts="Alt+B"
-              onClick={() => setLeftSidebarCollapsed(true)}
-              className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 shrink-0"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
-            </button>
-          </div>
-        ) : (
-          <div className="pt-3 pb-1 flex flex-col items-center gap-1 shrink-0 px-1">
-            <button
-              type="button"
-              aria-label={t('tooltip_about')}
-              aria-keyshortcuts="F1"
-              onClick={() => setIsAboutOpen(true)}
-              className="group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-            >
-              <CyberLogo className="w-[22.8px] h-[22.8px] [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--brand-bright)_30%,transparent))]" />
-              {updateNotice.pending && (
-                <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
-              )}
-            </button>
-            <button
-              type="button"
-              aria-label={t('tooltip_left_sidebar_expand')}
-              aria-keyshortcuts="Alt+B"
-              onClick={() => setLeftSidebarCollapsed(false)}
-              className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-            >
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
-            </button>
-            <div className="w-5 h-px bg-white/10 my-0.5" />
-          </div>
-        )}
-
-        {!isLeftSidebarRailCollapsed ? (
-          <div className="px-3 pb-2 flex items-center justify-between">
-            <span className="text-[11px] font-cyber font-semibold text-slate-400/80 tracking-wider">
-              {t('title_categories')}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setNewCategoryForm({ name: '', color: '#38bdf8' });
-                setIsAddingCategory(true);
-              }}
-              aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
-              aria-keyshortcuts="Control+Shift+N"
-              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-400"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="pb-1.5 flex justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                setNewCategoryForm({ name: '', color: '#38bdf8' });
-                setIsAddingCategory(true);
-              }}
-              aria-label={`${t('tooltip_add_category')} (Ctrl+Shift+N)`}
-              aria-keyshortcuts="Control+Shift+N"
-              className="w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-cyan-400"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        <div 
-          ref={categoriesScrollRef}
-          onScroll={updateCategoryScrollState}
-          data-categories-scroll="true"
-          className={`flex-1 overflow-y-auto ${
-            isLeftSidebarRailCollapsed ? 'px-1 pt-1 pb-4 flex flex-col items-center gap-1.5' : 'px-4 pt-2 pb-5 space-y-0.5'
-          } custom-scrollbar ${categoryMaskClass}`}
-        >
-          {categoriesWithCount.map((cat, index) => {
-            const isAllCategory = cat.id === ALL_CATEGORY_ID;
-            const isUncategorized = cat.id === UNCATEGORIZED_ID;
-            const isCanEditOrDelete = !isAllCategory && !isUncategorized;
-            const isCatContextActive = categoryContextMenu?.category?.id === cat.id;
-            const isCatActive = activeCategory === cat.id;
-            const hotkey = isUncategorized ? 'Alt+0' : (index < 9 ? `Alt+${index + 1}` : null);
-            const displayName = getCatDisplayName(cat);
-
-            if (isLeftSidebarRailCollapsed) {
-              return (
-                <Tooltip
-                  key={cat.id}
-                  placement="right"
-                  label={
-                    <div className="flex items-center gap-2 font-medium text-xs">
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
-                      <span>{displayName}</span>
-                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-accent tabular-nums font-mono font-semibold">
-                        {cat.count}
-                      </span>
-                      {hotkey && (
-                        <kbd className="px-1 py-0.5 text-[11px] font-mono bg-accent/20 border border-accent/40 rounded text-accent font-bold">
-                          {hotkey}
-                        </kbd>
-                      )}
-                    </div>
-                  }
-                >
-                  <button
-                    type="button"
-                    aria-label={`${displayName} (${cat.count})`}
-                    aria-current={isCatActive || undefined}
-                    aria-keyshortcuts={hotkey || undefined}
-                    onClick={() => setActiveCategory(cat.id)}
-                    onContextMenu={(e) => {
-                      if (isCanEditOrDelete) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setContextMenu(null);
-                        setSystemContextMenu(null);
-                        setCategoryContextMenu({
-                          x: e.clientX,
-                          y: e.clientY,
-                          category: cat
-                        });
-                      }
-                    }}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-150 cursor-pointer group relative ${
-                      isCatContextActive
-                        ? 'bg-accent/35 border border-accent/80 shadow-[0_0_12px_var(--cl-accent-glow)] ring-1 ring-accent/70'
-                        : isCatActive
-                        ? 'bg-accent/25 border border-accent/40 shadow-[0_0_8px_var(--cl-accent-glow)]'
-                        : 'border border-transparent hover:bg-white/10 hover:border-white/10'
-                    }`}
-                  >
-                    {cat.id === 'all' ? (
-                      <LayoutGrid className={`w-3.5 h-3.5 transition-colors ${isCatActive ? 'text-accent' : 'text-slate-400 group-hover:text-white'}`} />
-                    ) : (
-                      <div 
-                        className="w-2.5 h-2.5 rounded-full flex-shrink-0 transition-transform duration-150 group-hover:scale-125"
-                        style={{
-                          backgroundColor: cat.color,
-                          boxShadow: isCatActive || isCatContextActive ? `0 0 10px ${cat.color}` : `0 0 5px ${cat.color}60`
-                        }}
-                      />
-                    )}
-                    {isCatActive && (
-                      <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-3 rounded-r-full bg-accent shadow-[0_0_6px_var(--color-accent)]" />
-                    )}
-                  </button>
-                </Tooltip>
-              );
-            }
-
-            const buttonEl = (
-              <button
-                key={cat.id}
-                type="button"
-                aria-current={isCatActive || undefined}
-                onClick={() => setActiveCategory(cat.id)}
-                onContextMenu={(e) => {
-                  if (isCanEditOrDelete) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setContextMenu(null);
-                    setSystemContextMenu(null);
-                    setCategoryContextMenu({
-                      x: e.clientX,
-                      y: e.clientY,
-                      category: cat
-                    });
-                  }
-                }}
-                className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-all duration-200 group border cursor-pointer ${
-                  isCatContextActive
-                    ? 'bg-accent/30 text-white border-accent/70 shadow-[inset_2px_0_0_0_var(--color-accent),0_0_12px_var(--cl-accent-glow)] ring-1 ring-accent/60'
-                    : isCatActive 
-                      ? 'bg-accent/20 text-white border-accent/20 shadow-[inset_2px_0_0_0_var(--color-accent)]' 
-                      : 'border-transparent hover:bg-white/5 hover:text-white hover:border-white/5 text-slate-300'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-3.5 flex items-center justify-center flex-shrink-0">
-                    {isAllCategory ? (
-                      <LayoutGrid className={`w-3.5 h-3.5 transition-colors ${isCatActive ? 'text-accent' : 'text-slate-400 group-hover:text-white'}`} />
-                    ) : (
-                      <div 
-                        className="w-2 h-2 rounded-full transition-shadow" 
-                        style={{ 
-                          backgroundColor: cat.color,
-                          boxShadow: isCatContextActive ? `0 0 12px ${cat.color}` : `0 0 8px ${cat.color}`
-                        }} 
-                      />
-                    )}
-                  </div>
-                  <span className={`${isAllCategory ? 'text-[15px]' : 'text-sm'} truncate transition-colors ${
-                    isCatContextActive
-                      ? 'font-semibold text-white drop-shadow-md'
-                      : isAllCategory
-                        ? 'font-semibold tracking-wide drop-shadow-sm'
-                      : isUncategorized
-                        ? 'italic text-slate-400 font-normal tracking-wide'
-                        : 'font-medium drop-shadow-sm'
-                  }`}>
-                    {displayName}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  {isCanEditOrDelete && (
-                    <Tooltip label={t('tooltip_edit_category')} placement="top">
-                      <Pencil className={`w-3 h-3 ${isCatContextActive ? 'opacity-100 text-accent' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 text-slate-500 hover:text-accent'} transition-all cursor-pointer`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditCategoryForm({ name: cat.name, color: cat.color });
-                          setEditingCategory(cat);
-                        }}
-                      />
-                    </Tooltip>
-                  )}
-                  <span className={`text-xs px-2 py-0.5 rounded-md border tabular-nums font-medium transition-colors ${
-                    isCatContextActive
-                      ? 'bg-accent/20 border-accent/40 text-accent'
-                      : isCatActive
-                        ? 'bg-accent/10 border-accent/25 text-accent'
-                        : 'bg-white/[0.03] border-white/10 text-slate-500 group-hover:border-white/15 group-hover:text-slate-400'
-                  }`}>
-                    {cat.count}
-                  </span>
-                </div>
-              </button>
-            );
-
-            if (hotkey) {
-              return (
-                <Tooltip
-                  key={cat.id}
-                  placement="right"
-                  label={
-                    <div className="flex items-center gap-2 font-medium text-xs">
-                      <span>{displayName}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono bg-accent/20 border border-accent/40 rounded text-accent font-bold tracking-wide">
-                        {hotkey}
-                      </kbd>
-                    </div>
-                  }
-                >
-                  {buttonEl}
-                </Tooltip>
-              );
-            }
-
-            return buttonEl;
-          })}
-        </div>
-
-        {!isLeftSidebarRailCollapsed && (
-          <div className="px-6 pt-4 pb-6">
-            <Tooltip label={sidebarStatsCollapsed ? t('tooltip_sidebar_stats_expand') : t('tooltip_sidebar_stats_collapse')} placement="right">
-              <button
-                type="button"
-                aria-label={sidebarStatsCollapsed ? t('tooltip_sidebar_stats_expand') : t('tooltip_sidebar_stats_collapse')}
-                aria-expanded={!sidebarStatsCollapsed}
-                onClick={() => {
-                  const next = !sidebarStatsCollapsed;
-                  setSidebarStatsCollapsed(next);
-                  localStorage.setItem('sidebarStatsCollapsed', next.toString());
-                }}
-                className="flex items-center justify-center gap-2 w-full opacity-30 hover:opacity-60 transition-opacity cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 group"
-              >
-                <div className="h-px bg-gradient-to-r from-transparent via-slate-400 to-transparent flex-1" />
-                <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-300 ${sidebarStatsCollapsed ? 'rotate-180' : 'rotate-0'}`} />
-                <div className="h-px bg-gradient-to-r from-transparent via-slate-400 to-transparent flex-1" />
-              </button>
-            </Tooltip>
-
-            <AnimatePresence initial={false}>
-              {!sidebarStatsCollapsed && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
-                  className="overflow-hidden"
-                >
-                  <div className="space-y-4 pt-4">
-                    <div className="flex justify-between items-center text-xs">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
-                        {t('title_apps')}
-                      </div>
-                      <Tooltip label={t('tooltip_sidebar_apps')} placement="right">
-                        <span className="text-cyan-400/90 font-digits font-bold tracking-wider tabular-nums bg-cyan-500/[0.07] px-2 py-0.5 rounded-md border border-cyan-500/20 cursor-default">
-                          {apps.length}
-                        </span>
-                      </Tooltip>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
-                        {t('title_categories')}
-                      </div>
-                      <Tooltip label={t('tooltip_sidebar_categories')} placement="right">
-                        <span className="text-cyan-400/90 font-digits font-bold tracking-wider tabular-nums bg-cyan-500/[0.07] px-2 py-0.5 rounded-md border border-cyan-500/20 cursor-default">
-                          {Math.max(0, categoriesWithCount.filter(c => c.id !== ALL_CATEGORY_ID).length)}
-                        </span>
-                      </Tooltip>
-                    </div>
-                    <div className="flex justify-between items-center text-xs">
-                      <div className="flex items-center gap-2 text-slate-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
-                        {t('title_launches')}
-                      </div>
-                      <Tooltip label={t('tooltip_sidebar_launches')} placement="right">
-                        <span className="text-cyan-400/90 font-digits font-bold tracking-wider tabular-nums bg-cyan-500/[0.07] px-2 py-0.5 rounded-md border border-cyan-500/20 cursor-default">
-                          {apps.reduce((acc, app) => acc + (app.usage || 0), 0)}
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
-      </aside>
-
-      {/* Resize Handle Left */}
-      {!isLeftSidebarRailCollapsed && (
-        <div 
-          data-no-hide
-          className="launcher-column-divider z-30"
-          data-dragging={isDraggingLeft}
-          style={getGlassStyle(0.6)}
-          onMouseDown={startResizingLeft}
-        />
-      )}
+            <LeftSidebar scope={leftSidebarScope} />
 
       {/* --- CENTER MAIN CONTENT --- */}
       <main 
@@ -8132,7 +7886,6 @@ export default function App() {
                       layout
                       drag={!isFavLaunching}
                       dragSnapToOrigin
-                      whileHover={{ scale: 1.05, y: -2 }}
                       whileDrag={{
                         scale: 1.16,
                         zIndex: 60,
@@ -8198,13 +7951,13 @@ export default function App() {
                             setKeyboardNav(null);
                             handleLaunchApp(app);
                           }}
-                          className={`group relative flex items-center justify-center w-[52px] h-[52px] bg-black/40 backdrop-blur-md border rounded-2xl shadow-lg ${isFavLaunching ? 'cursor-wait' : 'cursor-pointer active:cursor-grabbing'} select-none ${app.color} ${
+                          className={`group relative flex items-center justify-center w-[52px] h-[52px] bg-black/45 border rounded-2xl shadow-lg [will-change:transform] ${isFavLaunching ? 'cursor-wait' : 'cursor-pointer active:cursor-grabbing'} select-none ${app.color} ${
                             isFavActive
                               ? 'border-cyan-400 bg-white/[0.14] shadow-[0_0_18px_rgba(34,211,238,0.5)] ring-2 ring-cyan-400/80 z-30'
                               : isBeingDragged
                               ? 'border-cyan-400 bg-cyan-500/25 shadow-[0_0_24px_rgba(34,211,238,0.7),0_12px_24px_rgba(0,0,0,0.5)] ring-2 ring-cyan-400/90'
-                              : 'border-white/10 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] active:scale-95'
-                          } transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-out`}
+                              : 'border-white/10 hover:bg-white/[0.07] hover:border-white/25 hover:scale-105 hover:-translate-y-0.5 active:scale-95'
+                          } transition-[border-color,background-color,transform,opacity] duration-150 ease-out`}
                         >
                           <div className={`absolute inset-0 bg-current ${isFavContextActive ? 'opacity-[0.08]' : 'opacity-0 group-hover:opacity-[0.05]'} rounded-2xl transition-opacity duration-100 pointer-events-none`} />
                           <AppIcon app={app} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
@@ -8709,522 +8462,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* --- CONTEXT MENU --- */}
-      <AnimatePresence>
-        {contextMenu && (
-          <motion.div 
-            ref={appContextMenuRef}
-            role="menu"
-            aria-label={t('ctx_menu_label')}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[210px] text-sm select-none"
-            style={{ 
-              left: Math.min(contextMenu.x, window.innerWidth - 230), 
-              top: Math.min(contextMenu.y, window.innerHeight - (contextMenu.app ? 360 : 130)) 
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {contextMenu.app ? (
-              <>
-                {taskbarAppIds.includes(contextMenu.app.id) ? (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setTaskbarAppIds(prev => prev.filter(id => id !== contextMenu.app!.id));
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                  >
-                    {t('ctx_unpin_taskbar')} <Minus className="w-4 h-4 ml-2 text-slate-400" />
-                  </button>
-                ) : (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setTaskbarAppIds([...taskbarAppIds, contextMenu.app!.id]);
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                  >
-                    {t('ctx_pin_taskbar')} <Plus className="w-4 h-4 ml-2 text-slate-400" />
-                  </button>
-                )}
-
-                {favoriteIds.includes(contextMenu.app.id) ? (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setFavoriteIds(prev => prev.filter(id => id !== contextMenu.app!.id));
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                  >
-                    {t('ctx_remove_fav')} <Star className="w-4 h-4 ml-2 fill-slate-500 text-slate-500" />
-                  </button>
-                ) : (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setFavoriteIds([...favoriteIds, contextMenu.app!.id]);
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                  >
-                    {t('ctx_add_fav')} <Star className="w-4 h-4 ml-2 fill-slate-500 text-slate-500" />
-                  </button>
-                )}
-
-                <div className="h-px bg-white/10 my-1 mx-2" />
-
-                {(contextMenu.app as any).path && (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      window.electronAPI!.openFileLocation((contextMenu.app as any).path);
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                  >
-                    {t('ctx_open_location')} <FolderOpen className="w-4 h-4 ml-2 text-slate-400" />
-                  </button>
-                )}
-
-                {(contextMenu.app as any).path && isElectron && (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      const targetApp = contextMenu.app!;
-                      setContextMenu(null);
-                      handleRefreshSingleAppIcon(targetApp);
-                    }}
-                    disabled={refreshingAppId === contextMenu.app.id}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 disabled:opacity-50"
-                  >
-                    {refreshingAppId === contextMenu.app.id ? t('ctx_refreshing_icon') : t('ctx_refresh_icon')}
-                    <RotateCcw className={`w-4 h-4 ml-2 text-slate-400 ${refreshingAppId === contextMenu.app.id ? 'animate-spin' : ''}`} />
-                  </button>
-                )}
-
-                <button role="menuitem" tabIndex={-1}
-                  onClick={() => {
-                    const appId = String(contextMenu.app!.id);
-                    setSchedulerPreselectedAppId(appId);
-                    setContextMenu(null);
-                    setIsClockHUDOpen(true);
-                  }}
-                  className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                >
-                  {t('ctx_schedule_launch')} <Timer className="w-4 h-4 ml-2 text-slate-400" />
-                </button>
-
-                <div className="h-px bg-white/10 my-1 mx-2" />
-                
-                <button role="menuitem" tabIndex={-1}
-                   onClick={() => {
-                     setEditingApp(contextMenu.app!);
-                     setEditForm({
-                       name: contextMenu.app!.name,
-                       path: (contextMenu.app as any).path || '',
-                       iconPath: (contextMenu.app as any).iconPath || '',
-                       category: resolveCategoryStorageValue(contextMenu.app!.category, categories, language),
-                       isAdmin: !!(contextMenu.app as any).isAdmin,
-                       shortcut: (contextMenu.app as any).shortcut || '',
-                       pinToFavorites: favoriteIds.includes(contextMenu.app!.id),
-                       pinToTaskbar: taskbarAppIds.includes(contextMenu.app!.id)
-                     });
-                     setContextMenu(null);
-                   }}
-                   className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                >
-                  {t('ctx_edit_app')} <PenBox className="w-4 h-4 ml-2 text-slate-400" />
-                </button>
-                
-                <button role="menuitem" tabIndex={-1}
-                   onClick={() => {
-                     const app = contextMenu.app!;
-                     setContextMenu(null);
-                     if (confirmBeforeDeletingApps) {
-                       setDontAskAgainOnAppDelete(false);
-                       setAppToDelete(app);
-                     } else {
-                       deleteApp(app);
-                     }
-                   }}
-                   className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
-                >
-                  {t('ctx_delete_app')} <Trash2 className="w-4 h-4 ml-2 text-red-400" />
-                </button>
-
-                {contextMenu.source === 'most-used' && (
-                  <>
-                    <div className="h-px bg-white/10 my-1 mx-2" />
-                    <button role="menuitem" tabIndex={-1}
-                      onClick={() => {
-                        setConfirmResetType('most-used');
-                        setContextMenu(null);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-cyan-500/20 truncate transition-colors flex items-center justify-between text-cyan-300 cursor-pointer"
-                    >
-                      {t('ctx_reset_most_used')} <RotateCcw className="w-4 h-4 ml-2 text-cyan-400" />
-                    </button>
-                  </>
-                )}
-
-                {contextMenu.source === 'recent' && (
-                  <>
-                    <div className="h-px bg-white/10 my-1 mx-2" />
-                    <button role="menuitem" tabIndex={-1}
-                      onClick={() => {
-                        if (contextMenu.recentItem) handleRemoveSingleRecent(contextMenu.recentItem);
-                        else if (contextMenu.app) handleRemoveSingleRecent(contextMenu.app);
-                        setContextMenu(null);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer"
-                    >
-                      {t('ctx_remove_recent')} <X className="w-4 h-4 ml-2 text-slate-400" />
-                    </button>
-                    <button role="menuitem" tabIndex={-1}
-                      onClick={() => {
-                        setConfirmResetType('recent');
-                        setContextMenu(null);
-                      }}
-                      className="w-full text-left px-4 py-2 hover:bg-cyan-500/20 truncate transition-colors flex items-center justify-between text-cyan-300 cursor-pointer"
-                    >
-                      {t('ctx_reset_recents')} <RotateCcw className="w-4 h-4 ml-2 text-cyan-400" />
-                    </button>
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                {contextMenu.recentItem && (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      handleRemoveSingleRecent(contextMenu.recentItem!);
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer"
-                  >
-                    {t('ctx_remove_recent')} <X className="w-4 h-4 ml-2 text-slate-400" />
-                  </button>
-                )}
-                {contextMenu.source === 'most-used' && (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setConfirmResetType('most-used');
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-cyan-500/20 truncate transition-colors flex items-center justify-between text-cyan-300 cursor-pointer"
-                  >
-                    {t('ctx_reset_most_used')} <RotateCcw className="w-4 h-4 ml-2 text-cyan-400" />
-                  </button>
-                )}
-                {contextMenu.source === 'recent' && (
-                  <button role="menuitem" tabIndex={-1}
-                    onClick={() => {
-                      setConfirmResetType('recent');
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-4 py-2 hover:bg-cyan-500/20 truncate transition-colors flex items-center justify-between text-cyan-300 cursor-pointer"
-                  >
-                    {t('ctx_reset_recents')} <RotateCcw className="w-4 h-4 ml-2 text-cyan-400" />
-                  </button>
-                )}
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* --- SYSTEM SEARCH RESULTS CONTEXT MENU --- */}
-      <AnimatePresence>
-        {systemContextMenu && (
-          <motion.div 
-            role="menu"
-            aria-label={t('ctx_menu_label')}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-menu-soft backdrop-blur-2xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[220px] text-sm select-none"
-            style={{ 
-              left: Math.min(systemContextMenu.x, window.innerWidth - 240), 
-              top: Math.min(systemContextMenu.y, window.innerHeight - 250) 
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Abrir */}
-            <button role="menuitem"
-              data-system-menu-index={0}
-              onMouseEnter={() => setSystemContextMenuIndex(0)}
-              onClick={() => {
-                void handleLaunchExternalItem(systemContextMenu.item);
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 0 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_open')} <Play className="w-4 h-4 ml-2 text-emerald-400" />
-            </button>
-
-            {/* Copiar */}
-            <button role="menuitem"
-              data-system-menu-index={1}
-              onMouseEnter={() => setSystemContextMenuIndex(1)}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(systemContextMenu.item.path);
-                  setNotification({
-                    message: t('notif_copied_item', { name: systemContextMenu.item.name }),
-                    type: 'success'
-                  });
-                } catch (err) {
-                  console.error('Clipboard copy failed:', err);
-                }
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 1 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_copy')} <Upload className="w-4 h-4 ml-2 text-slate-400" />
-            </button>
-
-            {/* Cortar */}
-            <button role="menuitem"
-              data-system-menu-index={2}
-              onMouseEnter={() => setSystemContextMenuIndex(2)}
-              onClick={() => {
-                setNotification({
-                  message: t('notif_cut_item', { name: systemContextMenu.item.name }),
-                  type: 'info'
-                });
-                navigator.clipboard.writeText(systemContextMenu.item.path).catch(console.error);
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 2 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_cut')} <Minus className="w-4 h-4 ml-2 text-slate-400" />
-            </button>
-
-            {/* Copiar Ruta completa al Portapapeles */}
-            <button role="menuitem"
-              data-system-menu-index={3}
-              onMouseEnter={() => setSystemContextMenuIndex(3)}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(systemContextMenu.item.path);
-                  setNotification({
-                    message: t('notif_path_copied'),
-                    type: 'success'
-                  });
-                } catch (err) {
-                  console.error('Clipboard copy failed:', err);
-                }
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 3 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_copy_absolute_path')} <ExternalLink className="w-4 h-4 ml-2 text-cyan-400" />
-            </button>
-
-            <div className="h-px bg-white/10 my-1 mx-2" />
-
-            {/* Anclar a Favoritos de CyberLauncher */}
-            <button role="menuitem"
-              data-system-menu-index={4}
-              onMouseEnter={() => setSystemContextMenuIndex(4)}
-              onClick={() => {
-                const appId = Date.now();
-                const newApp = {
-                  id: appId,
-                  name: systemContextMenu.item.name.replace(/\.[^/.]+$/, ""),
-                  path: systemContextMenu.item.path,
-                  icon: systemContextMenu.item.icon || '',
-                  category: 'all',
-                  shortcut: '',
-                  isAdmin: false,
-                  isFavorite: true,
-                };
-                // @ts-ignore
-                setApps(prev => {
-                  if (prev.some(a => a.path === newApp.path)) {
-                    const existing = prev.find(a => a.path === newApp.path);
-                    if (existing && !favoriteIds.includes(existing.id)) {
-                      setFavoriteIds(f => [...f, existing.id]);
-                    }
-                    return prev;
-                  }
-                  setFavoriteIds(f => [...f, appId]);
-                  return [...prev, newApp];
-                });
-                setNotification({
-                  message: t('notif_pinned_favorites'),
-                  type: 'success'
-                });
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 4 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_pin_fav_short')} <Star className="w-4 h-4 ml-2 fill-yellow-500 text-yellow-400" />
-            </button>
-
-            {/* Anclar a Barra de Tareas de CyberLauncher */}
-            <button role="menuitem"
-              data-system-menu-index={5}
-              onMouseEnter={() => setSystemContextMenuIndex(5)}
-              onClick={() => {
-                const appId = Date.now();
-                const newApp = {
-                  id: appId,
-                  name: systemContextMenu.item.name.replace(/\.[^/.]+$/, ""),
-                  path: systemContextMenu.item.path,
-                  icon: systemContextMenu.item.icon || '',
-                  category: 'all',
-                  shortcut: '',
-                  isAdmin: false,
-                  isFavorite: false,
-                };
-                // @ts-ignore
-                setApps(prev => {
-                  if (prev.some(a => a.path === newApp.path)) {
-                    const existing = prev.find(a => a.path === newApp.path);
-                    if (existing && !taskbarAppIds.includes(existing.id)) {
-                      setTaskbarAppIds(t => [...t, existing.id]);
-                    }
-                    return prev;
-                  }
-                  setTaskbarAppIds(t => [...t, appId]);
-                  return [...prev, newApp];
-                });
-                setNotification({
-                  message: t('notif_pinned_taskbar'),
-                  type: 'success'
-                });
-                setSystemContextMenu(null);
-              }}
-              className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
-                systemContextMenuIndex === 5 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
-              }`}
-            >
-              {t('ctx_pin_bar_short')} <Plus className="w-4 h-4 ml-2 text-cyan-400" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* --- CATEGORY CONTEXT MENU --- */}
-      <AnimatePresence>
-        {categoryContextMenu && (
-          <motion.div 
-            ref={categoryContextMenuRef}
-            role="menu"
-            aria-label={t('ctx_menu_label')}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[200px] text-sm select-none"
-            style={{ 
-              left: Math.min(categoryContextMenu.x, window.innerWidth - 220), 
-              top: Math.min(categoryContextMenu.y, window.innerHeight - 150) 
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-3.5 py-1.5 mb-1 border-b border-white/10 flex items-center gap-2.5">
-              <div 
-                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                style={{ 
-                  backgroundColor: categoryContextMenu.category.color,
-                  boxShadow: `0 0 6px ${categoryContextMenu.category.color}`
-                }}
-              />
-              <span className="text-xs font-semibold text-slate-300 truncate">
-                {getCatDisplayName(categoryContextMenu.category)}
-              </span>
-            </div>
-
-            <button role="menuitem" tabIndex={-1}
-              onClick={() => {
-                const cat = categoryContextMenu.category;
-                setCategoryContextMenu(null);
-                setEditCategoryForm({ name: getCatDisplayName(cat), color: cat.color });
-                setEditingCategory(cat);
-              }}
-              className="w-full text-left px-3.5 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer"
-            >
-              {t('ctx_edit_category')} <Pencil className="w-4 h-4 ml-2 text-cyan-400" />
-            </button>
-
-            <button role="menuitem" tabIndex={-1}
-              onClick={() => {
-                const cat = categoryContextMenu.category;
-                setCategoryContextMenu(null);
-                setCategoryToDelete(cat);
-              }}
-              className="w-full text-left px-3.5 py-2 hover:bg-red-500/20 truncate transition-colors flex items-center justify-between text-red-400 cursor-pointer"
-            >
-              {t('ctx_delete_category')} <Trash2 className="w-4 h-4 ml-2 text-red-400" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* --- FOOTER ITEMS CONTEXT MENU --- */}
-      <AnimatePresence>
-        {footerContextMenu && (
-          <motion.div 
-            ref={footerContextMenuRef}
-            role="menu"
-            aria-label={t('ctx_menu_label')}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[240px] text-sm select-none"
-            style={{ 
-              left: Math.max(10, Math.min(footerContextMenu.x - 120, window.innerWidth - 260)), 
-              top: Math.max(10, footerContextMenu.y - 95) 
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button role="menuitem" tabIndex={-1}
-              onClick={() => {
-                if (footerContextMenu.target === 'uptime') {
-                  setShowFooterUptime(false);
-                } else if (footerContextMenu.target === 'launches') {
-                  setShowFooterLaunches(false);
-                } else {
-                  setShowFooterDateTime(false);
-                }
-                setFooterContextMenu(null);
-              }}
-              className="w-full text-left px-3.5 py-2 hover:bg-white/10 transition-colors flex items-center justify-between text-slate-200 cursor-pointer group"
-            >
-              <span className="text-xs font-medium">
-                {footerContextMenu.target === 'uptime' && t('ctx_hide_uptime')}
-                {footerContextMenu.target === 'launches' && t('ctx_hide_launches')}
-                {footerContextMenu.target === 'datetime' && t('ctx_hide_datetime')}
-              </span>
-              <EyeOff className="w-4 h-4 ml-2 text-slate-400 group-hover:text-red-400 transition-colors" />
-            </button>
-
-            <div className="my-1 border-t border-white/10" />
-
-            <button role="menuitem" tabIndex={-1}
-              onClick={() => {
-                setFooterContextMenu(null);
-                setSettingsTab('appearance');
-                setIsSettingsOpen(true);
-              }}
-              className="w-full text-left px-3.5 py-1.5 hover:bg-white/10 transition-colors flex items-center justify-between text-slate-400 hover:text-slate-200 cursor-pointer"
-            >
-              <span className="text-[11px] font-cyber">{t('ctx_configure_footer')}</span>
-              <Settings className="w-3.5 h-3.5 ml-2 text-cyan-400" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AppContextMenus scope={contextMenusScope} />
 
       {/* --- CONFIRMATION & POWER MODALS --- */}
       <AppConfirmModals

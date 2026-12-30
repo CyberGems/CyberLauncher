@@ -25,6 +25,7 @@ import { CyberBotPrompt } from '../src/components/companion/CyberBotPrompt';
 import { TextFieldContextMenu } from '../src/components/TextFieldContextMenu';
 import { computeVirtualWindow } from '../src/virtualWindow';
 import {
+  RIGHT_SIDEBAR_COMPACT_BREAKPOINT,
   RIGHT_SIDEBAR_DEFAULT_WIDTH,
   RIGHT_SIDEBAR_MAX_WIDTH,
   RIGHT_SIDEBAR_MIN_WIDTH,
@@ -258,10 +259,11 @@ test('All Items / Todo headings and shortcut terminology stay aligned in English
   assert.equal(translations.es.hud_clock_no_apps.includes('\u2014'), false);
   assert.equal(translations.en.hud_clock_no_apps.includes('\u2014'), false);
 
+  const leftSidebarSource = readFileSync('src/components/LeftSidebar.tsx', 'utf8');
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  assert.ok(appSource.includes('const isAllCategory = cat.id === ALL_CATEGORY_ID;'));
-  assert.ok(appSource.includes('{isAllCategory ? ('));
-  assert.ok(appSource.includes("isAllCategory ? 'text-[15px]' : 'text-sm'"));
+  assert.ok(leftSidebarSource.includes('const isAllCategory = cat.id === ALL_CATEGORY_ID;'));
+  assert.ok(leftSidebarSource.includes('{isAllCategory ? ('));
+  assert.ok(leftSidebarSource.includes("isAllCategory ? 'text-[15px]' : 'text-sm'"));
   assert.ok(appSource.includes("<LayoutGrid className=\"w-4 h-4 text-slate-400 shrink-0\" />"));
 });
 
@@ -347,6 +349,7 @@ test('Launcher controls that remove the focus outline keep a visible focus indic
 test('Titlebar and list toggles carry explicit names and pressed state', () => {
   const appSource = [
     'src/App.tsx',
+    'src/components/LeftSidebar.tsx',
     'src/components/RightSidebar.tsx',
     'src/components/Taskbar.tsx',
     'src/components/AppDrawer.tsx',
@@ -635,13 +638,14 @@ test('CommandPalette traps focus and exposes a labelled dialog', () => {
 
 test('Power menu, system search and terminal expose keyboard and screen reader access', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const contextMenusSource = readFileSync('src/components/AppContextMenus.tsx', 'utf8');
   const taskbarSource = readFileSync('src/components/Taskbar.tsx', 'utf8');
   const terminalSource = readFileSync('src/CyberTerminal.tsx', 'utf8');
   assert.ok(appSource.includes('useMenuKeyboard(powerMenuListRef, isPowerMenuOpen, () => setIsPowerMenuOpen(false), powerMenuButtonRef)'));
   assert.ok(taskbarSource.includes('aria-haspopup="menu"'));
   assert.ok(taskbarSource.includes('aria-expanded={isPowerMenuOpen}'));
   assert.ok(taskbarSource.includes('id="power-menu"'));
-  assert.ok(appSource.includes('aria-label={t(\'ctx_menu_label\')}'));
+  assert.ok(contextMenusSource.includes('aria-label={t(\'ctx_menu_label\')}'));
   assert.ok(appSource.includes("role={notification?.type === 'error' ? 'alert' : 'status'}"));
   assert.ok(appSource.includes('aria-live={notification?.type === \'error\' ? \'assertive\' : \'polite\'}'));
   assert.ok(appSource.includes('systemSearchError') && appSource.includes("t('search_system_failed')"));
@@ -1176,20 +1180,25 @@ test('Rails collapse on narrow viewports without touching the saved preference',
   // The persisted preference still drives localStorage and config saves untouched.
   assert.ok(appSource.includes("localStorage.setItem('leftSidebarCollapsed', leftSidebarCollapsed.toString())"));
   assert.ok(appSource.includes("localStorage.setItem('rightSidebarCollapsed', rightSidebarCollapsed.toString())"));
-  // Rendered rails (past the aside refs) use the effective state.
-  const renderRegion = appSource.slice(appSource.indexOf('ref={leftAsideRef}'));
-  assert.ok(renderRegion.includes('isLeftSidebarRailCollapsed'));
-  assert.ok(renderRegion.includes('isRightSidebarRailCollapsed'));
-  assert.ok(renderRegion.includes('width: isLeftSidebarRailCollapsed ? LEFT_SIDEBAR_RAIL_WIDTH'));
+  // Rendered rails use the effective state.
+  const leftSidebarSource = readFileSync('src/components/LeftSidebar.tsx', 'utf8');
+  const rightSidebarSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  assert.ok(leftSidebarSource.includes('isLeftSidebarRailCollapsed'));
+  assert.ok(rightSidebarSource.includes('isRightSidebarRailCollapsed'));
+  assert.ok(leftSidebarSource.includes('width: isLeftSidebarRailCollapsed ? LEFT_SIDEBAR_RAIL_WIDTH'));
+  assert.ok(appSource.includes('<LeftSidebar scope={leftSidebarScope} />'));
+  assert.ok(appSource.includes('<RightSidebar scope={rightSidebarScope} />'));
 });
 
 test('Right sidebar minimum width keeps titlebar controls on a single row', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
   const sidebarSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
-  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 280);
-  assert.equal(RIGHT_SIDEBAR_DEFAULT_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 220);
+  assert.equal(RIGHT_SIDEBAR_COMPACT_BREAKPOINT, 280);
+  assert.equal(RIGHT_SIDEBAR_DEFAULT_WIDTH, RIGHT_SIDEBAR_COMPACT_BREAKPOINT);
   assert.ok(RIGHT_SIDEBAR_MAX_WIDTH > RIGHT_SIDEBAR_MIN_WIDTH);
-  assert.equal(clampRightSidebarWidth(240), RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(clampRightSidebarWidth(200), RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(clampRightSidebarWidth(240), 240);
   assert.equal(clampRightSidebarWidth(RIGHT_SIDEBAR_MIN_WIDTH - 1), RIGHT_SIDEBAR_MIN_WIDTH);
   assert.equal(clampRightSidebarWidth(900), RIGHT_SIDEBAR_MAX_WIDTH);
   assert.equal(clampRightSidebarWidth(Number.NaN), RIGHT_SIDEBAR_DEFAULT_WIDTH);
@@ -1203,6 +1212,10 @@ test('Right sidebar minimum width keeps titlebar controls on a single row', () =
   assert.ok(sidebarSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
   assert.ok(sidebarSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));
   assert.ok(sidebarSource.includes("flex-nowrap justify-end gap-x-0.5"));
+  assert.ok(sidebarSource.includes('RIGHT_SIDEBAR_COMPACT_BREAKPOINT'));
+  assert.ok(sidebarSource.includes('const isCompactTitlebar = !isRightSidebarRailCollapsed && measuredWidth < RIGHT_SIDEBAR_COMPACT_BREAKPOINT;'));
+  assert.ok(sidebarSource.includes("t('tooltip_more_tools')"));
+  assert.ok(sidebarSource.includes('aria-haspopup="menu"'));
   assert.equal(appSource.includes('Math.max(240, Math.min(600'), false);
   assert.ok(appSource.includes('Math.max(RIGHT_SIDEBAR_MIN_WIDTH, Math.min(RIGHT_SIDEBAR_MAX_WIDTH'));
   assert.ok(appSource.includes('const width = restoreRightSidebarWidth(config.rightSidebarWidth);'));
@@ -1210,7 +1223,7 @@ test('Right sidebar minimum width keeps titlebar controls on a single row', () =
 });
 
 test('Active category highlight uses the current accent tint tokens', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const appSource = readFileSync('src/components/LeftSidebar.tsx', 'utf8');
   const start = appSource.indexOf('const isCatActive = activeCategory === cat.id;');
   assert.ok(start >= 0, 'category render block not found');
   const end = appSource.indexOf('if (hotkey) {', start);
@@ -1387,4 +1400,19 @@ test('AppGrid virtualizes large collections, scrolls to the end and mounts keybo
     }
     win.close();
   }
+});
+
+test('Central shortcut hover stays compositor-friendly during cursor sweeps', () => {
+  const gridSource = readFileSync('src/components/AppGrid.tsx', 'utf8');
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+
+  assert.equal(gridSource.includes('backdrop-blur-xl'), false, 'grid cards must not run a backdrop filter per hover frame');
+  assert.ok(gridSource.includes("willChange: 'transform'"), 'grid cards need their own compositor layer');
+  assert.equal(gridSource.includes('transition-[transform,border-color,background-color,box-shadow]'), false,
+    'grid hover transitions must not animate box-shadow');
+  assert.equal(appSource.includes('bg-black/40 backdrop-blur-md'), false,
+    'favorite cards must not run a backdrop filter per hover frame');
+  assert.ok(appSource.includes('[will-change:transform]'), 'favorite cards need their own compositor layer');
+  assert.ok(appSource.includes('if (!moveFrame) moveFrame = window.requestAnimationFrame(applyMove);'),
+    'scrollbar auto-hide mousemove work must be coalesced per animation frame');
 });
