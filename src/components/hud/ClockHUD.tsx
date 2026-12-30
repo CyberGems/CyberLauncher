@@ -79,7 +79,7 @@ export const ClockHUD = ({
       const updated = [item, ...filtered].slice(0, 8);
       try {
         localStorage.setItem('cl_task_history', JSON.stringify(updated));
-      } catch {}
+      } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       return updated;
     });
   };
@@ -88,7 +88,7 @@ export const ClockHUD = ({
     setTaskHistory([]);
     try {
       localStorage.removeItem('cl_task_history');
-    } catch {}
+    } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
   };
 
   const handleRepeatHistoryItem = (item: TaskHistoryItem) => {
@@ -263,7 +263,7 @@ export const ClockHUD = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-scrim/60 backdrop-blur-sm"
           />
           <motion.div 
             ref={panelRef}
@@ -541,8 +541,8 @@ export const ClockHUD = ({
                       </button>
 
                       {isAppDropdownOpen && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-[#070b13] border border-cyan-500/30 rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl max-h-60 overflow-y-auto custom-scrollbar p-1.5">
-                          <div className="sticky -top-1.5 z-10 bg-[#070b13] pt-0.5 pb-1.5 mb-1 border-b border-white/[0.06]">
+                        <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-inset border border-cyan-500/30 rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl max-h-60 overflow-y-auto custom-scrollbar p-1.5">
+                          <div className="sticky -top-1.5 z-10 bg-inset pt-0.5 pb-1.5 mb-1 border-b border-white/[0.06]">
                             <div className="cl-search-field flex items-center gap-1.5 rounded-lg pl-2.5 pr-1.5 py-1">
                               <Search className="cl-search-icon w-3.5 h-3.5 shrink-0" />
                               <input

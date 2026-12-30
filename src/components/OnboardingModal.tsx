@@ -89,7 +89,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           data-no-hide
-          className="fixed inset-0 z-[170] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[170] bg-scrim/80 backdrop-blur-md flex items-center justify-center p-4"
         >
           <motion.form
             ref={panelRef}

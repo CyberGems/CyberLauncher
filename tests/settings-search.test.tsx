@@ -225,14 +225,15 @@ test('blocks marked as skipped stay out of search and clear stale hidden state',
 
 test('the app exposes all six settings tabs to search and preserves Escape priority', () => {
   const source = readFileSync('src/App.tsx', 'utf8');
-  const tabs = [...source.matchAll(/data-settings-search-tab="([a-z]+)"/g)].map(match => match[1]);
+  const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
+  const tabs = [...settingsSource.matchAll(/data-settings-search-tab="([a-z]+)"/g)].map(match => match[1]);
   assert.equal(tabs.length, 6, 'Each of the six settings tabs must be a single indexed section');
   assert.equal(tabs.filter(tab => tab === 'general').length, 1);
   assert.equal(tabs.filter(tab => tab === 'indexer').length, 1);
   assert.deepEqual(new Set(tabs), new Set(['general', 'appearance', 'system', 'cyberbot', 'backup', 'indexer']));
-  const skipStart = source.indexOf('data-settings-search-skip');
+  const skipStart = settingsSource.indexOf('data-settings-search-skip');
   assert.ok(skipStart > 0, 'The indexer header control must be excluded from search');
-  const header = source.slice(skipStart, source.indexOf('</header>', skipStart));
+  const header = settingsSource.slice(skipStart, settingsSource.indexOf('</header>', skipStart));
   assert.ok(header.includes('data-settings-search-skip'), 'The indexer header control must be excluded from search');
   assert.equal(header.includes('data-settings-search-tab'), false);
   assert.match(source, /if \(settingsSearchQuery\) \{\s*setSettingsSearchQuery\(''\)/);

@@ -39,7 +39,7 @@ export const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCoun
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-scrim/60 backdrop-blur-sm"
           />
           <motion.div 
             ref={panelRef}
@@ -136,7 +136,7 @@ export const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCoun
             </div>
 
             {showSuiteRecommendations && (
-              <div className="shrink-0 px-5 py-3 border-t border-cyan-500/10 bg-[#070b13]">
+              <div className="shrink-0 px-5 py-3 border-t border-cyan-500/10 bg-inset">
                 <CyberManagerRecommendation t={t} openExternalUrl={openExternalUrl} />
               </div>
             )}

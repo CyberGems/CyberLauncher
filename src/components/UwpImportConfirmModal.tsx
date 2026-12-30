@@ -55,7 +55,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onCancel}
-      className="absolute inset-0 bg-black/85 backdrop-blur-md rounded-2xl flex items-center justify-center p-4 z-40 border border-cyan-500/15"
+      className="absolute inset-0 bg-scrim/85 backdrop-blur-md rounded-2xl flex items-center justify-center p-4 z-40 border border-cyan-500/15"
     >
       <motion.div
         initial={{ scale: 0.95, y: 10 }}
@@ -75,7 +75,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
           </h2>
 
           <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-black/35 border border-white/10">
-            <div className="w-12 h-12 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+            <div className="w-12 h-12 rounded-xl bg-scrim/50 border border-white/10 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
               {app.icon ? (
                 <img src={app.icon} alt={app.name} className="w-full h-full object-contain" />
               ) : (

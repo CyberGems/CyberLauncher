@@ -41,7 +41,7 @@ export const MissingShortcutModal: React.FC<MissingShortcutModalProps> = ({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         data-no-hide
-        className="fixed inset-0 z-[180] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+        className="fixed inset-0 z-[180] flex items-center justify-center p-4 bg-scrim/70 backdrop-blur-md"
         onClick={() => { if (!isRelinking) onClose(); }}
       >
         <motion.div

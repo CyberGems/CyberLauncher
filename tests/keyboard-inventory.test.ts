@@ -19,6 +19,7 @@ import { SHORTCUT_SHEET_GROUPS } from '../src/keyboardShortcuts';
 // action. Each exemption below names the convention that fixes it.
 
 const appSource = readFileSync('src/App.tsx', 'utf8');
+const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 const mainSource = readFileSync('electron/main.ts', 'utf8');
 
 interface LocalShortcut {
@@ -137,14 +138,15 @@ test('no local chord combines a second modifier beyond the justified exemptions'
 });
 
 test('two-modifier recording stays limited to the three global hotkey fields', () => {
-  const uses = appSource.match(/shortcutFromKeyEvent\(/g) ?? [];
+  const recordingSources = appSource + '\n' + settingsSource;
+  const uses = recordingSources.match(/shortcutFromKeyEvent\(/g) ?? [];
   assert.equal(uses.length, 3, 'new shortcutFromKeyEvent call sites must be reviewed as global hotkeys');
   for (const assignment of [
     'setEditForm(prev => ({ ...prev, shortcut: result.shortcut }))',
     'setActivationShortcut(result.shortcut)',
     'setCyberBotShortcut(result.shortcut)',
   ]) {
-    assert.ok(appSource.includes(assignment), `missing global hotkey recording target: ${assignment}`);
+    assert.ok(recordingSources.includes(assignment), `missing global hotkey recording target: ${assignment}`);
   }
 });
 

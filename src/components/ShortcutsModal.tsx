@@ -152,7 +152,7 @@ export function ShortcutsModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-no-hide
-      className="fixed inset-0 z-[190] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[190] flex items-center justify-center bg-scrim/70 p-4 backdrop-blur-md"
       onClick={(event) => {
         event.stopPropagation();
         onClose();

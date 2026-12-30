@@ -38,12 +38,12 @@ test('ToggleSwitch renders CyberGems suite-standard geometry and states', () => 
 });
 
 test('Settings and onboarding share ToggleSwitch, and update notifications are configured in Settings', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const appSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
   const aboutSource = readFileSync('src/AboutModal.tsx', 'utf8');
   const onboardingSource = readFileSync('src/components/OnboardingModal.tsx', 'utf8');
 
   for (const [name, source] of [
-    ['src/App.tsx', appSource],
+    ['src/components/AppSettingsPanel.tsx', appSource],
     ['src/components/OnboardingModal.tsx', onboardingSource],
   ] as const) {
     assert.ok(source.includes('<ToggleSwitch'), `${name} should use ToggleSwitch`);

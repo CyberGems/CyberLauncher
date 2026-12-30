@@ -48,7 +48,7 @@ function Review() {
             size="sm"
             align="right"
             className="!w-[116px] shrink-0"
-            triggerClassName="bg-[#0f172a]"
+            triggerClassName="bg-panel"
             ariaLabel={t('review_controls_language')}
             value={language}
             onChange={(val) => isLanguageCode(val) && setLanguage(val)}

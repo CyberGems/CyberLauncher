@@ -1,10 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { EscKeyBadge } from './KeyBadge';
 import { useDialogFocusTrap } from './components/useDialogFocusTrap';
+import { computeVirtualWindow } from './virtualWindow';
 import type { TranslationKey } from './locales';
+
+const PALETTE_VIRTUAL_THRESHOLD = 40;
+const PALETTE_OVERSCAN_PX = 240;
+const PALETTE_PADDING_PX = 8;
+const PALETTE_ROW_GAP_PX = 2;
+const PALETTE_GROUP_HEADER_HEIGHT = 27;
+const PALETTE_ROW_HEIGHT_COMPACT = 34;
+const PALETTE_ROW_HEIGHT_DESCRIBED = 49;
 
 export interface CommandPaletteItem {
   id: string;
@@ -49,6 +58,9 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const measuredHeightsRef = useRef(new Map<string, number>());
+  const [, setMeasureVersion] = useState(0);
+  const [viewport, setViewport] = useState({ scrollTop: 0, height: 0 });
   useDialogFocusTrap(dialogRef, isOpen, onClose);
 
   // Filter commands by query (label, description, keywords, group, shortcut)
@@ -73,6 +85,102 @@ export function CommandPalette({
   );
   const firstSelectableIndex = selectableIndices[0] ?? -1;
 
+  const virtualize = rows.length > PALETTE_VIRTUAL_THRESHOLD;
+  const groupStarts = useMemo(
+    () => rows.map((cmd, index) => index === 0 || rows[index - 1].group !== cmd.group),
+    [rows]
+  );
+  const rowSpecs = useMemo(
+    () => rows.map((cmd, index) => ({
+      key: `${cmd.id}:${groupStarts[index] ? 'group' : 'plain'}`,
+      estimatedHeight: (groupStarts[index] ? PALETTE_GROUP_HEADER_HEIGHT : 0)
+        + (cmd.disabledReason || cmd.description ? PALETTE_ROW_HEIGHT_DESCRIBED : PALETTE_ROW_HEIGHT_COMPACT),
+    })),
+    [rows, groupStarts]
+  );
+  const virtualWindow = computeVirtualWindow(
+    rowSpecs,
+    measuredHeightsRef.current,
+    virtualize ? PALETTE_ROW_GAP_PX : 0,
+    Math.max(0, viewport.scrollTop - PALETTE_PADDING_PX),
+    viewport.height,
+    PALETTE_OVERSCAN_PX,
+    activeIndex >= 0 && activeIndex < rows.length ? [activeIndex] : []
+  );
+  const renderStart = virtualize ? virtualWindow.start : 0;
+  const renderEnd = virtualize ? virtualWindow.end : rows.length;
+  const virtualMetricsRef = useRef({ offsets: virtualWindow.offsets, heights: virtualWindow.heights });
+  virtualMetricsRef.current = { offsets: virtualWindow.offsets, heights: virtualWindow.heights };
+
+  const readViewport = useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const next = { scrollTop: list.scrollTop, height: list.clientHeight };
+    setViewport(prev => (
+      Math.abs(prev.scrollTop - next.scrollTop) < 0.5 && Math.abs(prev.height - next.height) < 0.5
+        ? prev
+        : next
+    ));
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    readViewport();
+  }, [isOpen, readViewport]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const list = listRef.current;
+    if (!list) return;
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        readViewport();
+      });
+    };
+    list.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(list);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      list.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      observer?.disconnect();
+    };
+  }, [isOpen, readViewport]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const list = listRef.current;
+    if (!list) return;
+    const measureNodes = () => {
+      let changed = false;
+      for (const node of list.querySelectorAll<HTMLElement>('[data-command-row-measure]')) {
+        const key = node.dataset.commandRowMeasure;
+        if (!key) continue;
+        const height = node.getBoundingClientRect().height;
+        const previous = measuredHeightsRef.current.get(key);
+        if (height > 0 && (previous === undefined || Math.abs(previous - height) > 0.5)) {
+          measuredHeightsRef.current.set(key, height);
+          changed = true;
+        }
+      }
+      if (changed) setMeasureVersion(version => version + 1);
+    };
+
+    if (typeof ResizeObserver === 'undefined') {
+      measureNodes();
+      return;
+    }
+    const observer = new ResizeObserver(measureNodes);
+    for (const node of list.querySelectorAll<HTMLElement>('[data-command-row-measure]')) observer.observe(node);
+    measureNodes();
+    return () => observer.disconnect();
+  }, [isOpen, rows, renderStart, renderEnd, virtualize]);
+
   useEffect(() => {
     if (!isOpen) return;
     setQuery('');
@@ -85,12 +193,29 @@ export function CommandPalette({
     setActiveIndex(firstSelectableIndex);
   }, [query, firstSelectableIndex]);
 
-  useEffect(() => {
-    if (activeIndex < 0) return;
-    listRef.current
-      ?.querySelector(`[data-command-index="${activeIndex}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex]);
+  useLayoutEffect(() => {
+    if (!isOpen || activeIndex < 0) return;
+    const list = listRef.current;
+    if (!list) return;
+    const option = list.querySelector<HTMLElement>(`[data-command-index="${activeIndex}"]`);
+    if (option) {
+      option.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (!virtualize) return;
+    const metrics = virtualMetricsRef.current;
+    const rowTop = metrics.offsets[activeIndex];
+    const rowHeight = metrics.heights[activeIndex];
+    if (rowTop === undefined || rowHeight === undefined) return;
+    const targetTop = PALETTE_PADDING_PX + rowTop;
+    const targetBottom = targetTop + rowHeight;
+    const viewTop = list.scrollTop;
+    const viewBottom = viewTop + list.clientHeight;
+    if (targetTop < viewTop) list.scrollTop = Math.max(0, targetTop);
+    else if (targetBottom > viewBottom) list.scrollTop = Math.max(0, targetBottom - list.clientHeight);
+    else list.scrollTop = Math.max(0, targetTop + rowHeight / 2 - list.clientHeight / 2);
+    readViewport();
+  }, [isOpen, activeIndex, renderStart, renderEnd, virtualize, rows, readViewport]);
 
   const moveActive = (direction: -1 | 1) => {
     if (selectableIndices.length === 0) {
@@ -122,7 +247,7 @@ export function CommandPalette({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
           data-no-hide
-          className="fixed inset-0 z-[140] flex items-start justify-center bg-black/75 backdrop-blur-md px-4 pt-[10vh]"
+          className="fixed inset-0 z-[140] flex items-start justify-center bg-scrim/75 backdrop-blur-md px-4 pt-[10vh]"
           onClick={onClose}
         >
           <motion.div
@@ -207,82 +332,94 @@ export function CommandPalette({
               id="command-palette-listbox"
               role="listbox"
               aria-label={label}
-              className="min-h-0 overflow-y-auto p-2 space-y-0.5 custom-scrollbar"
+              className="min-h-0 overflow-y-auto p-2 custom-scrollbar"
+              style={virtualize ? { overflowAnchor: 'none' } : undefined}
             >
               {rows.length === 0 ? (
                 <div role="status" className="px-4 py-12 text-center text-sm text-slate-400">
                   {noResults}
                 </div>
               ) : (
-                rows.map((cmd, index) => {
-                  const startsGroup = index === 0 || rows[index - 1].group !== cmd.group;
-                  const selected = index === activeIndex;
+                <div
+                  role="presentation"
+                  className="flex flex-col gap-0.5"
+                  style={virtualize ? {
+                    paddingTop: `${virtualWindow.topPad}px`,
+                    paddingBottom: `${virtualWindow.bottomPad}px`,
+                  } : undefined}
+                >
+                  {rows.slice(renderStart, renderEnd).map((cmd, offset) => {
+                    const index = renderStart + offset;
+                    const startsGroup = groupStarts[index];
+                    const selected = index === activeIndex;
+                    const measureKey = rowSpecs[index].key;
 
-                  return (
-                    <div key={cmd.id} role="presentation">
-                      {startsGroup && (
-                        <div
-                          role="presentation"
-                          className="px-3 pb-1.5 pt-3 text-[11px] font-cyber font-bold uppercase tracking-wider text-cyan-400/80 flex items-center gap-2 first:pt-1"
+                    return (
+                      <div key={cmd.id} role="presentation" data-command-row-measure={measureKey}>
+                        {startsGroup && (
+                          <div
+                            role="presentation"
+                            className="px-3 pb-1.5 pt-3 text-[11px] font-cyber font-bold uppercase tracking-wider text-cyan-400/80 flex items-center gap-2 first:pt-1"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/80 shadow-[0_0_6px_#22d3ee]" />
+                            <span>{cmd.group}</span>
+                          </div>
+                        )}
+                        <button
+                          id={`command-palette-option-${index}`}
+                          data-command-index={index}
+                          type="button"
+                          role="option"
+                          tabIndex={-1}
+                          aria-selected={selected}
+                          aria-disabled={cmd.disabled || undefined}
+                          disabled={cmd.disabled}
+                          onMouseEnter={() => {
+                            if (!cmd.disabled) setActiveIndex(index);
+                          }}
+                          onClick={() => run(cmd)}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-all cursor-pointer border ${
+                            cmd.disabled
+                              ? 'cursor-not-allowed text-slate-400 border-transparent opacity-60'
+                              : selected
+                              ? 'bg-cyan-500/15 border-cyan-400/40 text-white shadow-[0_0_12px_rgba(34,211,238,0.15)]'
+                              : 'text-slate-300 border-transparent hover:bg-white/[0.04] hover:text-white'
+                          }`}
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400/80 shadow-[0_0_6px_#22d3ee]" />
-                          <span>{cmd.group}</span>
-                        </div>
-                      )}
-                      <button
-                        id={`command-palette-option-${index}`}
-                        data-command-index={index}
-                        type="button"
-                        role="option"
-                        tabIndex={-1}
-                        aria-selected={selected}
-                        aria-disabled={cmd.disabled || undefined}
-                        disabled={cmd.disabled}
-                        onMouseEnter={() => {
-                          if (!cmd.disabled) setActiveIndex(index);
-                        }}
-                        onClick={() => run(cmd)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-all cursor-pointer border ${
-                          cmd.disabled
-                            ? 'cursor-not-allowed text-slate-400 border-transparent opacity-60'
-                            : selected
-                            ? 'bg-cyan-500/15 border-cyan-400/40 text-white shadow-[0_0_12px_rgba(34,211,238,0.15)]'
-                            : 'text-slate-300 border-transparent hover:bg-white/[0.04] hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {cmd.icon && (
-                            <div
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform ${
-                                selected
-                                  ? 'bg-cyan-500/25 border-cyan-400/50 text-cyan-300 scale-105 shadow-[0_0_8px_rgba(34,211,238,0.3)]'
-                                  : 'bg-white/5 border-white/10 text-slate-400'
-                              }`}
-                            >
-                              {cmd.icon}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-semibold truncate leading-tight">
-                              {cmd.label}
-                            </div>
-                            {(cmd.disabledReason || cmd.description) && (
-                              <div className="text-[11px] truncate mt-0.5 leading-tight text-slate-400">
-                                {cmd.disabledReason || cmd.description}
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            {cmd.icon && (
+                              <div
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-transform ${
+                                  selected
+                                    ? 'bg-cyan-500/25 border-cyan-400/50 text-cyan-300 scale-105 shadow-[0_0_8px_rgba(34,211,238,0.3)]'
+                                    : 'bg-white/5 border-white/10 text-slate-400'
+                                }`}
+                              >
+                                {cmd.icon}
                               </div>
                             )}
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold truncate leading-tight">
+                                {cmd.label}
+                              </div>
+                              {(cmd.disabledReason || cmd.description) && (
+                                <div className="text-[11px] truncate mt-0.5 leading-tight text-slate-400">
+                                  {cmd.disabledReason || cmd.description}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
 
-                        {cmd.shortcut && !cmd.disabled && (
-                          <kbd className="keyboard-hint shrink-0 text-[11px]">
-                            {cmd.shortcut}
-                          </kbd>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })
+                          {cmd.shortcut && !cmd.disabled && (
+                            <kbd className="keyboard-hint shrink-0 text-[11px]">
+                              {cmd.shortcut}
+                            </kbd>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 

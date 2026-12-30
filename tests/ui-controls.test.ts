@@ -23,6 +23,9 @@ import { MissingShortcutModal } from '../src/components/MissingShortcutModal';
 import { CommandPalette } from '../src/CommandPalette';
 import { CyberBotPrompt } from '../src/components/companion/CyberBotPrompt';
 import { TextFieldContextMenu } from '../src/components/TextFieldContextMenu';
+import { computeVirtualWindow } from '../src/virtualWindow';
+import { AppGrid, buildAppGridRows } from '../src/components/AppGrid';
+import type { LauncherApp } from '../shared/defaultApps';
 import { isValidShortcut, shortcutFromKeyEvent } from '../shared/shortcuts';
 
 test('CustomSelect renders accessible combobox trigger without native select element', () => {
@@ -449,11 +452,12 @@ test('About and missing-shortcut dialogs expose dialog semantics', () => {
 
 test('Launcher drawers and category dialogs use the shared focus trap', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
   const systemHudSource = readFileSync('src/components/hud/SystemHUD.tsx', 'utf8');
   const storageHudSource = readFileSync('src/components/hud/StorageHUD.tsx', 'utf8');
   const clockHudSource = readFileSync('src/components/hud/ClockHUD.tsx', 'utf8');
   const labelledBySource: Record<string, string> = {
-    'settings-title': appSource,
+    'settings-title': settingsSource,
     'app-drawer-title': appSource,
     'add-category-title': appSource,
     'edit-category-title': appSource,
@@ -815,11 +819,8 @@ test('Tray menu exposes the floating CyberBot as a persisted enable toggle', () 
 });
 
 test('Informative secondary text keeps slate-400 contrast in Settings and the palette', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
-  const settingsStart = appSource.indexOf('settings-panel');
-  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
-  assert.ok(settingsStart > 0 && settingsEnd > settingsStart, 'settings region markers must exist');
-  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  const settingsRegion = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
+  assert.ok(settingsRegion.includes('settings-panel'), 'settings component must render the panel');
   assert.equal(settingsRegion.includes('text-slate-500'), false, 'Settings descriptions must not use slate-500');
   assert.equal(settingsRegion.includes('text-slate-600'), false, 'Settings descriptions must not use slate-600');
   assert.ok(settingsRegion.includes('text-slate-400'));
@@ -862,9 +863,7 @@ test('UI text keeps an 11px floor in renderer and tray stylesheets', () => {
 
 test('Settings tabs expose tablist/tabpanel semantics and keyboard navigation', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  const settingsStart = appSource.indexOf('settings-panel');
-  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
-  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  const settingsRegion = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 
   assert.ok(settingsRegion.includes('role="tablist" aria-orientation="vertical" aria-labelledby="settings-title"'));
   assert.ok(settingsRegion.includes('role="tab"'));
@@ -884,10 +883,7 @@ test('Settings tabs expose tablist/tabpanel semantics and keyboard navigation', 
 });
 
 test('Settings sections share one wrapping header and accent-token selection states', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
-  const settingsStart = appSource.indexOf('settings-panel');
-  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
-  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  const settingsRegion = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 
   assert.equal(settingsRegion.includes('blue-'), false, 'Settings panel must not hardcode blue utilities');
   assert.equal(settingsRegion.includes('rgba(59,130,246'), false, 'Settings panel must not hardcode blue glow literals');
@@ -925,38 +921,116 @@ test('Settings sections share one wrapping header and accent-token selection sta
 });
 
 test('Settings navigation stacks into a tab bar on narrow windows', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsRegion = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 
-  assert.ok(appSource.includes('className="flex flex-col md:flex-row flex-1 min-h-0"'));
-  assert.ok(appSource.includes('w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r'));
-  assert.ok(appSource.includes('flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto'));
-  assert.ok(appSource.includes('border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap'));
+  assert.ok(settingsRegion.includes('className="flex flex-col md:flex-row flex-1 min-h-0"'));
+  assert.ok(settingsRegion.includes('w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r'));
+  assert.ok(settingsRegion.includes('flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto'));
+  assert.ok(settingsRegion.includes('border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap'));
   // Very narrow windows: tighter content padding and single-column pickers.
-  assert.ok(appSource.includes('className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0'));
-  const settingsStart = appSource.indexOf('settings-panel');
-  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
-  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  assert.ok(settingsRegion.includes('className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0'));
   assert.ok((settingsRegion.match(/grid-cols-1 min-\[420px\]:grid-cols-2/g) ?? []).length >= 2);
 });
 
 test('Settings text-card grids stack to one column on narrow windows', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
-  const settingsStart = appSource.indexOf('settings-panel');
-  const settingsEnd = appSource.indexOf('ADD CATEGORY MODAL');
-  const settingsRegion = appSource.slice(settingsStart, settingsEnd);
+  const settingsRegion = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 
   assert.ok(settingsRegion.includes('grid grid-cols-1 sm:grid-cols-2 gap-4'), 'indexer stats cards must stack when narrow');
   assert.equal(settingsRegion.includes('grid grid-cols-2 gap-4'), false, 'no fixed two-column text grid may remain in Settings');
 });
 
 test('Main grid cannot overflow its container and the footer date yields on narrow windows', () => {
+  const gridSource = readFileSync('src/components/AppGrid.tsx', 'utf8');
   const appSource = readFileSync('src/App.tsx', 'utf8');
 
-  assert.ok(appSource.includes('minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr)'));
-  assert.ok(appSource.includes('minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr)'));
+  assert.ok(gridSource.includes('minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr)'));
+  assert.ok(gridSource.includes('minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr)'));
+  assert.ok(gridSource.includes('data-grid-columns={columns}'));
+  assert.ok(appSource.includes('<AppGrid'));
 
   const dateBlock = appSource.slice(appSource.indexOf('const dateStr'), appSource.indexOf('const dateStr') + 1400);
   assert.ok(dateBlock.includes('hidden sm:inline'), 'footer date must hide below sm instead of clipping');
+});
+
+test('virtual window keeps rendered rows bounded while preserving offsets and nearby active rows', () => {
+  const rows = Array.from({ length: 200 }, (_, index) => ({
+    key: `row-${index}`,
+    estimatedHeight: 40,
+  }));
+  const gap = 4;
+  const measured = new Map<string, number>([['row-0', 64]]);
+
+  const top = computeVirtualWindow(rows, measured, gap, 0, 400, 80);
+  assert.equal(top.start, 0);
+  assert.ok(top.end > 0 && top.end < 40, 'top window stays far below the full row count');
+  assert.equal(top.topPad, 0);
+  assert.ok(top.bottomPad > 0);
+  assert.equal(top.heights[0], 64, 'measured height replaces the estimate');
+  assert.equal(top.totalHeight, 64 + (199 * 40) + (199 * gap));
+
+  const middleScroll = 6000;
+  const middle = computeVirtualWindow(rows, measured, gap, middleScroll, 400, 80);
+  assert.ok(middle.start > 0 && middle.end < 200, 'middle window renders only visible rows');
+  const renderedHeight = middle.offsets[middle.end - 1] + middle.heights[middle.end - 1] - middle.offsets[middle.start];
+  assert.ok(renderedHeight < middleScroll + 900);
+  assert.ok(middle.offsets[middle.start] >= middleScroll - 80);
+  assert.equal(
+    middle.topPad + renderedHeight + middle.bottomPad,
+    middle.totalHeight,
+    'padding and rendered rows reconstruct the full scroll height',
+  );
+
+  const nearby = computeVirtualWindow(rows, measured, gap, 0, 400, 0, [middle.start]);
+  assert.equal(nearby.start, 0, 'far active rows do not expand the window across hundreds of rows');
+  const forced = computeVirtualWindow(rows, measured, gap, 0, 400, 0, [9]);
+  assert.ok(forced.end > 9, 'nearby keyboard targets are mounted for scrollIntoView');
+});
+
+test('app grid rows group list views by letter and map every app index to a row', () => {
+  const apps = ['Alpha', 'Atlas', 'Bravo', 'Charlie', 'Delta'].map((name, index) => ({
+    id: index + 1,
+    name,
+    category: 'tools',
+    path: name,
+    usage: 0,
+  })) as LauncherApp[];
+  const { rows, appIndexToRow } = buildAppGridRows(apps, 3, 'list');
+  const kinds = rows.map(row => row.kind);
+  assert.deepEqual(kinds, ['header', 'apps', 'header', 'apps', 'header', 'apps', 'header', 'apps']);
+  assert.deepEqual(appIndexToRow, [1, 1, 3, 5, 7]);
+  const grid = buildAppGridRows(apps, 2, 'grid');
+  assert.equal(grid.rows.length, 3);
+  assert.deepEqual(grid.appIndexToRow, [0, 0, 1, 1, 2]);
+});
+
+test('CommandPalette virtualizes large command lists and keeps option ids for the active row', () => {
+  const commands = Array.from({ length: 150 }, (_, index) => ({
+    id: `cmd-${index}`,
+    group: index < 75 ? 'General' : 'Tools',
+    label: `Command ${index}`,
+    description: index % 2 === 0 ? 'Described command' : undefined,
+    onSelect: () => { },
+  }));
+  const markup = renderToStaticMarkup(
+    React.createElement(CommandPalette, {
+      t: (key) => translations.en[key],
+      isOpen: true,
+      onClose: () => { },
+      label: 'Commands',
+      placeholder: 'Search commands',
+      noResults: 'No results',
+      navigateHint: 'Navigate',
+      executeHint: 'Run',
+      closeHint: 'Close',
+      commands,
+    })
+  );
+  const renderedOptions = markup.match(/role="option"/g) ?? [];
+  assert.ok(renderedOptions.length > 0 && renderedOptions.length < 40, `expected a bounded window, got ${renderedOptions.length}`);
+  assert.ok(markup.includes('id="command-palette-option-0"'));
+  assert.ok(!markup.includes('id="command-palette-option-149"'));
+  assert.ok(markup.includes('aria-activedescendant="command-palette-option-0"'));
+  assert.match(markup, /padding-bottom:\s*\d{3,}px/);
 });
 
 test('Tooltip, terminal, controls and clock use surface-aware component tokens', () => {
@@ -1109,3 +1183,97 @@ test('Search fields share the suite highlight pattern and clear actions keep foc
   }
 });
 
+
+
+test('AppGrid virtualizes large collections, scrolls to the end and mounts keyboard targets', async () => {
+  const win = new Window({ url: 'http://localhost' });
+  const globals = ['window', 'document', 'navigator', 'HTMLElement', 'Node', 'Event', 'requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'];
+  const previous = globals.map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  for (const key of globals) {
+    let value;
+    if (key === 'IS_REACT_ACT_ENVIRONMENT') value = true;
+    else if (key === 'requestAnimationFrame') value = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
+    else if (key === 'cancelAnimationFrame') value = (id: ReturnType<typeof setTimeout>) => clearTimeout(id);
+    else value = (win as any)[key];
+    Object.defineProperty(globalThis, key, { value, writable: true, configurable: true });
+  }
+  const doc = win.document as unknown as Document;
+  const scrollEl = doc.createElement('div');
+  doc.body.append(scrollEl);
+  const host = doc.createElement('div');
+  doc.body.append(host);
+  const proto = (win as any).HTMLElement.prototype;
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return 1000; } });
+  Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return 400; } });
+  proto.getBoundingClientRect = function () {
+    if (this === scrollEl) return { x: 0, y: 0, top: 0, left: 0, right: 1000, bottom: 400, width: 1000, height: 400, toJSON() {} };
+    if (this.hasAttribute?.('data-grid-columns')) return { x: 0, y: 0, top: -scrollEl.scrollTop, left: 0, right: 1000, bottom: -scrollEl.scrollTop, width: 1000, height: 0, toJSON() {} };
+    if (this.hasAttribute?.('data-grid-row-measure')) return { x: 0, y: 0, top: 0, left: 0, right: 1000, bottom: 102, width: 1000, height: 102, toJSON() {} };
+    return { x: 0, y: 0, top: 0, left: 0, right: 1000, bottom: 0, width: 1000, height: 0, toJSON() {} };
+  };
+  proto.scrollIntoView = function () {};
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(host);
+  const apps = Array.from({ length: 240 }, (_, index) => ({
+    id: index + 1,
+    name: 'App ' + String(index + 1).padStart(3, '0'),
+    category: 'tools',
+    path: 'C:\\App' + index + '.exe',
+    usage: 0,
+    color: 'text-cyan-400',
+  })) as LauncherApp[];
+  const scrollRootRef = { current: scrollEl as unknown as HTMLDivElement };
+  const gridRef = { current: null as HTMLDivElement | null };
+  const props = {
+    apps,
+    viewMode: 'grid' as const,
+    cardScale: 100,
+    scopeKey: 'all',
+    t: (key: keyof typeof translations.en) => translations.en[key] ?? key,
+    getAppCategoryLabel: () => 'Tools',
+    favoriteIds: [] as number[],
+    brokenAppIds: new Map<number, 'uwp' | 'normal'>(),
+    launchingAppIds: new Set<number>(),
+    newlyAddedAppId: null as number | null,
+    keyboardNav: null as { section: 'favorites' | 'apps'; index: number } | null,
+    contextMenuAppId: null as number | null,
+    gridRef,
+    scrollRootRef,
+    onLaunchApp: () => { },
+    onContextMenu: () => { },
+    onClearKeyboardNav: () => { },
+  };
+  try {
+    await act(async () => { root.render(React.createElement(AppGrid, props as any)); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); });
+    assert.ok(gridRef.current, 'grid container should mount');
+    const columns = Number(gridRef.current!.dataset.gridColumns);
+    assert.ok(columns > 1, 'columns should be measured from the container width');
+    const initialCards = host.querySelectorAll('[data-app-card="true"]');
+    assert.ok(initialCards.length > 0 && initialCards.length < 140, 'initial window must be bounded, got ' + initialCards.length);
+    assert.equal(host.querySelector('[data-app-id="240"]'), null, 'far bottom app must not render yet');
+
+    await act(async () => {
+      scrollEl.scrollTop = 100000;
+      scrollEl.dispatchEvent(new (win as any).Event('scroll'));
+      await new Promise(resolve => setTimeout(resolve, 60));
+    });
+    assert.ok(host.querySelector('[data-app-id="240"]'), 'last app renders after scrolling to the end');
+    assert.ok(host.querySelectorAll('[data-app-card="true"]').length < 140, 'window stays bounded after scrolling');
+
+    await act(async () => {
+      root.render(React.createElement(AppGrid, { ...props, keyboardNav: { section: 'apps', index: 120 } } as any));
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
+    assert.ok(host.querySelector('[data-app-id="121"]'), 'keyboard navigation mounts its target row');
+    assert.ok(scrollEl.scrollTop > 0, 'keyboard navigation moves the scroll viewport');
+  } finally {
+    await act(async () => root.unmount());
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete (globalThis as any)[key];
+    }
+    win.close();
+  }
+});

@@ -28,7 +28,7 @@ function readInitialCount(): number {
   const legacyCount = savedDate === new Date(now).toDateString() && Number.isFinite(parsedLegacy) ? parsedLegacy : 0;
   if (legacyCount > 0) {
     const seeded = Array(legacyCount).fill(now);
-    try { localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(seeded)); } catch {}
+    try { localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(seeded)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     return legacyCount;
   }
   return 0;
@@ -42,17 +42,17 @@ export function useDailyLaunchCount() {
     const now = Date.now();
     const timestamps = readLaunchTimestamps(now);
     timestamps.push(now);
-    try { localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(timestamps)); } catch {}
+    try { localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(timestamps)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     setDailyLaunchCount(timestamps.length);
   }, []);
 
   const resetDailyLaunchCount = useCallback(() => {
-    try { localStorage.removeItem(TIMESTAMPS_KEY); } catch {}
+    try { localStorage.removeItem(TIMESTAMPS_KEY); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     setDailyLaunchCount(0);
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem(LEGACY_COUNT_KEY, dailyLaunchCount.toString()); } catch {}
+    try { localStorage.setItem(LEGACY_COUNT_KEY, dailyLaunchCount.toString()); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
   }, [dailyLaunchCount]);
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function useDailyLaunchCount() {
             localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(valid));
           }
         }
-      } catch {}
+      } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       setDailyLaunchCount(previous => previous === valid.length ? previous : valid.length);
     };
     const interval = setInterval(refresh24hCount, 60000);
