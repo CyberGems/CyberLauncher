@@ -429,6 +429,8 @@
   "search_results_searching": "SUCHE...",
   "search_results_empty": "KEINE TREFFER",
   "search_results_empty_hint": "Schreibweise prüfen oder anderen Begriff / Filter versuchen",
+  "search_indexer_disabled_hint": "Aktiviere den Dateiindexer in den Einstellungen, um zu suchen",
+  "search_retry": "Erneut versuchen",
   "search_indexing": "Index wird durchsucht...",
   "search_nav_hint": "↑↓ navigieren · ←→ Menü · Ctrl+←/→ Filter · Enter öffnen · Esc Menü schließen",
   "search_action_open_folder": "Ordner im Explorer öffnen",

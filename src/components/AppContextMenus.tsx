@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ExternalLink, EyeOff, FolderOpen, Minus, Pencil, PenBox, Play, Plus, RotateCcw,
-  Settings, Star, Timer, Trash2, Upload, X,
+  Copy, ExternalLink, EyeOff, FolderOpen, Minus, Pencil, PenBox, Play, Plus, RotateCcw,
+  Scissors, Settings, Star, Timer, Trash2, X,
 } from 'lucide-react';
 import { resolveCategoryStorageValue } from '../../shared/categories';
+import { buildShortcutFromSearchResult, findSearchResultShortcut } from '../searchResultApp';
 
 export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
   const {
     appContextMenuRef,
+    apps,
     categoryContextMenu,
     categoryContextMenuRef,
     confirmBeforeDeletingApps,
@@ -17,6 +19,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
     footerContextMenu,
     footerContextMenuRef,
     getCatDisplayName,
+    getUncategorizedStorageName,
     handleLaunchExternalItem,
     handleRefreshSingleAppIcon,
     handleRemoveSingleRecent,
@@ -53,6 +56,26 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
     categories,
     language,
   } = scope;
+
+  const pinSystemResult = (item: any, target: 'favorites' | 'taskbar') => {
+    const existing = findSearchResultShortcut(apps, item);
+    const appId = existing?.id ?? Date.now();
+    if (!existing) {
+      const newApp = {
+        ...buildShortcutFromSearchResult(item, getUncategorizedStorageName(), appId),
+        icon: 'Package',
+      };
+      setApps((prev: any[]) => findSearchResultShortcut(prev, item) ? prev : [...prev, newApp]);
+    }
+    if (target === 'favorites') {
+      setFavoriteIds((prev: number[]) => prev.includes(appId) ? prev : [...prev, appId]);
+      setNotification({ message: t('notif_pinned_favorites'), type: 'success' });
+    } else {
+      setTaskbarAppIds((prev: number[]) => prev.includes(appId) ? prev : [...prev, appId]);
+      setNotification({ message: t('notif_pinned_taskbar'), type: 'success' });
+    }
+    setSystemContextMenu(null);
+  };
 
   return (
     <>
@@ -330,7 +353,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                 systemContextMenuIndex === 1 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
               }`}
             >
-              {t('ctx_copy')} <Upload className="w-4 h-4 ml-2 text-slate-400" />
+              {t('ctx_copy')} <Copy className="w-4 h-4 ml-2 text-slate-400" />
             </button>
 
             {/* Cortar */}
@@ -349,7 +372,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                 systemContextMenuIndex === 2 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
               }`}
             >
-              {t('ctx_cut')} <Minus className="w-4 h-4 ml-2 text-slate-400" />
+              {t('ctx_cut')} <Scissors className="w-4 h-4 ml-2 text-slate-400" />
             </button>
 
             {/* Copiar Ruta completa al Portapapeles */}
@@ -381,36 +404,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
             <button role="menuitem"
               data-system-menu-index={4}
               onMouseEnter={() => setSystemContextMenuIndex(4)}
-              onClick={() => {
-                const appId = Date.now();
-                const newApp = {
-                  id: appId,
-                  name: systemContextMenu.item.name.replace(/\.[^/.]+$/, ""),
-                  path: systemContextMenu.item.path,
-                  icon: systemContextMenu.item.icon || '',
-                  category: 'all',
-                  shortcut: '',
-                  isAdmin: false,
-                  isFavorite: true,
-                };
-                // @ts-ignore
-                setApps(prev => {
-                  if (prev.some(a => a.path === newApp.path)) {
-                    const existing = prev.find(a => a.path === newApp.path);
-                    if (existing && !favoriteIds.includes(existing.id)) {
-                      setFavoriteIds(f => [...f, existing.id]);
-                    }
-                    return prev;
-                  }
-                  setFavoriteIds(f => [...f, appId]);
-                  return [...prev, newApp];
-                });
-                setNotification({
-                  message: t('notif_pinned_favorites'),
-                  type: 'success'
-                });
-                setSystemContextMenu(null);
-              }}
+              onClick={() => pinSystemResult(systemContextMenu.item, 'favorites')}
               className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
                 systemContextMenuIndex === 4 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
               }`}
@@ -422,36 +416,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
             <button role="menuitem"
               data-system-menu-index={5}
               onMouseEnter={() => setSystemContextMenuIndex(5)}
-              onClick={() => {
-                const appId = Date.now();
-                const newApp = {
-                  id: appId,
-                  name: systemContextMenu.item.name.replace(/\.[^/.]+$/, ""),
-                  path: systemContextMenu.item.path,
-                  icon: systemContextMenu.item.icon || '',
-                  category: 'all',
-                  shortcut: '',
-                  isAdmin: false,
-                  isFavorite: false,
-                };
-                // @ts-ignore
-                setApps(prev => {
-                  if (prev.some(a => a.path === newApp.path)) {
-                    const existing = prev.find(a => a.path === newApp.path);
-                    if (existing && !taskbarAppIds.includes(existing.id)) {
-                      setTaskbarAppIds(t => [...t, existing.id]);
-                    }
-                    return prev;
-                  }
-                  setTaskbarAppIds(t => [...t, appId]);
-                  return [...prev, newApp];
-                });
-                setNotification({
-                  message: t('notif_pinned_taskbar'),
-                  type: 'success'
-                });
-                setSystemContextMenu(null);
-              }}
+              onClick={() => pinSystemResult(systemContextMenu.item, 'taskbar')}
               className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
                 systemContextMenuIndex === 5 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
               }`}

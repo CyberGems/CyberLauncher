@@ -104,8 +104,9 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                   as="div"
                   key={`taskbar-${app.id}`}
                   value={id}
-                  className="relative flex-shrink-0 touch-none"
-                  whileHover={{ scale: 1.05, y: -1 }}
+                  className={`relative flex-shrink-0 touch-none [will-change:transform] transition-[scale,translate] duration-150 ease-out ${
+                    isBeingDragged ? '' : 'hover:scale-105 hover:-translate-y-px'
+                  }`}
                   whileDrag={{
                     scale: 1.12,
                     zIndex: 60,
@@ -153,7 +154,7 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                     >
                       <div
                         data-taskbar-icon
-                        className={`w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center ${app.color} group-hover:bg-white/10 transition-all`}
+                        className={`w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center ${app.color} group-hover:bg-white/10 transition-colors`}
                       >
                         {isTaskbarLaunching ? (
                           <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-4 h-4 animate-spin text-cyan-300" />

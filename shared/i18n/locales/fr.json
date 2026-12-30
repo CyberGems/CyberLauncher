@@ -429,6 +429,8 @@
   "search_results_searching": "RECHERCHE...",
   "search_results_empty": "AUCUN RÉSULTAT",
   "search_results_empty_hint": "Vérifiez l’orthographe ou essayez un autre terme / filtre",
+  "search_indexer_disabled_hint": "Activez l'indexeur de fichiers dans les paramètres pour rechercher",
+  "search_retry": "Réessayer",
   "search_indexing": "Recherche dans l’index...",
   "search_nav_hint": "↑↓ naviguer · ←→ menu · Ctrl+←/→ filtre · Enter ouvrir · Esc fermer le menu",
   "search_action_open_folder": "Ouvrir le dossier dans l’Explorateur",

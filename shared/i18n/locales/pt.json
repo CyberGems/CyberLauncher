@@ -429,6 +429,8 @@
   "search_results_searching": "PESQUISANDO...",
   "search_results_empty": "NENHUM RESULTADO",
   "search_results_empty_hint": "Confira a escrita ou tente outro termo / filtro",
+  "search_indexer_disabled_hint": "Ative o indexador de arquivos nas configurações para pesquisar",
+  "search_retry": "Tentar novamente",
   "search_indexing": "Pesquisando no índice...",
   "search_nav_hint": "↑↓ navegar · ←→ menu · Ctrl+←/→ filtro · Enter abrir · Esc fechar menu",
   "search_action_open_folder": "Abrir pasta no Explorador",
