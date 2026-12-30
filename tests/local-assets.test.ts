@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   imageMimeTypeForPath,
   isPathWithinRoots,
+  localResourceCacheControl,
   resolveAllowedImagePath,
 } from '../electron/local-assets';
 
@@ -61,4 +62,17 @@ test('resolveAllowedImagePath rejects a symlink that escapes the allowed root', 
     return;
   }
   assert.equal(resolveAllowedImagePath(link, [allowed]), null);
+});
+
+test('localResourceCacheControl keeps icon-cache responses immutable and revalidates other assets', () => {
+  const { allowed, image } = fixture();
+  const iconCache = path.join(allowed, 'icon-cache');
+  fs.mkdirSync(iconCache);
+  const cachedIcon = path.join(iconCache, 'abc.png');
+  fs.writeFileSync(cachedIcon, 'png');
+  assert.equal(localResourceCacheControl(cachedIcon, iconCache), 'public, max-age=31536000, immutable');
+  assert.equal(localResourceCacheControl(image, iconCache), 'no-cache');
+  const mainSource = fs.readFileSync('electron/main.ts', 'utf8');
+  assert.ok(mainSource.includes('localResourceCacheControl(resolved, getIconCacheDir())'));
+  assert.equal(mainSource.includes("'Cache-Control': 'no-cache'"), false);
 });

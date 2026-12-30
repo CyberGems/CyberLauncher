@@ -30,8 +30,10 @@ import {
   RIGHT_SIDEBAR_MIN_WIDTH,
   clampLeftSidebarWidth,
   clampRightSidebarWidth,
+  restoreRightSidebarWidth,
 } from '../src/sidebarLayout';
 import { AppGrid, buildAppGridRows } from '../src/components/AppGrid';
+import { preloadAppIcons } from '../src/components/AppIcon';
 import type { LauncherApp } from '../shared/defaultApps';
 import { isValidShortcut, shortcutFromKeyEvent } from '../shared/shortcuts';
 
@@ -329,7 +331,7 @@ test('Tray pin tip only offers the dismissal checkbox and persists it on automat
 });
 
 test('Launcher controls that remove the focus outline keep a visible focus indicator', () => {
-  for (const path of ['src/App.tsx', 'src/components/AppConfirmModals.tsx', 'src/components/companion/CyberSpeechBubble.tsx']) {
+  for (const path of ['src/App.tsx', 'src/components/RightSidebar.tsx', 'src/components/Taskbar.tsx', 'src/components/AppDrawer.tsx', 'src/components/AppConfirmModals.tsx', 'src/components/companion/CyberSpeechBubble.tsx']) {
     const source = readFileSync(path, 'utf8');
     const offenders = source.split('\n')
       .map((line, index) => ({ line, number: index + 1 }))
@@ -343,7 +345,12 @@ test('Launcher controls that remove the focus outline keep a visible focus indic
 });
 
 test('Titlebar and list toggles carry explicit names and pressed state', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8') + readFileSync('src/components/AppDrawer.tsx', 'utf8');
+  const appSource = [
+    'src/App.tsx',
+    'src/components/RightSidebar.tsx',
+    'src/components/Taskbar.tsx',
+    'src/components/AppDrawer.tsx',
+  ].map((file) => readFileSync(file, 'utf8')).join('\n');
 
   assert.ok(appSource.includes('aria-pressed={isAlwaysOnTop}'));
   assert.ok(appSource.includes("aria-label={isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on')}"));
@@ -628,11 +635,12 @@ test('CommandPalette traps focus and exposes a labelled dialog', () => {
 
 test('Power menu, system search and terminal expose keyboard and screen reader access', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const taskbarSource = readFileSync('src/components/Taskbar.tsx', 'utf8');
   const terminalSource = readFileSync('src/CyberTerminal.tsx', 'utf8');
   assert.ok(appSource.includes('useMenuKeyboard(powerMenuListRef, isPowerMenuOpen, () => setIsPowerMenuOpen(false), powerMenuButtonRef)'));
-  assert.ok(appSource.includes('aria-haspopup="menu"'));
-  assert.ok(appSource.includes('aria-expanded={isPowerMenuOpen}'));
-  assert.ok(appSource.includes('id="power-menu"'));
+  assert.ok(taskbarSource.includes('aria-haspopup="menu"'));
+  assert.ok(taskbarSource.includes('aria-expanded={isPowerMenuOpen}'));
+  assert.ok(taskbarSource.includes('id="power-menu"'));
   assert.ok(appSource.includes('aria-label={t(\'ctx_menu_label\')}'));
   assert.ok(appSource.includes("role={notification?.type === 'error' ? 'alert' : 'status'}"));
   assert.ok(appSource.includes('aria-live={notification?.type === \'error\' ? \'assertive\' : \'polite\'}'));
@@ -1041,6 +1049,53 @@ test('CommandPalette virtualizes large command lists and keeps option ids for th
   assert.match(markup, /padding-bottom:\s*\d{3,}px/);
 });
 
+
+test('AppIcon preload warms each unique icon URL once and skips unsupported sources', () => {
+  const imageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Image');
+  const constructed: string[] = [];
+  let decodeCalls = 0;
+  class FakeImage {
+    decoding = '';
+    src = '';
+    constructor() {
+      const originalSrc = this.src;
+      Object.defineProperty(this, 'src', {
+        configurable: true,
+        get: () => originalSrc,
+        set: (value: string) => {
+          constructed.push(value);
+        },
+      });
+    }
+    decode() {
+      decodeCalls += 1;
+      return Promise.resolve();
+    }
+  }
+  Object.defineProperty(globalThis, 'Image', { value: FakeImage, configurable: true, writable: true });
+  try {
+    const apps = [
+      { iconPath: 'local-resource:///C:/icons/unique-a.png?t=1' },
+      { iconPath: 'local-resource:///C:/icons/unique-b.png?t=2' },
+      { iconPath: 'local-resource:///C:/icons/unique-a.png?t=1' },
+      { iconPath: 'https://example.com/remote.png' },
+      { iconPath: '' },
+    ];
+    preloadAppIcons(apps);
+    preloadAppIcons(apps);
+    assert.deepEqual(constructed, [
+      'local-resource:///C:/icons/unique-a.png?t=1',
+      'local-resource:///C:/icons/unique-b.png?t=2',
+    ]);
+    assert.equal(decodeCalls, 2);
+    const appSource = readFileSync('src/App.tsx', 'utf8');
+    assert.ok(appSource.includes('preloadAppIcons(apps)'));
+  } finally {
+    if (imageDescriptor) Object.defineProperty(globalThis, 'Image', imageDescriptor);
+    else delete (globalThis as any).Image;
+  }
+});
+
 test('Tooltip, terminal, controls and clock use surface-aware component tokens', () => {
   const css = readFileSync('src/index.css', 'utf8');
   for (const token of [
@@ -1130,7 +1185,8 @@ test('Rails collapse on narrow viewports without touching the saved preference',
 
 test('Right sidebar minimum width keeps titlebar controls on a single row', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 336);
+  const sidebarSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 280);
   assert.equal(RIGHT_SIDEBAR_DEFAULT_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH);
   assert.ok(RIGHT_SIDEBAR_MAX_WIDTH > RIGHT_SIDEBAR_MIN_WIDTH);
   assert.equal(clampRightSidebarWidth(240), RIGHT_SIDEBAR_MIN_WIDTH);
@@ -1139,13 +1195,17 @@ test('Right sidebar minimum width keeps titlebar controls on a single row', () =
   assert.equal(clampRightSidebarWidth(Number.NaN), RIGHT_SIDEBAR_DEFAULT_WIDTH);
   assert.equal(clampLeftSidebarWidth(120), 200);
   assert.equal(clampLeftSidebarWidth(900), 500);
+  assert.equal(restoreRightSidebarWidth(336), RIGHT_SIDEBAR_DEFAULT_WIDTH);
+  assert.equal(restoreRightSidebarWidth(420), 420);
 
-  assert.ok(appSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
-  assert.ok(appSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));
-  assert.ok(appSource.includes("flex-nowrap justify-end gap-x-0.5"));
+  assert.ok(sidebarSource.includes("const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';"));
+  assert.ok(sidebarSource.includes('px-1 items-center justify-end'));
+  assert.ok(sidebarSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
+  assert.ok(sidebarSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));
+  assert.ok(sidebarSource.includes("flex-nowrap justify-end gap-x-0.5"));
   assert.equal(appSource.includes('Math.max(240, Math.min(600'), false);
   assert.ok(appSource.includes('Math.max(RIGHT_SIDEBAR_MIN_WIDTH, Math.min(RIGHT_SIDEBAR_MAX_WIDTH'));
-  assert.ok(appSource.includes('const width = clampRightSidebarWidth(config.rightSidebarWidth);'));
+  assert.ok(appSource.includes('const width = restoreRightSidebarWidth(config.rightSidebarWidth);'));
   assert.ok(appSource.includes("localStorage.setItem('rightSidebarWidth', width.toString())"));
 });
 
@@ -1171,7 +1231,7 @@ test('Active category highlight uses the current accent tint tokens', () => {
 });
 
 test('Right rail lists keep a readable minimum height instead of crushing', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const appSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
 
   assert.ok(appSource.includes('flex-1 min-h-0 px-2 pb-2 flex flex-col overflow-y-auto custom-scrollbar'));
   assert.ok(appSource.includes('flex-1 min-h-[280px] flex flex-col group/mostused'));

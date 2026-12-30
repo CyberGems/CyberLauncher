@@ -63,3 +63,14 @@ export function resolveAllowedImagePath(filePath: unknown, roots: string[]): str
   }
   return isPathWithinRoots(resolved, roots) ? resolved : null;
 }
+
+/**
+ * Icon-cache files are versioned by URL (`?t=` on refresh) and hold extracted
+ * app icons. Let Chromium keep them decoded across category switches instead
+ * of re-reading disk on every remount; other local assets stay revalidated.
+ */
+export function localResourceCacheControl(filePath: string, iconCacheRoot: string): string {
+  return isPathWithinRoots(filePath, [iconCacheRoot])
+    ? 'public, max-age=31536000, immutable'
+    : 'no-cache';
+}
