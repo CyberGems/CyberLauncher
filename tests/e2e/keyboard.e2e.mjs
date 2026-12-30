@@ -290,6 +290,7 @@ async function main() {
       const activeCategory = document.querySelector('[data-categories-scroll="true"] button[aria-current="true"]');
       const rootStyle = getComputedStyle(document.documentElement);
       return {
+        viewportWidth: window.innerWidth,
         sidebarWidth: sidebar?.getBoundingClientRect().width ?? 0,
         titlebarRows: rows.size,
         buttonCount: buttons.length,
@@ -298,14 +299,24 @@ async function main() {
         accentRgb: rootStyle.getPropertyValue('--color-accent-rgb').trim(),
       };
     });
-    assert.ok(layoutMetrics.sidebarWidth >= 336, `right sidebar rendered at ${layoutMetrics.sidebarWidth}px, below its 336px floor`);
-    assert.equal(layoutMetrics.titlebarRows, 1, `right titlebar controls wrapped into ${layoutMetrics.titlebarRows} rows`);
+    if (layoutMetrics.viewportWidth >= 1150) {
+      assert.ok(layoutMetrics.sidebarWidth >= 336, `right sidebar rendered at ${layoutMetrics.sidebarWidth}px, below its 336px floor`);
+      assert.equal(layoutMetrics.titlebarRows, 1, `right titlebar controls wrapped into ${layoutMetrics.titlebarRows} rows`);
+      log(`right sidebar clamped to ${Math.round(layoutMetrics.sidebarWidth)}px with ${layoutMetrics.buttonCount} controls on one row`);
+    } else {
+      const storedWidth = await page.evaluate(() => Number(localStorage.getItem('rightSidebarWidth')));
+      assert.ok(Number.isFinite(storedWidth) && storedWidth >= 336,
+        `narrow viewport persisted right sidebar width ${storedWidth}px, below its 336px floor`);
+      assert.ok(layoutMetrics.sidebarWidth <= 60,
+        `narrow viewport should use the collapsed right rail, got ${layoutMetrics.sidebarWidth}px`);
+      log(`narrow viewport (${layoutMetrics.viewportWidth}px) collapsed the right rail; saved width clamped to ${storedWidth}px`);
+    }
     assert.ok(layoutMetrics.buttonCount >= 9, `expected right titlebar controls, found ${layoutMetrics.buttonCount}`);
     const accentRgb = layoutMetrics.accentRgb.split(/\s+/).join(', ');
     assert.ok(accentRgb, 'accent RGB token is empty');
     assert.ok(layoutMetrics.activeCategoryBoxShadow.includes(`rgb(${accentRgb})`),
       `active category shadow does not use the accent: ${layoutMetrics.activeCategoryBoxShadow}`);
-    log(`right sidebar clamped to ${Math.round(layoutMetrics.sidebarWidth)}px with ${layoutMetrics.buttonCount} controls on one row; active category uses accent ${layoutMetrics.accent}`);
+    log(`active category uses accent ${layoutMetrics.accent}`);
 
     await page.keyboard.press('Control+f');
     await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search via Ctrl+F');
