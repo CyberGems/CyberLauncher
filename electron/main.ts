@@ -15,7 +15,7 @@ import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
 import { formatDiagnosticReport } from '../shared/diagnostics';
-import { MAX_LOCAL_IMAGE_BYTES, imageMimeTypeForPath, resolveAllowedImagePath } from './local-assets';
+import { MAX_LOCAL_IMAGE_BYTES, imageMimeTypeForPath, localResourceCacheControl, resolveAllowedImagePath } from './local-assets';
 import { app, BrowserWindow, clipboard, ipcMain, shell, Tray, Menu, globalShortcut, screen, nativeImage, dialog, protocol, net, powerMonitor, Notification } from 'electron';
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -6320,7 +6320,7 @@ app.whenReady().then(() => {
       return new Response(buffer, {
         headers: {
           'Content-Type': mimeType,
-          'Cache-Control': 'no-cache'
+          'Cache-Control': localResourceCacheControl(resolved, getIconCacheDir())
         }
       });
     } catch (e) {

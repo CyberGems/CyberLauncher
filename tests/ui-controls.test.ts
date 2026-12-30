@@ -32,6 +32,7 @@ import {
   clampRightSidebarWidth,
 } from '../src/sidebarLayout';
 import { AppGrid, buildAppGridRows } from '../src/components/AppGrid';
+import { preloadAppIcons } from '../src/components/AppIcon';
 import type { LauncherApp } from '../shared/defaultApps';
 import { isValidShortcut, shortcutFromKeyEvent } from '../shared/shortcuts';
 
@@ -1039,6 +1040,53 @@ test('CommandPalette virtualizes large command lists and keeps option ids for th
   assert.ok(!markup.includes('id="command-palette-option-149"'));
   assert.ok(markup.includes('aria-activedescendant="command-palette-option-0"'));
   assert.match(markup, /padding-bottom:\s*\d{3,}px/);
+});
+
+
+test('AppIcon preload warms each unique icon URL once and skips unsupported sources', () => {
+  const imageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Image');
+  const constructed: string[] = [];
+  let decodeCalls = 0;
+  class FakeImage {
+    decoding = '';
+    src = '';
+    constructor() {
+      const originalSrc = this.src;
+      Object.defineProperty(this, 'src', {
+        configurable: true,
+        get: () => originalSrc,
+        set: (value: string) => {
+          constructed.push(value);
+        },
+      });
+    }
+    decode() {
+      decodeCalls += 1;
+      return Promise.resolve();
+    }
+  }
+  Object.defineProperty(globalThis, 'Image', { value: FakeImage, configurable: true, writable: true });
+  try {
+    const apps = [
+      { iconPath: 'local-resource:///C:/icons/unique-a.png?t=1' },
+      { iconPath: 'local-resource:///C:/icons/unique-b.png?t=2' },
+      { iconPath: 'local-resource:///C:/icons/unique-a.png?t=1' },
+      { iconPath: 'https://example.com/remote.png' },
+      { iconPath: '' },
+    ];
+    preloadAppIcons(apps);
+    preloadAppIcons(apps);
+    assert.deepEqual(constructed, [
+      'local-resource:///C:/icons/unique-a.png?t=1',
+      'local-resource:///C:/icons/unique-b.png?t=2',
+    ]);
+    assert.equal(decodeCalls, 2);
+    const appSource = readFileSync('src/App.tsx', 'utf8');
+    assert.ok(appSource.includes('preloadAppIcons(apps)'));
+  } finally {
+    if (imageDescriptor) Object.defineProperty(globalThis, 'Image', imageDescriptor);
+    else delete (globalThis as any).Image;
+  }
 });
 
 test('Tooltip, terminal, controls and clock use surface-aware component tokens', () => {

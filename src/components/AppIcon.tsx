@@ -46,6 +46,25 @@ const CyberIcon = ({ className, style }: { className?: string; style?: React.CSS
   </div>
 );
 
+const preloadedAppIcons = new Map<string, HTMLImageElement>();
+
+/** Warm the renderer image cache once per icon URL so remounted cards paint instantly. */
+export function preloadAppIcons(apps: ReadonlyArray<{ iconPath?: unknown }>): void {
+  if (typeof Image === 'undefined') return;
+  for (const app of apps) {
+    const iconPath = typeof app?.iconPath === 'string' ? app.iconPath.trim() : '';
+    if (!iconPath || (!iconPath.startsWith('local-resource://') && !iconPath.startsWith('data:image/'))) continue;
+    if (preloadedAppIcons.has(iconPath)) continue;
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = iconPath;
+    preloadedAppIcons.set(iconPath, image);
+    if (typeof image.decode === 'function') {
+      void image.decode().catch(() => {});
+    }
+  }
+}
+
 export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge }: {
   app: any;
   className?: string;

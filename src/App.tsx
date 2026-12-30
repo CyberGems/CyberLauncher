@@ -49,7 +49,7 @@ import Tooltip from './Tooltip';
 import type { CustomSelectOption } from './components/CustomSelect';
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterModal } from './components/StoreImporterModal';
-import { AppIcon } from './components/AppIcon';
+import { AppIcon, preloadAppIcons } from './components/AppIcon';
 import { AppGrid } from './components/AppGrid';
 import { AppDrawer } from './components/AppDrawer';
 import {
@@ -2964,6 +2964,13 @@ export default function App() {
   useEffect(() => {
     if (!isConfigLoaded) return;
     localStorage.setItem('apps', JSON.stringify(apps));
+  }, [apps, isConfigLoaded]);
+
+  // Load every app icon once after startup so switching categories reuses the
+  // warmed renderer cache instead of flashing fresh images.
+  useEffect(() => {
+    if (!isConfigLoaded) return;
+    preloadAppIcons(apps);
   }, [apps, isConfigLoaded]);
 
   const handleOpenTaskbarSettings = useCallback(() => {
