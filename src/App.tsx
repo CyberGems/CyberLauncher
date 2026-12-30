@@ -52,15 +52,20 @@ import { StoreImporterModal } from './components/StoreImporterModal';
 import { AppIcon, preloadAppIcons } from './components/AppIcon';
 import { AppGrid } from './components/AppGrid';
 import { AppDrawer } from './components/AppDrawer';
+import { RightSidebar } from './components/RightSidebar';
+import { Taskbar } from './components/Taskbar';
 import {
   LEFT_SIDEBAR_DEFAULT_WIDTH,
+  LEFT_SIDEBAR_RAIL_WIDTH,
   LEFT_SIDEBAR_MAX_WIDTH,
   LEFT_SIDEBAR_MIN_WIDTH,
   RIGHT_SIDEBAR_DEFAULT_WIDTH,
+  RIGHT_SIDEBAR_RAIL_WIDTH,
   RIGHT_SIDEBAR_MAX_WIDTH,
   RIGHT_SIDEBAR_MIN_WIDTH,
   clampLeftSidebarWidth,
   clampRightSidebarWidth,
+  restoreRightSidebarWidth,
 } from './sidebarLayout';
 import { AppSettingsPanel } from './components/AppSettingsPanel';
 import { ShortcutActionButton } from './components/ShortcutActionButton';
@@ -309,8 +314,6 @@ const UptimeMonitor = React.memo(() => {
     </span>
   );
 });
-
-const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
 
 const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasksCount = 0 }: {
   onClick: () => void;
@@ -2840,7 +2843,7 @@ export default function App() {
   });
   const [rightSidebarWidth, setRightSidebarWidth] = useState(() => {
     const saved = localStorage.getItem('rightSidebarWidth');
-    return clampRightSidebarWidth(saved ? parseInt(saved, 10) : RIGHT_SIDEBAR_DEFAULT_WIDTH);
+    return restoreRightSidebarWidth(saved ? parseInt(saved, 10) : RIGHT_SIDEBAR_DEFAULT_WIDTH);
   });
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(() => localStorage.getItem('leftSidebarCollapsed') === 'true');
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(() => localStorage.getItem('rightSidebarCollapsed') === 'true');
@@ -2866,9 +2869,6 @@ export default function App() {
   const isLeftSidebarRailCollapsed = leftSidebarCollapsed || isVeryNarrowViewport;
   const isRightSidebarRailCollapsed = rightSidebarCollapsed || isNarrowViewport;
   const titlebarTooltipPlacement = isRightSidebarRailCollapsed ? 'left' : 'bottom';
-  const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';
-  const LEFT_SIDEBAR_RAIL_WIDTH = 52;
-  const RIGHT_SIDEBAR_RAIL_WIDTH = 52;
   const [isDraggingLeft, setIsDraggingLeft] = useState(false);
   const [isDraggingRight, setIsDraggingRight] = useState(false);
   const leftAsideRef = useRef<HTMLElement>(null);
@@ -3079,7 +3079,7 @@ export default function App() {
           if (source.hotspotDelay !== undefined) setHotspotDelay(source.hotspotDelay);
           if (source.leftSidebarWidth !== undefined) setLeftSidebarWidth(clampLeftSidebarWidth(source.leftSidebarWidth));
           if (source.leftSidebarCollapsed !== undefined) setLeftSidebarCollapsed(!!source.leftSidebarCollapsed);
-          if (source.rightSidebarWidth !== undefined) setRightSidebarWidth(clampRightSidebarWidth(source.rightSidebarWidth));
+          if (source.rightSidebarWidth !== undefined) setRightSidebarWidth(restoreRightSidebarWidth(source.rightSidebarWidth));
           if (source.rightSidebarCollapsed !== undefined) setRightSidebarCollapsed(!!source.rightSidebarCollapsed);
           if (source.showTaskbarIcon !== undefined) { setShowTaskbarIcon(source.showTaskbarIcon); if (isElectron) window.electronAPI!.setShowTaskbarIcon(source.showTaskbarIcon); }
           if (source.resetOnLaunch !== undefined) setResetOnLaunch(source.resetOnLaunch);
@@ -3653,7 +3653,7 @@ export default function App() {
         localStorage.setItem('leftSidebarCollapsed', config.leftSidebarCollapsed.toString());
       }
       if (config.rightSidebarWidth !== undefined) {
-        const width = clampRightSidebarWidth(config.rightSidebarWidth);
+        const width = restoreRightSidebarWidth(config.rightSidebarWidth);
         setRightSidebarWidth(width);
         localStorage.setItem('rightSidebarWidth', width.toString());
       }
@@ -4639,7 +4639,7 @@ export default function App() {
       if (s.startMinimized !== undefined) setStartMinimized(s.startMinimized);
       if (s.leftSidebarWidth !== undefined) setLeftSidebarWidth(clampLeftSidebarWidth(s.leftSidebarWidth));
       if (s.leftSidebarCollapsed !== undefined) setLeftSidebarCollapsed(!!s.leftSidebarCollapsed);
-      if (s.rightSidebarWidth !== undefined) setRightSidebarWidth(clampRightSidebarWidth(s.rightSidebarWidth));
+      if (s.rightSidebarWidth !== undefined) setRightSidebarWidth(restoreRightSidebarWidth(s.rightSidebarWidth));
       if (s.rightSidebarCollapsed !== undefined) setRightSidebarCollapsed(!!s.rightSidebarCollapsed);
       if (s.hideOnClickDeadSpot !== undefined) setHideOnClickDeadSpot(!!s.hideOnClickDeadSpot);
       if (s.hideOnBlur !== undefined && s.hideOnBlur !== null) {
@@ -6833,6 +6833,122 @@ export default function App() {
     visibleSettingsTabIds,
   };
 
+  const taskbarScope = {
+    FooterDateTime,
+    UptimeMonitor,
+    apps,
+    brokenAppIds,
+    contextMenu,
+    dailyLaunchCount,
+    draggedTaskbarId,
+    emptyEditForm,
+    getUncategorizedStorageName,
+    handleContextMenu,
+    handleLaunchApp,
+    intlLocale,
+    isPowerMenuOpen,
+    isTaskbarDraggingRef,
+    launchingAppIds,
+    powerMenuButtonRef,
+    powerMenuListRef,
+    powerMenuRef,
+    scheduledTasks,
+    setCategoryContextMenu,
+    setContextMenu,
+    setDraggedTaskbarId,
+    setEditForm,
+    setFooterContextMenu,
+    setIsAddingApp,
+    setIsClockHUDOpen,
+    setIsPowerMenuOpen,
+    setIsResolvingIcon,
+    setOpenedViaDrop,
+    setPowerConfirmAction,
+    setSystemContextMenu,
+    setTaskbarAppIds,
+    showFooterDateTime,
+    showFooterLaunches,
+    showFooterUptime,
+    suppressDeadSpotHideRef,
+    t,
+    taskbarAppIds,
+    taskbarContainerRef,
+    taskbarLastWheelTime,
+    taskbarMousePos,
+  };
+
+  const rightSidebarScope = {
+    apps,
+    brokenAppIds,
+    canPreviewCyberBotDisable,
+    closeMoreHelp,
+    closeTerminal,
+    contextMenu,
+    copyDiagnosticInfo,
+    cyberBot,
+    cyberBotFarewell,
+    getGlassStyle,
+    handleContextMenu,
+    handleCyberBotToggle,
+    handleLaunchApp,
+    handleLaunchHistoryItem,
+    handleOpenTaskbarSettings,
+    handleRefreshAllIcons,
+    helpItemRef,
+    helpSubmenuPos,
+    helpSubmenuRef,
+    isAlwaysOnTop,
+    isDraggingRight,
+    isElectron,
+    isHelpSubmenuOpen,
+    isMoreMenuOpen,
+    isPinFlashing,
+    isRefreshingIcons,
+    isRightSidebarRailCollapsed,
+    isSettingsOpen,
+    isTerminalOpen,
+    keepHelpSubmenuOpen,
+    launchingAppIds,
+    moreMenuButtonRef,
+    moreMenuRef,
+    mostUsed,
+    openExternalUrl,
+    openShortcutsSheet,
+    openStoreImporter,
+    openTerminal,
+    openUpdateNotice,
+    recentLaunches,
+    rightAsideRef,
+    rightSidebarWidth,
+    scheduleHelpSubmenuClose,
+    scheduledTasks,
+    searchInputRef,
+    setAboutAutoCheckSeq,
+    setCategoryContextMenu,
+    setConfirmResetType,
+    setContextMenu,
+    setIsAboutOpen,
+    setIsAlwaysOnTop,
+    setIsAppActive,
+    setIsClockHUDOpen,
+    setIsCommandPaletteOpen,
+    setIsHelpSubmenuOpen,
+    setIsMoreMenuOpen,
+    setIsSettingsOpen,
+    setIsStorageHUDOpen,
+    setIsSystemHUDOpen,
+    setRightSidebarCollapsed,
+    setSuppressCyberBotHoverPreview,
+    setSystemContextMenu,
+    shortcutsSheetChord,
+    t,
+    titlebarTooltipPlacement,
+    toggleMoreMenu,
+    triggerPinFlash,
+    updateNotice,
+    withShortcut,
+  };
+
   const appDrawerScope = {
     advancedOptionsOpen,
     appDrawerPanelRef,
@@ -8335,1140 +8451,12 @@ export default function App() {
       )}
 
       {/* --- RIGHT SIDEBAR (Recent + Most Used) --- */}
-      <aside 
-        ref={rightAsideRef}
-        className={`launcher-right-sidebar flex flex-col min-w-0 border-l border-white/5 shadow-2xl relative z-30 ${isRightSidebarRailCollapsed ? 'shrink-0' : 'shrink'} ${!isDraggingRight && 'transition-[width,background-color] duration-200'}`}
-        style={{ ...getGlassStyle(0.85), width: isRightSidebarRailCollapsed ? RIGHT_SIDEBAR_RAIL_WIDTH : rightSidebarWidth, minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH }}
-      >
-        <div className={`launcher-titlebar pt-3 pb-1 flex ${isRightSidebarRailCollapsed ? 'px-1 flex-col items-center' : 'px-1 items-center justify-end'}`}>
-          <div className={`flex min-w-0 gap-y-1 ${isRightSidebarRailCollapsed ? 'flex-col items-center' : 'flex-nowrap justify-end items-center gap-x-0.5'}`}>
-            <Tooltip
-              label={withShortcut(isRightSidebarRailCollapsed ? t('tooltip_right_sidebar_expand') : t('tooltip_right_sidebar_collapse'), 'Ctrl+B')}
-              placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}
-            >
-              <button
-                type="button"
-                aria-label={isRightSidebarRailCollapsed ? t('tooltip_right_sidebar_expand') : t('tooltip_right_sidebar_collapse')}
-                aria-expanded={!isRightSidebarRailCollapsed}
-                aria-keyshortcuts="Control+B"
-                onClick={() => {
-                  setIsMoreMenuOpen(false);
-                  setRightSidebarCollapsed(prev => !prev);
-                }}
-                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
-              >
-                {isRightSidebarRailCollapsed
-                  ? <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
-                  : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />}
-              </button>
-            </Tooltip>
-            {updateNotice.pending && (
-              <Tooltip label={withShortcut(t('update_titlebar_button', { version: updateNotice.pending.release.version }), 'Ctrl+U')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
-                <button
-                  type="button"
-                  aria-label={t('update_titlebar_button', { version: updateNotice.pending.release.version })}
-                  onClick={() => openUpdateNotice()}
-                  className={`flex items-center justify-center ${rightTitlebarButtonClass} rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 transition-all group cursor-pointer`}
-                >
-                  <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 transition-transform duration-200 motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110 ${updateNotice.pending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
-                </button>
-              </Tooltip>
-            )}
-
-            <div className={`flex min-w-0 max-w-full items-center gap-y-1 ${isRightSidebarRailCollapsed ? 'flex-col' : 'flex-nowrap justify-end gap-x-0.5'}`}>
-              <Tooltip label={withShortcut(t('cmd_palette_title'), 'Ctrl+K')} placement={titlebarTooltipPlacement}>
-                <button type="button" onClick={() => setIsCommandPaletteOpen(prev => !prev)}
-                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10`}
-                  aria-label={t('cmd_palette_title')} aria-keyshortcuts="Control+K">
-                  <Command aria-hidden="true" className="w-3.5 h-3.5" />
-                </button>
-              </Tooltip>
-              <Tooltip label={withShortcut(t('cmd_palette_action_terminal'), 'Ctrl+J')} placement={titlebarTooltipPlacement}>
-                <button type="button" onClick={() => isTerminalOpen ? closeTerminal() : openTerminal()}
-                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${isTerminalOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'}`}
-                  aria-label={t('cmd_palette_action_terminal')} aria-pressed={isTerminalOpen} aria-keyshortcuts="Control+J">
-                  <TerminalSquare aria-hidden="true" className="w-3.5 h-3.5" />
-                </button>
-              </Tooltip>
-              <Tooltip label={withShortcut(t('hud_clock'), 'Ctrl+T')} placement={titlebarTooltipPlacement}>
-                <button type="button" onClick={() => setIsClockHUDOpen(prev => !prev)}
-                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${scheduledTasks.length > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'}`}
-                  aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
-                  <Timer aria-hidden="true" className="w-3.5 h-3.5" />
-                  {scheduledTasks.length > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
-                      {scheduledTasks.length}
-                    </span>
-                  )}
-                </button>
-              </Tooltip>
-
-              {/* CyberBot Companion Quick Toggle */}
-              <div className="relative">
-                <Tooltip
-                  label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
-                  placement={titlebarTooltipPlacement}
-                >
-                  <button
-                    type="button"
-                    onClick={event => {
-                      if (!cyberBot.enabled && event.currentTarget.matches(':hover')) {
-                        setSuppressCyberBotHoverPreview(true);
-                      }
-                      handleCyberBotToggle();
-                    }}
-                    onPointerEnter={() => setSuppressCyberBotHoverPreview(false)}
-                    aria-label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
-                    aria-pressed={cyberBot.enabled}
-                    className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} group/cyberbot-toggle ${
-                      cyberBot.enabled
-                        ? 'text-cyan-400 bg-cyan-500/15 hover:bg-cyan-500/25'
-                        : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'
-                    }`}
-                  >
-                    <Bot
-                      aria-hidden="true"
-                      className={`size-3.5 ${canPreviewCyberBotDisable ? 'group-hover/cyberbot-toggle:hidden' : ''}`}
-                    />
-                    {canPreviewCyberBotDisable && (
-                      <BotOff aria-hidden="true" className="hidden size-3.5 group-hover/cyberbot-toggle:block" />
-                    )}
-                  </button>
-                </Tooltip>
-                {cyberBotFarewell.state.confirmation && !isSettingsOpen && (
-                  <span role="status" className="absolute top-full right-0 mt-2 whitespace-nowrap rounded-lg border border-cyan-500/30 bg-slate-950 px-3 py-2 text-xs text-slate-300 pointer-events-none">
-                    {t('cyberbot_disabled_confirmation')}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <Tooltip label={withShortcut(t('tooltip_settings'), 'Ctrl+,')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
-              <button 
-                type="button"
-                aria-label={t('tooltip_settings')}
-                aria-keyshortcuts="Control+,"
-                onClick={() => setIsSettingsOpen(true)}
-                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
-              >
-                <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
-              </button>
-            </Tooltip>
-
-            {/* More options menu dropdown (CyberFeeds style) */}
-            <div className="relative" ref={moreMenuRef}>
-              <Tooltip label={isMoreMenuOpen ? null : withShortcut(t('tooltip_more'), 'Alt+M')} placement={titlebarTooltipPlacement}>
-                <button
-                  type="button"
-                  ref={moreMenuButtonRef}
-                  onClick={event => toggleMoreMenu(event.detail === 0)}
-                  onKeyDown={event => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    if (!event.repeat) toggleMoreMenu(true);
-                  }}
-                  aria-label={t('tooltip_more')}
-                  aria-keyshortcuts="Alt+M"
-                  aria-haspopup="menu"
-                  aria-expanded={isMoreMenuOpen}
-                  className={`relative flex items-center justify-center ${rightTitlebarButtonClass} rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
-                    isMoreMenuOpen ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <MoreHorizontal className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-                </button>
-              </Tooltip>
-
-              <AnimatePresence>
-                {isMoreMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                    className={`${isRightSidebarRailCollapsed ? 'fixed z-[70]' : 'absolute right-0 top-full mt-1.5 z-[70]'} w-[224px] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none`}
-                    style={isRightSidebarRailCollapsed && moreMenuRef.current
-                      ? (() => {
-                          const rect = moreMenuRef.current!.getBoundingClientRect();
-                          return { top: rect.top, right: window.innerWidth - rect.left + 8 };
-                        })()
-                      : undefined
-                    }
-                    role="menu"
-                    aria-label={t('tooltip_more')}
-                  >
-                    {/* Donate */}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher#%EF%B8%8F-donate');
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white hover:bg-cyan-500/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Heart className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(0,216,241,0.8)] transition-transform shrink-0" />
-                      <span className="font-semibold text-cyan-400">{t('more_menu_donate')}</span>
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    {/* Quick Tools */}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      disabled={isRefreshingIcons || !isElectron}
-                      onClick={() => {
-                        handleRefreshAllIcons();
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 disabled:opacity-50 transition-colors text-left"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0 ${isRefreshingIcons ? 'animate-spin text-cyan-400' : ''}`} />
-                      <span>{isRefreshingIcons ? t('settings_icons_refreshing') : t('more_menu_refresh_icons')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        openStoreImporter();
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <PackagePlus className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('uwp_header_title')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        if (isTerminalOpen) closeTerminal();
-                        else openTerminal();
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Terminal className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_terminal')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsSystemHUDOpen(true);
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Cpu className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_hud_system')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsStorageHUDOpen(true);
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <HardDrive className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_hud_storage')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsClockHUDOpen(true);
-                      }}
-                      className="more-menu-item group flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                        <span className="truncate">{t('more_menu_hud_clock')}</span>
-                      </div>
-                      {scheduledTasks.length > 0 && (
-                        <span className="text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.2 rounded-full tabular-nums">
-                          {scheduledTasks.length}
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <div
-                      className="relative"
-                      ref={helpItemRef}
-                      onMouseEnter={keepHelpSubmenuOpen}
-                      onMouseLeave={scheduleHelpSubmenuClose}
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        tabIndex={-1}
-                        onClick={() => setIsHelpSubmenuOpen(prev => !prev)}
-                        aria-haspopup="menu"
-                        aria-expanded={isHelpSubmenuOpen}
-                        className={`more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 ${
-                          isHelpSubmenuOpen ? 'text-white bg-white/10' : 'text-slate-300 hover:text-white hover:bg-white/10'
-                        }`}
-                      >
-                        <HelpCircle className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                        <span className="flex-1">{t('more_menu_help')}</span>
-                        <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
-                      </button>
-                    </div>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        setIsHelpSubmenuOpen(false);
-                        if (isElectron) window.electronAPI?.quitApp?.();
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Power className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span className="flex-1">{t('more_menu_exit')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Alt+F4</kbd>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {createPortal(
-              <AnimatePresence>
-                {isHelpSubmenuOpen && helpSubmenuPos && (
-                  <motion.div
-                    ref={helpSubmenuRef}
-                    initial={{ opacity: 0, x: 6 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 6 }}
-                    transition={{ duration: 0.12 }}
-                    onMouseEnter={keepHelpSubmenuOpen}
-                    onMouseLeave={scheduleHelpSubmenuClose}
-                    className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
-                    style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
-                    role="menu"
-                    aria-label={t('more_menu_help')}
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      aria-keyshortcuts="Control+/"
-                      onClick={() => {
-                        const opener = moreMenuButtonRef.current ?? searchInputRef.current;
-                        closeMoreHelp();
-                        openShortcutsSheet(opener);
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Keyboard className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span className="flex-1">{t('more_menu_shortcuts')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">{shortcutsSheetChord}</kbd>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/wiki');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_docs')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/wiki/FAQ');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <HelpCircle className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_faq')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/blob/main/CHANGELOG.md');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Tag className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_changelog')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        openExternalUrl('https://github.com/CyberGems/CyberLauncher/issues');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Bug className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_report_issue')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => { void copyDiagnosticInfo(); }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <ClipboardCopy className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('about_copy_diagnostics')}</span>
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        void window.electronAPI!.starRepository().catch(console.error);
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Star className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('github_star_idle')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        openExternalUrl('https://cybergems.org');
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Gem className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_website')}</span>
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        if (window.electronAPI?.showTrayPinTip) {
-                          void window.electronAPI.showTrayPinTip();
-                        } else {
-                          handleOpenTaskbarSettings();
-                        }
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Pin className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_pin_tray')}</span>
-                    </button>
-
-                    <div className="h-px bg-white/10 my-1 mx-1.5" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        setAboutAutoCheckSeq(prev => prev + 1);
-                        setIsAboutOpen(true);
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Download className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('more_menu_updates')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        closeMoreHelp();
-                        setIsAboutOpen(true);
-                      }}
-                      className="help-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <Info className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span className="flex-1">{t('more_menu_about')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">F1</kbd>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>,
-              document.body
-            )}
-
-            {/* Titlebar Divider before Window Controls */}
-            <div className={isRightSidebarRailCollapsed ? 'w-5 h-px bg-white/10 my-0.5' : 'w-[1px] h-3.5 bg-white/10 mx-0.5'} />
-
-            <Tooltip label={withShortcut(isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on'), 'Alt+P')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
-              <button 
-                type="button"
-                aria-label={isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on')}
-                aria-pressed={isAlwaysOnTop}
-                aria-keyshortcuts="Alt+P"
-                onClick={() => setIsAlwaysOnTop(!isAlwaysOnTop)}
-                className={`flex items-center justify-center ${rightTitlebarButtonClass} rounded-md transition-all group focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer ${
-                  isPinFlashing 
-                    ? 'bg-red-500/30 text-red-400 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.7)] animate-bounce' 
-                    : isAlwaysOnTop 
-                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 shadow-[0_0_8px_rgba(34,211,238,0.4)]' 
-                    : 'hover:bg-white/10 text-slate-400 hover:text-white'
-                }`}
-              >
-                <Pin className={`w-3.5 h-3.5 transition-transform duration-300 ${
-                  isPinFlashing
-                    ? 'scale-125 text-red-400'
-                    : isAlwaysOnTop
-                    ? 'fill-cyan-400 group-hover:scale-110'
-                    : 'rotate-45 group-hover:scale-110'
-                }`} />
-              </button>
-            </Tooltip>
-
-            {/* Win+↓ minimizes to the taskbar; this control hides to the tray, so it carries no shortcut chip. */}
-            <Tooltip label={t('tooltip_minimize')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
-              <button 
-                type="button"
-                aria-label={t('tooltip_minimize')}
-                onClick={() => {
-                  setIsMoreMenuOpen(false);
-                  setIsHelpSubmenuOpen(false);
-                  if (isAlwaysOnTop) {
-                    triggerPinFlash();
-                    return;
-                  }
-                  if (isElectron) {
-                    window.electronAPI!.windowHideToTray();
-                  } else {
-                    setIsAppActive(false);
-                  }
-                }}
-                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
-              >
-                <Shrink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
-              </button>
-            </Tooltip>
-          </div>
-        </div>
-
-        {!isRightSidebarRailCollapsed && (
-        <div className="flex-1 min-h-0 px-2 pb-2 flex flex-col overflow-y-auto custom-scrollbar">
-          {/* Más usadas (Top) */}
-          <div 
-            className="flex-1 min-h-[280px] flex flex-col group/mostused"
-            onContextMenu={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setSystemContextMenu(null);
-              setCategoryContextMenu(null);
-              setContextMenu({ x: e.clientX, y: e.clientY, app: null, source: 'most-used' });
-            }}
-          >
-            <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
-                {t('title_most_used')}
-              </h3>
-              {mostUsed.length > 0 && (
-                <Tooltip label={t('ctx_reset_most_used')} placement="left">
-                  <button
-                    type="button"
-                    aria-label={t('ctx_reset_most_used')}
-                    onClick={() => setConfirmResetType('most-used')}
-                    className="opacity-0 group-hover/mostused:opacity-100 group-focus-within/mostused:opacity-100 focus-visible:opacity-100 hover:opacity-100 text-slate-500 hover:text-cyan-400 transition-all p-0.5 rounded cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                  </button>
-                </Tooltip>
-              )}
-            </div>
-            <div className="flex-1 min-h-0 flex flex-col">
-              {mostUsed.length === 0 ? (
-                <div className="flex-1 min-h-0 flex items-center justify-center px-2 py-2">
-                  <div className="w-full rounded-xl border border-dashed border-cyan-500/20 bg-white/[0.02] px-3 py-4 flex flex-col items-center text-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.12)]">
-                      <Activity className="w-4 h-4 text-cyan-400/85" strokeWidth={1.75} />
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-300 leading-snug">
-                      {t('hud_most_used_empty_title')}
-                    </p>
-                    <p className="text-[11px] text-slate-400 leading-relaxed max-w-[190px]">
-                      {t('hud_most_used_empty_hint')}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                Array.from({ length: 10 }, (_, index) => {
-                  const app = mostUsed[index];
-                  if (!app) {
-                    return <div key={`most-used-slot-${index}`} className="flex-1 min-h-[26px]" aria-hidden />;
-                  }
-                  const isMostUsedContextActive = !!(contextMenu?.app?.id === app.id && contextMenu?.source === 'most-used');
-                  const isMostUsedLaunching = launchingAppIds.has(app.id);
-                  return (
-                    <button
-                      key={`most-used-${app.id}`}
-                      type="button"
-                      data-access-marquee-card="true"
-                      disabled={isMostUsedLaunching}
-                      aria-busy={isMostUsedLaunching}
-                      onContextMenu={(e) => handleContextMenu(e, app, 'most-used')}
-                      onClick={() => { if (!isMostUsedLaunching) handleLaunchApp(app); }}
-                      className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors ${isMostUsedLaunching ? 'cursor-wait' : 'cursor-pointer'} ${
-                        isMostUsedContextActive
-                          ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
-                          : 'border-transparent hover:bg-white/5 hover:border-white/10 group'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
-                          {index + 1}.
-                        </span>
-                        {isMostUsedLaunching ? (
-                          <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-cyan-300 animate-spin shrink-0" />
-                        ) : (
-                          <AppIcon app={app} miniBadge broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${app.color}`} strokeWidth={1.5} />
-                        )}
-                        <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
-                          {app.name}
-                        </OverflowMarquee>
-                      </div>
-                      <span className="text-[11px] lg:text-[11px] font-digits font-bold tracking-wider text-cyan-400/90 group-hover:text-cyan-300 transition-colors shrink-0 ml-1.5 bg-cyan-500/[0.07] group-hover:bg-cyan-500/10 px-1.5 py-0.5 rounded-md border border-cyan-500/20 group-hover:border-cyan-500/30 tabular-nums">
-                        {app.usage > 0 ? app.usage : '-'}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center gap-2 py-1.5 px-2 opacity-30 shrink-0">
-            <div className="h-px bg-gradient-to-r from-transparent via-slate-400 to-transparent flex-1" />
-            <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-            <div className="h-px bg-gradient-to-r from-transparent via-slate-400 to-transparent flex-1" />
-          </div>
-
-          {/* Recientes (Bottom) */}
-          <div 
-            className="flex-1 min-h-[280px] flex flex-col group/recents"
-            onContextMenu={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setSystemContextMenu(null);
-              setCategoryContextMenu(null);
-              setContextMenu({ x: e.clientX, y: e.clientY, app: null, source: 'recent' });
-            }}
-          >
-            <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
-                {t('title_recent')}
-              </h3>
-              {recentLaunches.length > 0 && (
-                <Tooltip label={t('ctx_reset_recents')} placement="left">
-                  <button
-                    type="button"
-                    aria-label={t('ctx_reset_recents')}
-                    onClick={() => setConfirmResetType('recent')}
-                    className="opacity-0 group-hover/recents:opacity-100 group-focus-within/recents:opacity-100 focus-visible:opacity-100 hover:opacity-100 text-slate-500 hover:text-cyan-400 transition-all p-0.5 rounded cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                  </button>
-                </Tooltip>
-              )}
-            </div>
-            <div className="flex-1 min-h-0 flex flex-col">
-              {recentLaunches.length === 0 ? (
-                <div className="flex-1 min-h-0 flex items-center justify-center px-2 pt-2 pb-16">
-                  <div className="w-full rounded-xl border border-dashed border-white/[0.09] bg-white/[0.02] px-3 py-4 flex flex-col items-center text-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center">
-                      <History className="w-4 h-4 text-slate-300/80" strokeWidth={1.75} />
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-300 leading-snug">
-                      {t('hud_history_empty_title')}
-                    </p>
-                    <p className="text-[11px] text-slate-400 leading-relaxed max-w-[190px]">
-                      {t('hud_history_empty_hint')}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                Array.from({ length: 10 }, (_, index) => {
-                  const item = recentLaunches[index];
-                  if (!item) {
-                    return <div key={`recent-slot-${index}`} className="flex-1 min-h-[26px]" aria-hidden />;
-                  }
-                  const appInfo = apps.find(a => a.path === item.path || a.name === item.name);
-                  const isRecentContextActive = !!(
-                    (appInfo && contextMenu?.app?.id === appInfo.id && contextMenu?.source === 'recent') ||
-                    (contextMenu?.recentItem?.id === item.id)
-                  );
-                  return (
-                    <button
-                      key={`recent-${item.id}`}
-                      type="button"
-                      data-access-marquee-card="true"
-                      onClick={() => handleLaunchHistoryItem(item)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setCategoryContextMenu(null);
-                        setSystemContextMenu(null);
-                        setContextMenu({
-                          x: e.clientX,
-                          y: e.clientY,
-                          app: appInfo || null,
-                          source: 'recent',
-                          recentItem: item
-                        });
-                      }}
-                      className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors cursor-pointer ${
-                        isRecentContextActive
-                          ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
-                          : 'border-transparent hover:bg-white/5 hover:border-white/10 text-slate-300'
-                      } group`}
-                    >
-                      <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
-                          {index + 1}.
-                        </span>
-                        {appInfo ? (
-                          <AppIcon app={appInfo} miniBadge broken={brokenAppIds.has(appInfo.id)} brokenLabel={brokenAppIds.get(appInfo.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${appInfo.color}`} strokeWidth={1.5} />
-                        ) : item.icon ? (
-                          <AppIcon app={{ id: -1, name: item.name, iconPath: item.icon }} className="w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 text-slate-400" strokeWidth={1.5} />
-                        ) : item.type === 'folder' ? (
-                          <Folder className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-400/80 shrink-0" />
-                        ) : (
-                          <File className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-slate-400 shrink-0" />
-                        )}
-                        <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
-                          {item.name}
-                        </OverflowMarquee>
-                      </div>
-                      <span className="text-[11px] lg:text-[11px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors shrink-0 ml-1.5 bg-white/[0.03] group-hover:bg-white/[0.05] px-1.5 py-0.5 rounded-md border border-white/10 group-hover:border-white/15 tabular-nums">
-                        {formatRelativeTime(item.timestamp, t)}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-        )}
-      </aside>
+      <RightSidebar scope={rightSidebarScope} />
       </div> {/* Cierra el contenedor de sidebars y contenido principal */}
 
       {/* --- TASKBAR DE ESCRITORIO --- */}
-      <div data-cyberbot-floor className="flex-shrink-0 flex items-center justify-between w-full bg-scrim/60 backdrop-blur-3xl border-t border-white/10 px-6 py-2 z-40 relative">
-        {/* Lado izquierdo: Agregar acceso y Favoritos */}
-        <div className="flex items-center gap-4 min-w-0 flex-1">
-          <Tooltip label={t('tooltip_add_taskbar_access')} placement="top">
-            <button 
-              onClick={() => {
-                setOpenedViaDrop(false);
-                setEditForm({ ...emptyEditForm(getUncategorizedStorageName()), pinToTaskbar: true });
-                setIsResolvingIcon(false);
-                setIsAddingApp(true);
-              }}
-              className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-white hover:bg-white/10 rounded-lg transition-all border border-transparent hover:border-white/5 border-dashed flex-shrink-0 cursor-pointer"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-          </Tooltip>
-          <div className="w-px h-6 bg-white/10 mx-2" />
-          <Reorder.Group
-            as="div"
-            axis="x"
-            values={taskbarAppIds}
-            onReorder={setTaskbarAppIds}
-            ref={taskbarContainerRef}
-            className={`flex items-center gap-2 relative rounded-xl px-1.5 py-3 -my-3 transition-[box-shadow,background-color] duration-150 overflow-x-auto scrollbar-hide min-w-0 ${taskbarAppIds.length > 8 ? 'taskbar-fade-mask' : ''}`}
-            data-cl-drop="taskbar"
-            onWheel={(e) => {
-              const delta = e.deltaX !== 0 ? e.deltaX : e.deltaY;
-              if (delta !== 0) {
-                const container = e.currentTarget;
-                container.scrollLeft += delta;
-                e.preventDefault();
+      <Taskbar scope={taskbarScope} />
 
-                // Instantly suppress hover styles until user moves mouse
-                container.classList.add('taskbar-scrolling');
-                taskbarLastWheelTime.current = Date.now();
-                taskbarMousePos.current = { x: e.clientX, y: e.clientY };
-
-                // Instantly dismiss any open tooltips
-                window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
-              }
-            }}
-          >
-            {taskbarAppIds.map(id => {
-              const app = apps.find(a => a.id === id);
-              if (!app) return null;
-              const isTaskbarContextActive = contextMenu?.app?.id === app.id;
-              const isBeingDragged = draggedTaskbarId === app.id;
-              const isTaskbarLaunching = launchingAppIds.has(app.id);
-              return (
-                <Reorder.Item
-                  as="div"
-                  key={`taskbar-${app.id}`}
-                  value={id}
-                  className="relative flex-shrink-0 touch-none"
-                  whileHover={{ scale: 1.05, y: -1 }}
-                  whileDrag={{
-                    scale: 1.12,
-                    zIndex: 60,
-                    cursor: 'grabbing',
-                  }}
-                  transition={{ type: "spring", stiffness: 450, damping: 30 }}
-                  onPointerDown={() => {
-                    window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
-                  }}
-                  onDragStart={() => {
-                    suppressDeadSpotHideRef.current = true;
-                    isTaskbarDraggingRef.current = true;
-                    setDraggedTaskbarId(app.id);
-                    taskbarContainerRef.current?.classList.remove('taskbar-scrolling');
-                    window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
-                  }}
-                  onDragEnd={() => {
-                    setDraggedTaskbarId(null);
-                    setTimeout(() => {
-                      isTaskbarDraggingRef.current = false;
-                      suppressDeadSpotHideRef.current = false;
-                    }, 350);
-                  }}
-                >
-                  <Tooltip label={app.name} placement="top" delay={0}>
-                    <button 
-                      type="button"
-                      data-taskbar-btn
-                      aria-label={app.name}
-                      aria-busy={isTaskbarLaunching}
-                      aria-disabled={isTaskbarLaunching}
-                      data-context-active={isTaskbarContextActive ? "true" : "false"}
-                      onContextMenu={(e) => handleContextMenu(e, app, 'taskbar')}
-                      onClick={() => {
-                        if (isTaskbarDraggingRef.current || isTaskbarLaunching) return;
-                        handleLaunchApp(app);
-                      }}
-                      className={`group relative focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 p-1 ${isTaskbarLaunching ? 'cursor-wait' : 'cursor-pointer active:cursor-grabbing'} select-none rounded-lg transition-[background-color,box-shadow,border-color] duration-150 ${
-                        isTaskbarContextActive
-                          ? 'bg-cyan-500/25 ring-2 ring-cyan-400/80 shadow-[0_0_12px_rgba(34,211,238,0.6)]'
-                          : isBeingDragged
-                          ? 'bg-cyan-500/30 ring-2 ring-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.7)]'
-                          : ''
-                      }`} 
-                    >
-                      <div
-                        data-taskbar-icon
-                        className={`w-8 h-8 rounded-lg bg-transparent border border-transparent flex items-center justify-center ${app.color} group-hover:bg-white/10 transition-all`}
-                      >
-                        {isTaskbarLaunching ? (
-                          <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-4 h-4 animate-spin text-cyan-300" />
-                        ) : (
-                          <AppIcon app={app} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-5 h-5 drop-shadow-md transition-transform duration-100 ${isTaskbarContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : ''}`} />
-                        )}
-                      </div>
-                      <div
-                        data-taskbar-indicator
-                        className={`absolute -bottom-2 left-1/2 -translate-x-1/2 flex justify-center ${isTaskbarContextActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100'} transition-opacity pointer-events-none`}
-                      >
-                        <div className="w-4 h-1 rounded-t-sm bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
-                      </div>
-                    </button>
-                  </Tooltip>
-                </Reorder.Item>
-              );
-            })}
-          </Reorder.Group>
-        </div>
-
-        {/* Lado derecho: Info del sistema */}
-        <div className="flex items-center gap-4 text-slate-400 flex-shrink-0 ml-4">
-          {/* Uptime */}
-          {showFooterUptime && (
-            <Tooltip label={t('tooltip_uptime')} placement="top">
-              <div 
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setContextMenu(null);
-                  setCategoryContextMenu(null);
-                  setSystemContextMenu(null);
-                  setFooterContextMenu({ x: e.clientX, y: e.clientY, target: 'uptime' });
-                }}
-                className="flex items-center gap-1.5 cursor-default hover:text-slate-200 transition-colors"
-              >
-                <Activity className="w-3.5 h-3.5 text-slate-400" />
-                <UptimeMonitor />
-              </div>
-            </Tooltip>
-          )}
-
-          {showFooterUptime && (showFooterLaunches || showFooterDateTime) && (
-            <div className="w-px h-4 bg-white/10" />
-          )}
-
-          {/* Launches in the last 24 hours */}
-          {showFooterLaunches && (
-            <Tooltip label={t('tooltip_launches_today')} placement="top">
-              <div 
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setContextMenu(null);
-                  setCategoryContextMenu(null);
-                  setSystemContextMenu(null);
-                  setFooterContextMenu({ x: e.clientX, y: e.clientY, target: 'launches' });
-                }}
-                className="flex items-center gap-1.5 cursor-default hover:text-slate-200 transition-colors"
-              >
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-[13px] font-mono text-slate-400">{dailyLaunchCount}</span>
-              </div>
-            </Tooltip>
-          )}
-
-          {showFooterLaunches && showFooterDateTime && (
-            <div className="w-px h-4 bg-white/10" />
-          )}
-
-          {/* Date & Time */}
-          {showFooterDateTime && (
-            <div
-              onContextMenu={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setContextMenu(null);
-                setCategoryContextMenu(null);
-                setSystemContextMenu(null);
-                setFooterContextMenu({ x: e.clientX, y: e.clientY, target: 'datetime' });
-              }}
-            >
-              <FooterDateTime locale={intlLocale}
-                title={t('tooltip_datetime')} 
-                onClick={() => setIsClockHUDOpen(true)}
-                activeTasksCount={scheduledTasks.length}
-              />
-            </div>
-          )}
-
-          {/* Divider */}
-          {(showFooterUptime || showFooterLaunches || showFooterDateTime) && (
-            <div className="w-px h-4 bg-white/10" />
-          )}
-
-          {/* System Power Menu */}
-          <div className="relative" ref={powerMenuRef}>
-            <Tooltip label={isPowerMenuOpen ? undefined : t('tooltip_power_menu')} placement="top">
-              <button
-                ref={powerMenuButtonRef}
-                type="button"
-                data-no-hide
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsPowerMenuOpen(prev => !prev);
-                }}
-                aria-haspopup="menu"
-                aria-expanded={isPowerMenuOpen}
-                aria-controls="power-menu"
-                className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
-                  isPowerMenuOpen
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
-                    : 'bg-white/[0.03] hover:bg-rose-500/10 border-white/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-300'
-                }`}
-                aria-label={t('power_menu_title')}
-              >
-                <Power className="w-3.5 h-3.5" />
-              </button>
-            </Tooltip>
-
-            {/* Power Flyout */}
-            <AnimatePresence>
-              {isPowerMenuOpen && (
-                <motion.div
-                  ref={powerMenuListRef}
-                  id="power-menu"
-                  role="menu"
-                  aria-label={t('power_menu_title')}
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.15, ease: 'easeOut' }}
-                  onClick={(e) => e.stopPropagation()}
-                  data-no-hide
-                  data-cyberbot-obstacle="power-menu"
-                  className="absolute right-0 bottom-full mb-3 w-72 min-w-[280px] bg-menu-deep backdrop-blur-2xl border border-white/10 rounded-2xl p-2 shadow-2xl z-[120] select-none overflow-hidden"
-                >
-                  <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <Power className="w-3.5 h-3.5 text-rose-400" />
-                      <span className="text-[11px] font-cyber font-bold tracking-wider text-slate-200 uppercase">
-                        {t('power_menu_title')}
-                      </span>
-                    </div>
-                    <Tooltip label={t('power_confirm_cancel')} placement="left">
-                      <button
-                        type="button"
-                        onClick={() => setIsPowerMenuOpen(false)}
-                        aria-label={t('power_confirm_cancel')}
-                        className="p-1 rounded-md text-slate-500 hover:text-white hover:bg-white/10 transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </Tooltip>
-                  </div>
-
-                  <div className="space-y-1">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        setPowerConfirmAction('lock');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left flex items-center gap-3 text-slate-300 hover:text-white hover:bg-cyan-500/10 border border-transparent hover:border-cyan-500/20 transition-all group cursor-pointer"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-105 transition-transform shrink-0">
-                        <Lock className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold">{t('power_action_lock')}</div>
-                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_lock_desc')}</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        setPowerConfirmAction('sleep');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left flex items-center gap-3 text-slate-300 hover:text-white hover:bg-sky-500/10 border border-transparent hover:border-sky-500/20 transition-all group cursor-pointer"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 group-hover:scale-105 transition-transform shrink-0">
-                        <Moon className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold">{t('power_action_sleep')}</div>
-                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_sleep_desc')}</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        setPowerConfirmAction('signout');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left flex items-center gap-3 text-slate-300 hover:text-white hover:bg-purple-500/10 border border-transparent hover:border-purple-500/20 transition-all group cursor-pointer"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform shrink-0">
-                        <LogOut className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold">{t('power_action_signout')}</div>
-                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_signout_desc')}</div>
-                      </div>
-                    </button>
-
-                    <div className="h-px bg-white/5 my-1" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        setPowerConfirmAction('restart');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left flex items-center gap-3 text-slate-300 hover:text-white hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all group cursor-pointer"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform shrink-0">
-                        <RotateCcw className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold">{t('power_action_restart')}</div>
-                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_restart_desc')}</div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsPowerMenuOpen(false);
-                        setPowerConfirmAction('shutdown');
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left flex items-center gap-3 text-slate-300 hover:text-white hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all group cursor-pointer"
-                    >
-                      <div className="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform shrink-0">
-                        <Power className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold text-rose-300">{t('power_action_shutdown')}</div>
-                        <div className="text-[11px] text-slate-400/80 leading-normal">{t('power_action_shutdown_desc')}</div>
-                      </div>
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
 
     </motion.div>
 

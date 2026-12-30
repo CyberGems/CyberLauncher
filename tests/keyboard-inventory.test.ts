@@ -21,6 +21,7 @@ import { SHORTCUT_SHEET_GROUPS } from '../src/keyboardShortcuts';
 const appSource = readFileSync('src/App.tsx', 'utf8');
 const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
 const drawerSource = readFileSync('src/components/AppDrawer.tsx', 'utf8');
+const rightSidebarSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
 const mainSource = readFileSync('electron/main.ts', 'utf8');
 
 interface LocalShortcut {
@@ -198,9 +199,9 @@ test('the shortcuts sheet documents every verified local and contextual chord', 
 
 test('Help menu and tray Help entries open the shortcuts sheet after restoring the window', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  assert.ok(appSource.includes("t('more_menu_shortcuts')"), 'Help submenu item must use the localized label');
-  assert.ok(appSource.includes('aria-keyshortcuts="Control+/"'), 'Help submenu item must announce its shortcut');
-  assert.ok(appSource.includes('openShortcutsSheet(opener)'), 'Help submenu item must open the sheet');
+  assert.ok(rightSidebarSource.includes("t('more_menu_shortcuts')"), 'Help submenu item must use the localized label');
+  assert.ok(rightSidebarSource.includes('aria-keyshortcuts="Control+/"'), 'Help submenu item must announce its shortcut');
+  assert.ok(rightSidebarSource.includes('openShortcutsSheet(opener)'), 'Help submenu item must open the sheet');
   assert.ok(appSource.includes('restoreFocusRef={shortcutsOpenerRef}'), 'sheet must keep a persistent restore target');
 
   const mainSource = readFileSync('electron/main.ts', 'utf8');

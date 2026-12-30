@@ -162,12 +162,12 @@ test('Help labels match the suite standard in all six shipped languages', () => 
 });
 
 test('in-app More menu Help follows the fixed order, separators and destinations', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
-  const start = appSource.indexOf('{isHelpSubmenuOpen && helpSubmenuPos && (');
-  assert.ok(start >= 0, 'App.tsx has no Help submenu portal');
-  const end = appSource.indexOf('</motion.div>', start);
+  const sidebarSource = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  const start = sidebarSource.indexOf('{isHelpSubmenuOpen && helpSubmenuPos && (');
+  assert.ok(start >= 0, 'RightSidebar.tsx has no Help submenu portal');
+  const end = sidebarSource.indexOf('</motion.div>', start);
   assert.ok(end > start, 'Help submenu portal is not closed');
-  const help = appSource.slice(start, end);
+  const help = sidebarSource.slice(start, end);
 
   const tokens = [...help.matchAll(/<button\b[\s\S]*?<\/button>|<div className="h-px bg-white\/10 my-1 mx-1\.5" \/>/g)];
   const kinds: string[] = [];

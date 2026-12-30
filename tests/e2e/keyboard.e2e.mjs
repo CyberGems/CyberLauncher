@@ -246,7 +246,18 @@ async function main() {
         isFav: false,
       };
     });
-    const seedApps = [...baseApps, ...virtualApps];
+    const probeIconUrl = `local-resource:///${path.join(repoRoot, 'public', 'icon.png').replace(/\\/g, '/')}`;
+    const iconProbeApp = {
+      id: 8999,
+      name: 'AAA Icon Probe',
+      path: 'C:\\Virtual\\IconProbe.exe',
+      category: seedCategory,
+      color: 'text-slate-300',
+      usage: 0,
+      isFav: false,
+      iconPath: probeIconUrl,
+    };
+    const seedApps = [iconProbeApp, ...baseApps, ...virtualApps];
     fs.writeFileSync(configPath, JSON.stringify({
       ...afterOnboarding,
       apps: seedApps,
@@ -317,6 +328,34 @@ async function main() {
     assert.ok(layoutMetrics.activeCategoryBoxShadow.includes(`rgb(${accentRgb})`),
       `active category shadow does not use the accent: ${layoutMetrics.activeCategoryBoxShadow}`);
     log(`active category uses accent ${layoutMetrics.accent}`);
+
+    await page.waitForFunction(() => {
+      const img = document.querySelector('[data-app-id="8999"] img');
+      return !!img && img.complete && img.naturalWidth > 0;
+    }, null, { timeout: 15000 });
+    await page.evaluate(() => performance.clearResourceTimings());
+    const categoryButtons = page.locator('[data-categories-scroll="true"] button');
+    const categoryButtonCount = await categoryButtons.count();
+    let switchedAway = false;
+    for (let index = 1; index < categoryButtonCount && !switchedAway; index += 1) {
+      await categoryButtons.nth(index).click();
+      await page.waitForTimeout(150);
+      switchedAway = (await page.locator('[data-app-id="8999"]').count()) === 0;
+    }
+    assert.ok(switchedAway, 'no other category hid the seeded icon probe app');
+    await categoryButtons.nth(0).click();
+    await page.locator('[data-app-id="8999"]').waitFor({ state: 'visible', timeout: 10000 });
+    const probeReload = await page.evaluate(() => {
+      const img = document.querySelector('[data-app-id="8999"] img');
+      return img ? { complete: img.complete, naturalWidth: img.naturalWidth, src: img.getAttribute('src') } : null;
+    });
+    assert.ok(probeReload && probeReload.complete && probeReload.naturalWidth > 0,
+      'the seeded icon was not immediately ready after returning to the main category');
+    const iconRequests = await page.evaluate((probeUrl) => (
+      performance.getEntriesByType('resource').filter((entry) => entry.name.startsWith(probeUrl)).length
+    ), probeIconUrl);
+    assert.equal(iconRequests, 0, `switching categories requested the local icon again (${iconRequests} resource entries)`);
+    log('returning to the main category reused the preloaded icon without a new resource load');
 
     await page.keyboard.press('Control+f');
     await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search via Ctrl+F');
