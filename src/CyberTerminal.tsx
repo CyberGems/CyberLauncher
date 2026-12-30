@@ -272,7 +272,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             <TerminalIcon className="w-4 h-4 text-emerald-400" />
             <span className="text-xs font-cyber font-bold text-emerald-400 tracking-wider">{t('terminal_title')}</span>
           </div>
-          <div className="flex items-center bg-black/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
+          <div className="flex items-center bg-scrim/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
             {(['powershell', 'cmd'] as const).map(option => (
               <button key={option} type="button" onClick={() => onShellChange(option)} aria-pressed={shell === option} aria-keyshortcuts={option === 'cmd' ? 'Alt+2' : 'Alt+1'}
                 className={`px-2 py-0.5 rounded transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${shell === option ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`}>

@@ -157,6 +157,15 @@
   --brand-wordmark-base: #ffffff;
   --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --color-line: rgb(255 255 255 / 0.1);
+  --color-panel: #0f172a;
+  --color-scrim: #000000;
+  --color-inset: #070b13;
+  --color-menu: rgba(12, 18, 30, 0.95);
+  --color-menu-solid: #0c121e;
+  --color-menu-strong: rgba(15, 23, 42, 0.95);
+  --color-menu-soft: rgba(13, 19, 31, 0.95);
+  --color-menu-deep: rgba(10, 15, 24, 0.95);
+  --color-menu-deeper: rgba(9, 14, 24, 0.95);
 }
 
 /* Component theme tokens: keep chrome, controls and the terminal palette on
@@ -265,7 +274,16 @@ body,
   --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --color-line: rgb(255 255 255 / 0.1);
   --cl-glass: #0a0f18;
-}
+  --color-panel: #0f172a;
+  --color-scrim: #000000;
+
+  --color-inset: #070b13;
+  --color-menu: rgba(12, 18, 30, 0.95);
+  --color-menu-solid: #0c121e;
+  --color-menu-strong: rgba(15, 23, 42, 0.95);
+  --color-menu-soft: rgba(13, 19, 31, 0.95);
+  --color-menu-deep: rgba(10, 15, 24, 0.95);
+  --color-menu-deeper: rgba(9, 14, 24, 0.95);}
 
 [data-surface="gray"] {
   color-scheme: dark;
@@ -288,6 +306,15 @@ body,
   --brand-wordmark-suffix: color-mix(in srgb, var(--brand-bright) 55%, var(--brand-wordmark-base));
   --color-line: rgb(255 255 255 / 0.1);
   --cl-glass: #131316;
+  --color-panel: #18181b;
+  --color-scrim: #000000;
+  --color-inset: #09090b;
+  --color-menu: #111113;
+  --color-menu-solid: #111113;
+  --color-menu-strong: #141416;
+  --color-menu-soft: #131316;
+  --color-menu-deep: #111113;
+  --color-menu-deeper: #101012;
   --cl-tooltip-bg: rgba(17, 17, 19, 0.98);
   --cl-tooltip-border: rgba(34, 211, 238, 0.2);
   --cl-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px rgba(34, 211, 238, 0.08);
@@ -378,202 +405,161 @@ body,
   --color-slate-800: #e3e9f1;
   --color-slate-900: #eef1f6;
   --color-slate-950: #f7f9fc;
+  /* Semantic inks and overlays. White utility classes flip to the primary
+     light ink; black utility classes become pale panel washes, while real
+     modal/scrim surfaces use --color-scrim. */
+  --color-white: #1f2733;
+  --color-black: #f7f9fc;
+  --color-panel: #f1f4f9;
+  --color-scrim: #334155;
+  --color-inset: #eef1f6;
+  --color-menu: #ffffff;
+  --color-menu-solid: #ffffff;
+  --color-menu-strong: #ffffff;
+  --color-menu-soft: #f7f9fc;
+  --color-menu-deep: #ffffff;
+  --color-menu-deeper: #f7f9fc;
+  /* Tinted hues are calibrated for pale surfaces so text, borders and alpha
+     washes stay readable without enumerating every utility class. */
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #047857;
+  --color-emerald-600: #065f46;
+  --color-emerald-700: #065f46;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #064e3b;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #92400e;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-amber-600: #92400e;
+  --color-amber-700: #92400e;
+  --color-amber-800: #78350f;
+  --color-amber-900: #78350f;
+  --color-amber-950: #78350f;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #b91c1c;
+  --color-red-300: #c81e1e;
+  --color-red-400: #c81e1e;
+  --color-red-500: #b91c1c;
+  --color-red-600: #b91c1c;
+  --color-red-700: #991b1b;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #7f1d1d;
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #be123c;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-rose-500: #be123c;
+  --color-rose-600: #9f1239;
+  --color-rose-700: #9f1239;
+  --color-rose-800: #9f1239;
+  --color-rose-900: #881337;
+  --color-rose-950: #881337;
+  --color-blue-50: #eff6ff;
+  --color-blue-100: #dbeafe;
+  --color-blue-200: #1d4ed8;
+  --color-blue-300: #1d4ed8;
+  --color-blue-400: #1d4ed8;
+  --color-blue-500: #1d4ed8;
+  --color-blue-600: #1e40af;
+  --color-blue-700: #1e40af;
+  --color-blue-800: #1e3a8a;
+  --color-blue-900: #1e3a8a;
+  --color-blue-950: #172554;
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+  --color-sky-200: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0369a1;
+  --color-sky-600: #075985;
+  --color-sky-700: #075985;
+  --color-sky-800: #0c4a6e;
+  --color-sky-900: #0c4a6e;
+  --color-sky-950: #082f49;
+  --color-purple-50: #faf5ff;
+  --color-purple-100: #f3e8ff;
+  --color-purple-200: #7e22ce;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #7e22ce;
+  --color-purple-500: #7e22ce;
+  --color-purple-600: #6b21a8;
+  --color-purple-700: #6b21a8;
+  --color-purple-800: #581c87;
+  --color-purple-900: #581c87;
+  --color-purple-950: #3b0764;
+  --color-orange-50: #fff7ed;
+  --color-orange-100: #ffedd5;
+  --color-orange-200: #c2410c;
+  --color-orange-300: #c2410c;
+  --color-orange-400: #c2410c;
+  --color-orange-500: #c2410c;
+  --color-orange-600: #9a3412;
+  --color-orange-700: #9a3412;
+  --color-orange-800: #7c2d12;
+  --color-orange-900: #7c2d12;
+  --color-orange-950: #431407;
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-200: #3730a3;
+  --color-indigo-300: #3730a3;
+  --color-indigo-400: #3730a3;
+  --color-indigo-500: #3730a3;
+  --color-indigo-600: #3730a3;
+  --color-indigo-700: #312e81;
+  --color-indigo-800: #312e81;
+  --color-indigo-900: #312e81;
+  --color-indigo-950: #1e1b4b;
+  --color-violet-50: #f5f3ff;
+  --color-violet-100: #ede9fe;
+  --color-violet-200: #6d28d9;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+  --color-violet-500: #6d28d9;
+  --color-violet-600: #5b21b6;
+  --color-violet-700: #5b21b6;
+  --color-violet-800: #4c1d95;
+  --color-violet-900: #4c1d95;
+  --color-violet-950: #2e1065;
+  --color-yellow-50: #fefce8;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-200: #854d0e;
+  --color-yellow-300: #854d0e;
+  --color-yellow-400: #854d0e;
+  --color-yellow-500: #a16207;
+  --color-yellow-600: #854d0e;
+  --color-yellow-700: #854d0e;
+  --color-yellow-800: #713f12;
+  --color-yellow-900: #713f12;
+  --color-yellow-950: #422006;
+  /* Pre-script fallback for the accent scale; applyAccentTint overwrites
+     these with the active tint's calibrated light scale. */
+  --color-cyan-50: #155e75;
+  --color-cyan-100: #155e75;
+  --color-cyan-200: #155e75;
+  --color-cyan-300: #0e7490;
+  --color-cyan-400: #0e7490;
+  --color-cyan-500: #0e7490;
+  --color-cyan-600: #155e75;
+  --color-cyan-700: #155e75;
+  --color-cyan-800: #155e75;
+  --color-cyan-900: #155e75;
+  --color-cyan-950: #d6e6ed;
 }
 
-/* Light literal-utility remap. These unlayered rules intentionally beat
-   the layered Tailwind utilities for the alpha/hex cases variables alone
-   cannot express (white-alpha washes, black-alpha panels, solid fills). */
-[data-surface="light"] .text-white,
-[data-surface="light"] .hover\:text-white:hover,
-[data-surface="light"] .focus\:text-white:focus,
-[data-surface="light"] .group:hover .group-hover\:text-white { color: #1f2733; }
-
-[data-surface="light"] .text-cyan-100,
-[data-surface="light"] .text-cyan-200 { color: var(--color-accent-strong); }
-[data-surface="light"] .text-cyan-300,
-[data-surface="light"] .text-cyan-400,
-[data-surface="light"] .hover\:text-cyan-300:hover,
-[data-surface="light"] .hover\:text-cyan-400:hover,
-[data-surface="light"] .group:hover .group-hover\:text-cyan-300,
-[data-surface="light"] .group:hover .group-hover\:text-cyan-400 { color: var(--color-accent); }
-
-[data-surface="light"] .text-emerald-200 { color: #065f46; }
-[data-surface="light"] .text-emerald-300,
-[data-surface="light"] .text-emerald-400,
-[data-surface="light"] .hover\:text-emerald-300:hover { color: #047857; }
-[data-surface="light"] .text-amber-200,
-[data-surface="light"] .text-amber-300,
-[data-surface="light"] .text-amber-400,
-[data-surface="light"] .hover\:text-amber-300:hover,
-[data-surface="light"] .hover\:text-amber-400:hover { color: #92400e; }
-[data-surface="light"] .text-red-300,
-[data-surface="light"] .text-red-400,
-[data-surface="light"] .text-red-500,
-[data-surface="light"] .hover\:text-red-400:hover,
-[data-surface="light"] .hover\:text-red-300:hover { color: #c81e1e; }
-[data-surface="light"] .text-rose-300,
-[data-surface="light"] .text-rose-400,
-[data-surface="light"] .hover\:text-rose-300:hover { color: #be123c; }
-[data-surface="light"] .text-blue-300,
-[data-surface="light"] .text-blue-400 { color: #1d4ed8; }
-[data-surface="light"] .text-sky-400 { color: #0369a1; }
-[data-surface="light"] .text-purple-300,
-[data-surface="light"] .text-purple-400 { color: #7e22ce; }
-[data-surface="light"] .text-orange-400 { color: #c2410c; }
-/* Alpha variants of the tinted text utilities (count badges, meters):
-   the plain-class rules above do not match these class names. */
-[data-surface="light"] .text-cyan-400\/70 { color: rgb(var(--color-accent-rgb) / 0.78); }
-[data-surface="light"] .text-cyan-400\/75 { color: rgb(var(--color-accent-rgb) / 0.82); }
-[data-surface="light"] .text-cyan-400\/80 { color: rgb(var(--color-accent-rgb) / 0.86); }
-[data-surface="light"] .text-cyan-400\/85 { color: rgb(var(--color-accent-rgb) / 0.9); }
-[data-surface="light"] .text-cyan-400\/90 { color: rgb(var(--color-accent-rgb) / 0.92); }
-[data-surface="light"] .text-cyan-300\/85 { color: rgb(var(--color-accent-rgb) / 0.9); }
-[data-surface="light"] .text-cyan-300\/90 { color: rgb(var(--color-accent-rgb) / 0.92); }
-[data-surface="light"] .text-cyan-500\/30 { color: rgb(var(--color-accent-rgb) / 0.45); }
-[data-surface="light"] .text-cyan-500\/50 { color: rgb(var(--color-accent-rgb) / 0.65); }
-[data-surface="light"] .text-emerald-400\/60 { color: rgb(4 120 87 / 0.8); }
-[data-surface="light"] .text-emerald-400\/85 { color: rgb(4 120 87 / 0.9); }
-[data-surface="light"] .text-emerald-400\/90 { color: rgb(4 120 87 / 0.92); }
-[data-surface="light"] .text-amber-400\/70 { color: rgb(146 64 14 / 0.8); }
-[data-surface="light"] .text-amber-400\/80 { color: rgb(146 64 14 / 0.85); }
-[data-surface="light"] .text-amber-400\/90 { color: rgb(146 64 14 / 0.92); }
-[data-surface="light"] .text-amber-300\/80 { color: rgb(146 64 14 / 0.85); }
-[data-surface="light"] .text-red-500\/70 { color: rgb(200 30 30 / 0.8); }
-[data-surface="light"] .text-rose-400\/70 { color: rgb(190 18 60 / 0.85); }
-[data-surface="light"] .text-rose-400\/80 { color: rgb(190 18 60 / 0.88); }
-[data-surface="light"] .placeholder\:text-slate-400::placeholder,
-[data-surface="light"] .placeholder\:text-slate-500::placeholder,
-[data-surface="light"] .placeholder\:text-slate-600::placeholder { color: #5b6b7f; }
-
-/* White-on-pale guard: text sitting on saturated fills stays white, and
-   dark text chosen for bright cyan/amber fills stays dark. */
-[data-surface="light"] .bg-cyan-500.text-white,
-[data-surface="light"] .bg-cyan-400.text-white,
-[data-surface="light"] .bg-emerald-500.text-white,
-[data-surface="light"] .bg-emerald-400.text-white,
-[data-surface="light"] .bg-red-500.text-white,
-[data-surface="light"] .bg-red-600.text-white,
-[data-surface="light"] .bg-rose-500.text-white,
-[data-surface="light"] .bg-rose-400.text-white,
-[data-surface="light"] .bg-blue-500.text-white,
-[data-surface="light"] .bg-amber-500.text-white { color: #ffffff; }
-[data-surface="light"] .bg-cyan-400.text-slate-950,
-[data-surface="light"] .bg-cyan-500.text-slate-950 { color: #020617; }
-[data-surface="light"] .bg-amber-400.text-slate-950 { color: #451a03; }
-
-[data-surface="light"] .bg-white\/5 { background-color: rgb(51 65 85 / 0.05); }
-[data-surface="light"] .bg-white\/10 { background-color: rgb(51 65 85 / 0.08); }
-[data-surface="light"] .bg-white\/15 { background-color: rgb(51 65 85 / 0.1); }
-[data-surface="light"] .bg-white\/20 { background-color: rgb(51 65 85 / 0.12); }
-[data-surface="light"] [class~="bg-white/[0.01]"] { background-color: rgb(51 65 85 / 0.02); }
-[data-surface="light"] [class~="bg-white/[0.02]"] { background-color: rgb(51 65 85 / 0.03); }
-[data-surface="light"] [class~="bg-white/[0.03]"] { background-color: rgb(51 65 85 / 0.04); }
-[data-surface="light"] [class~="bg-white/[0.04]"],
-[data-surface="light"] [class~="bg-white/[0.045]"] { background-color: rgb(51 65 85 / 0.05); }
-[data-surface="light"] [class~="bg-white/[0.06]"] { background-color: rgb(51 65 85 / 0.06); }
-[data-surface="light"] [class~="bg-white/[0.07]"] { background-color: rgb(51 65 85 / 0.07); }
-[data-surface="light"] [class~="bg-white/[0.08]"] { background-color: rgb(51 65 85 / 0.08); }
-[data-surface="light"] [class~="bg-white/[0.11]"] { background-color: rgb(51 65 85 / 0.1); }
-[data-surface="light"] .hover\:bg-white\/5:hover { background-color: rgb(51 65 85 / 0.05); }
-[data-surface="light"] .hover\:bg-white\/10:hover { background-color: rgb(51 65 85 / 0.08); }
-[data-surface="light"] .hover\:bg-white\/15:hover { background-color: rgb(51 65 85 / 0.1); }
-[data-surface="light"] .hover\:bg-white\/20:hover { background-color: rgb(51 65 85 / 0.12); }
-[data-surface="light"] [class~="hover:bg-white/[0.04]"]:hover { background-color: rgb(51 65 85 / 0.05); }
-[data-surface="light"] [class~="hover:bg-white/[0.07]"]:hover { background-color: rgb(51 65 85 / 0.07); }
-[data-surface="light"] [class~="hover:bg-white/[0.08]"]:hover { background-color: rgb(51 65 85 / 0.08); }
-[data-surface="light"] [class~="hover:bg-white/[0.01]"]:hover { background-color: rgb(51 65 85 / 0.02); }
-[data-surface="light"] [class~="hover:bg-white/[0.06]"]:hover { background-color: rgb(51 65 85 / 0.06); }
-[data-surface="light"] .hover\:bg-slate-800\/60:hover { background-color: #e3e9f1; }
-
-[data-surface="light"] .bg-black\/20,
-[data-surface="light"] .bg-black\/25 { background-color: #f7f9fc; }
-[data-surface="light"] .bg-black\/30 { background-color: #f1f4f9; }
-[data-surface="light"] .bg-black\/35,
-[data-surface="light"] .bg-black\/40 { background-color: #eef1f6; }
-[data-surface="light"] .bg-black\/50 { background-color: rgb(71 85 105 / 0.5); }
-[data-surface="light"] .bg-black\/60 { background-color: rgb(71 85 105 / 0.55); }
-[data-surface="light"] .bg-black\/70 { background-color: rgb(51 65 85 / 0.6); }
-[data-surface="light"] .bg-black\/75 { background-color: rgb(51 65 85 / 0.65); }
-[data-surface="light"] .bg-black\/80 { background-color: rgb(51 65 85 / 0.7); }
-/* Dark text chosen for bright fills (resource badges) must not flip pale. */
-[data-surface="light"] .text-slate-900 { color: #0f172a; }
-/* Desktop taskbar bar: pale frosted strip instead of the modal-scrim tone. */
-[data-surface="light"] [data-cyberbot-floor] { background-color: rgb(247 249 252 / 0.85); }
-
-[data-surface="light"] .bg-slate-950 { background-color: #f7f9fc; }
-[data-surface="light"] .bg-slate-950\/60 { background-color: rgb(247 249 252 / 0.92); }
-[data-surface="light"] .bg-slate-950\/70 { background-color: rgb(247 249 252 / 0.94); }
-[data-surface="light"] .bg-slate-950\/80 { background-color: rgb(247 249 252 / 0.96); }
-[data-surface="light"] .bg-slate-950\/90 { background-color: rgb(247 249 252 / 0.97); }
-[data-surface="light"] .bg-slate-900\/90 { background-color: #eef1f6; }
-[data-surface="light"] .bg-slate-900\/40 { background-color: rgb(238 241 246 / 0.6); }
-[data-surface="light"] .bg-slate-400\/80 { background-color: rgb(148 163 184 / 0.8); }
-[data-surface="light"] .via-slate-400 { --tw-gradient-via: #cbd5e1; }
-
-[data-surface="light"] [class~="bg-[#0a0f18]"] { background-color: #eef1f6; }
-[data-surface="light"] [class~="bg-[#0a0f18]/95"] { background-color: #ffffff; }
-[data-surface="light"] [class~="bg-[#0d131f]/95"] { background-color: #f7f9fc; }
-[data-surface="light"] [class~="bg-[#0f172a]"] { background-color: #f1f4f9; }
-[data-surface="light"] [class~="bg-[#0f172a]/95"] { background-color: #ffffff; }
-[data-surface="light"] [class~="bg-[#070b13]"] { background-color: #eef1f6; }
-[data-surface="light"] [class~="bg-[#0c121e]"],
-[data-surface="light"] [class~="bg-[#0c121e]/95"] { background-color: #ffffff; }
-[data-surface="light"] [class~="bg-[#090e18]/95"],
-[data-surface="light"] [class~="bg-[#090e1a]"] { background-color: #f7f9fc; }
-[data-surface="light"] [class~="bg-[#0b1220]"] { background-color: #ffffff; }
-[data-surface="light"] [class~="bg-[#060a13]"] { background-color: #f7f9fc; }
-[data-surface="light"] [class~="bg-[#5e6672]"] { background-color: #cbd5e1; }
-[data-surface="light"] [class~="bg-[#6a7380]"] { background-color: #b6c2d2; }
-[data-surface="light"] .focus-visible\:ring-offset-\[\#0b101b\]:focus-visible { --tw-ring-offset-color: #f7f9fc; }
-
-[data-surface="gray"] [class~="bg-[#0a0f18]"] { background-color: #09090b; }
-[data-surface="gray"] [class~="bg-[#0a0f18]/95"] { background-color: #111113; }
-[data-surface="gray"] [class~="bg-[#0d131f]/95"] { background-color: #131316; }
-[data-surface="gray"] [class~="bg-[#0f172a]"] { background-color: #18181b; }
-[data-surface="gray"] [class~="bg-[#0f172a]/95"] { background-color: #141416; }
-[data-surface="gray"] [class~="bg-[#070b13]"] { background-color: #09090b; }
-[data-surface="gray"] [class~="bg-[#0c121e]"],
-[data-surface="gray"] [class~="bg-[#0c121e]/95"] { background-color: #111113; }
-[data-surface="gray"] [class~="bg-[#090e18]/95"],
-[data-surface="gray"] [class~="bg-[#090e1a]"] { background-color: #101012; }
-[data-surface="gray"] [class~="bg-[#0b1220]"] { background-color: #111113; }
-[data-surface="gray"] [class~="bg-[#060a13]"] { background-color: #0c0c0e; }
-
-[data-surface="light"] .border-white\/5 { border-color: rgb(100 116 139 / 0.14); }
-[data-surface="light"] .border-white\/10 { border-color: rgb(100 116 139 / 0.18); }
-[data-surface="light"] .border-white\/15 { border-color: rgb(100 116 139 / 0.22); }
-[data-surface="light"] .border-white\/20 { border-color: rgb(100 116 139 / 0.26); }
-[data-surface="light"] .border-white\/25 { border-color: rgb(100 116 139 / 0.3); }
-[data-surface="light"] [class~="border-white/[0.06]"] { border-color: rgb(100 116 139 / 0.15); }
-[data-surface="light"] .hover\:border-white\/5:hover { border-color: rgb(100 116 139 / 0.14); }
-[data-surface="light"] .hover\:border-white\/10:hover { border-color: rgb(100 116 139 / 0.18); }
-[data-surface="light"] .hover\:border-white\/15:hover { border-color: rgb(100 116 139 / 0.22); }
-[data-surface="light"] .hover\:border-white\/20:hover { border-color: rgb(100 116 139 / 0.26); }
-[data-surface="light"] .hover\:border-white\/25:hover { border-color: rgb(100 116 139 / 0.3); }
-[data-surface="light"] .group:hover .group-hover\:border-white\/15 { border-color: rgb(100 116 139 / 0.22); }
-[data-surface="light"] .border-slate-500 { border-color: rgb(100 116 139 / 0.4); }
-[data-surface="light"] .border-slate-500\/70 { border-color: rgb(100 116 139 / 0.35); }
-[data-surface="light"] .border-slate-700 { border-color: rgb(100 116 139 / 0.35); }
-[data-surface="light"] .border-slate-800 { border-color: rgb(100 116 139 / 0.25); }
-[data-surface="light"] .divide-white\/5 > :not(:last-child) { border-color: rgb(100 116 139 / 0.14); }
-[data-surface="light"] .ring-white\/10 { --tw-ring-color: rgb(100 116 139 / 0.18); }
-
-[data-surface="light"] button:focus-visible,
-[data-surface="light"] a:focus-visible,
-[data-surface="light"] [role="button"]:focus-visible,
-[data-surface="light"] [role="switch"]:focus-visible,
-[data-surface="light"] summary:focus-visible { outline-color: rgb(var(--color-accent-rgb) / 0.85); }
-[data-surface="light"] .focus-visible\:outline-cyan-400:focus-visible { outline-color: var(--color-accent); }
-[data-surface="light"] .focus-visible\:ring-cyan-400\/60:focus-visible { --tw-ring-color: rgb(var(--color-accent-rgb) / 0.5); }
-[data-surface="light"] .focus\:ring-cyan-500\/40:focus { --tw-ring-color: rgb(var(--color-accent-rgb) / 0.35); }
-[data-surface="gray"] button:focus-visible,
-[data-surface="gray"] a:focus-visible,
-[data-surface="gray"] [role="button"]:focus-visible,
-[data-surface="gray"] [role="switch"]:focus-visible,
-[data-surface="gray"] summary:focus-visible { outline-color: rgb(var(--color-accent-rgb) / 0.7); }
-
-/* Light/Gray overrides for the hand-written blocks above that use literal
-   colors instead of utilities (variables cannot reach them). */
+/* Light/Gray overrides for hand-written component classes whose literal
+   colors are not utility-driven yet. Tailwind palette utilities now resolve
+   through the surface variables above instead of per-class selectors. */
 [data-surface="light"] ::highlight(cyberlauncher-settings-matches) { background: rgb(var(--color-accent-rgb) / 0.18); color: var(--color-accent-strong); }
 [data-surface="light"] ::highlight(cyberlauncher-settings-current) { background: rgb(217 119 6 / 0.28); color: #451a03; }
 [data-surface="light"] .btn-kbd-secondary,
@@ -719,9 +705,6 @@ body,
 [data-surface="light"] [class~="bg-[#080d1a]"].border-amber-500\/35 { border-color: rgb(180 83 9 / 0.35); }
 [data-surface="light"] [class~="bg-[#080d1a]/95"].border-emerald-500\/35,
 [data-surface="light"] [class~="bg-[#080d1a]"].border-emerald-500\/35 { border-color: rgb(4 120 87 / 0.35); }
-[data-surface="light"] .text-cyan-100\/70 { color: #475569; }
-[data-surface="light"] .bg-cyan-950\/60,
-[data-surface="light"] .bg-cyan-950\/70 { background-color: rgb(var(--color-accent-rgb) / 0.12); }
 
 @layer components {
   .brand-wordmark {

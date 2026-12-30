@@ -16,6 +16,7 @@ import {
   ACCENT_TINTS,
   accentTintVars,
   applyAccentTint,
+  tintScaleForSurface,
   brandPaletteForSurface,
   isAccentTint,
   normalizeAccentTint,
@@ -70,7 +71,7 @@ test('surfaceTheme survives the config-file merge/restore round trip and normali
 });
 
 test('Appearance tab places the Surface Theme preview cards at the top with intact group semantics', () => {
-  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const appSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
   const tabStart = appSource.indexOf('data-settings-search-tab="appearance"');
   assert.ok(tabStart > 0, 'Appearance settings tab section must exist');
   const appearanceSection = appSource.slice(tabStart, appSource.indexOf('</section>', tabStart));
@@ -227,7 +228,7 @@ test('accentTint survives the config-file persistence round trip and normalizes 
 });
 
 test('Appearance tab places Accent Tint right after Surface Theme, keeps it enabled on Gray, and Gray CSS does not hardcode zinc cyan tokens', () => {
-  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const appSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
   const tabStart = appSource.indexOf('data-settings-search-tab="appearance"');
   assert.ok(tabStart > 0);
   const appearanceSection = appSource.slice(tabStart, appSource.indexOf('</section>', tabStart));
@@ -295,4 +296,102 @@ test('CyberLauncher uses suite adaptive branding across in-app surfaces while ke
   assert.ok(trayMenuJs.includes('cyberlauncher-tray-clip') && trayMenuJs.includes('brand-wordmark__suffix'));
   assert.ok(trayPinHtml.includes('id="headIcon" class="head-icon"') && trayPinHtml.includes('cyberlauncher-pin-clip'));
   assert.ok(trayPinHtml.includes('src="../icon.png" alt="" draggable="false" class="tray-pin-anim-app-img"'));
+});
+
+
+test('Light surface resolves palette utilities through surface tokens instead of per-class remaps', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const lightStart = css.indexOf('[data-surface="light"] {');
+  const lightEnd = css.indexOf('}', lightStart);
+  const lightBlock = css.slice(lightStart, lightEnd);
+  for (const token of [
+    '--color-white: #1f2733;',
+    '--color-black: #f7f9fc;',
+    '--color-panel: #f1f4f9;',
+    '--color-scrim: #334155;',
+    '--color-inset: #eef1f6;',
+    '--color-menu: #ffffff;',
+    '--color-emerald-400: #047857;',
+    '--color-amber-400: #92400e;',
+    '--color-red-400: #c81e1e;',
+    '--color-rose-400: #be123c;',
+    '--color-blue-400: #1d4ed8;',
+    '--color-sky-400: #0369a1;',
+    '--color-purple-400: #7e22ce;',
+    '--color-orange-400: #c2410c;',
+  ]) {
+    assert.ok(lightBlock.includes(token), `Light surface must define ${token}`);
+  }
+  for (const removedSelector of [
+    '[data-surface="light"] .text-white',
+    '[data-surface="light"] .text-cyan-400',
+    '[data-surface="light"] .text-emerald-400',
+    '[data-surface="light"] .bg-white\\/5',
+    '[data-surface="light"] .border-white\\/10',
+    '[data-surface="light"] .bg-black\\/30',
+    '[data-surface="light"] [class~="bg-[#0f172a]"]',
+  ]) {
+    assert.equal(css.includes(removedSelector), false, `enumerated Light remap should be gone: ${removedSelector}`);
+  }
+
+  for (const surface of ['default', 'gray', 'light']) {
+    const start = css.indexOf(`[data-surface="${surface}"] {`);
+    const end = css.indexOf('}', start);
+    const block = css.slice(start, end);
+    for (const token of ['--color-panel:', '--color-scrim:', '--color-inset:', '--color-menu:']) {
+      assert.ok(block.includes(token), `${surface} must expose ${token}`);
+    }
+  }
+});
+
+test('Light tint scale derives every cyan utility from the selected tint face and stays AA', () => {
+  const lightBackgrounds = ['#eef1f6', '#f7f9fc', '#ffffff'];
+  for (const tint of ACCENT_TINTS) {
+    const face = tint.light;
+    const vars = accentTintVars(tint.id, 'light');
+    for (const step of ['300', '400', '500']) {
+      assert.equal(vars[`--color-cyan-${step}`], face.accent, `${tint.id} light cyan-${step} must use the light accent`);
+    }
+    for (const step of ['50', '100', '200', '600', '700', '800', '900']) {
+      assert.equal(vars[`--color-cyan-${step}`], face.accentStrong, `${tint.id} light cyan-${step} must use the light accentStrong`);
+    }
+    const scale = tintScaleForSurface(tint, 'light');
+    assert.match(scale['950'], /^#[0-9a-f]{6}$/);
+    assert.equal(accentTintVars(tint.id, 'default')['--color-cyan-400'], tint.scale['400']);
+    assert.equal(accentTintVars(tint.id, 'gray')['--color-cyan-400'], tint.scale['400']);
+    for (const background of lightBackgrounds) {
+      assert.ok(contrastRatio(face.accent, background) >= 4.5, `${tint.id} light cyan-400 contrast on ${background}`);
+      assert.ok(contrastRatio(face.accentStrong, background) >= 4.5, `${tint.id} light strong contrast on ${background}`);
+    }
+  }
+
+  const lightHueAnchors = {
+    ink: '#1f2733',
+    emerald: '#047857',
+    amber: '#92400e',
+    red: '#c81e1e',
+    rose: '#be123c',
+    blue: '#1d4ed8',
+    sky: '#0369a1',
+    purple: '#7e22ce',
+    orange: '#c2410c',
+  };
+  for (const [name, color] of Object.entries(lightHueAnchors)) {
+    for (const background of lightBackgrounds) {
+      assert.ok(contrastRatio(color, background) >= 4.5, `Light ${name} contrast on ${background}`);
+    }
+  }
+});
+
+test('renderer source uses palette tokens instead of literal hex utility classes', () => {
+  const entries = fs.readdirSync(new URL('../src', import.meta.url), { recursive: true });
+  const offenders = [];
+  for (const entry of entries) {
+    const relative = String(entry).replace(/\\/g, '/');
+    if (!/\.(ts|tsx)$/.test(relative)) continue;
+    if (relative === 'components/companion/cyberBotBubbleTheme.ts') continue;
+    const content = fs.readFileSync(new URL(`../src/${relative}`, import.meta.url), 'utf8');
+    if (/(bg|text|border|fill|ring|from|to|via)-\[#[0-9a-fA-F]{3,8}/.test(content)) offenders.push(relative);
+  }
+  assert.deepEqual(offenders, [], `literal hex utilities remain in: ${offenders.join(', ')}`);
 });

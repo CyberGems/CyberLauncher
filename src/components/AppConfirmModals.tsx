@@ -52,7 +52,7 @@ interface ConfirmDialogFrameProps {
 const ConfirmDialogFrame: React.FC<ConfirmDialogFrameProps> = ({
   t,
   zIndexClass,
-  backdropClass = 'bg-black/60 backdrop-blur-sm',
+  backdropClass = 'bg-scrim/60 backdrop-blur-sm',
   maxWidthClass = 'max-w-sm',
   borderClass,
   shadowClass,
@@ -397,7 +397,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {backupToRestore && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[150]"
-            backdropClass="bg-black/80 backdrop-blur-md"
+            backdropClass="bg-scrim/80 backdrop-blur-md"
             borderClass="border-cyan-500/25"
             shadowClass={MODAL_SHADOW_CYAN}
             headerBgClass="bg-cyan-500/10"
@@ -422,7 +422,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {backupToDelete && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[150]"
-            backdropClass="bg-black/80 backdrop-blur-md"
+            backdropClass="bg-scrim/80 backdrop-blur-md"
             borderClass="border-red-500/30"
             shadowClass={MODAL_SHADOW_NEUTRAL}
             headerBgClass="bg-red-500/10"
@@ -448,7 +448,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {isFactoryResetOpen && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[155]"
-            backdropClass="bg-black/80 backdrop-blur-md"
+            backdropClass="bg-scrim/80 backdrop-blur-md"
             maxWidthClass="max-w-lg"
             borderClass="border-amber-500/30"
             shadowClass={MODAL_SHADOW_AMBER}
@@ -509,7 +509,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             data-no-hide
-            className="fixed inset-0 z-[160] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-[160] bg-scrim/80 backdrop-blur-md flex items-center justify-center p-4"
             onClick={onCancelPowerAction}
           >
             <motion.div

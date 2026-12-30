@@ -32,18 +32,6 @@ import {
   type AccentTintId,
 } from '../shared/tints';
 
-const ACCENT_TINT_LABEL_KEYS = {
-  cyan: 'app_tint_cyan',
-  blue: 'app_tint_blue',
-  violet: 'app_tint_violet',
-  pink: 'app_tint_pink',
-  rose: 'app_tint_rose',
-  red: 'app_tint_red',
-  coral: 'app_tint_coral',
-  amber: 'app_tint_amber',
-  green: 'app_tint_green',
-  silver: 'app_tint_silver',
-} as const satisfies Record<AccentTintId, string>;
 import {
   ALL_CATEGORY_ID,
   UNCATEGORIZED_ID,
@@ -64,6 +52,10 @@ import { CustomSelect, type CustomSelectOption } from './components/CustomSelect
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterCard } from './components/StoreImporterCard';
 import { StoreImporterModal } from './components/StoreImporterModal';
+import { AppIcon } from './components/AppIcon';
+import { AppGrid } from './components/AppGrid';
+import { AppSettingsPanel } from './components/AppSettingsPanel';
+import { ShortcutActionButton } from './components/ShortcutActionButton';
 import { AppConfirmModals } from './components/AppConfirmModals';
 import { useDialogFocusTrap } from './components/useDialogFocusTrap';
 import { useMenuKeyboard } from './components/useMenuKeyboard';
@@ -78,10 +70,6 @@ import type { ScheduledTask, TaskHistoryItem } from './components/hud/hudTypes';
 import { CyberAnalogClock } from './components/CyberAnalogClock';
 import { MODAL_SHADOW_AMBER, MODAL_SHADOW_CYAN } from './components/modalTheme';
 
-const QUIET_HOUR_OPTIONS: CustomSelectOption[] = Array.from({ length: 24 }, (_, hour) => {
-  const formatted = `${String(hour).padStart(2, '0')}:00`;
-  return { value: formatted, label: formatted };
-});
 import CyberTerminal from './CyberTerminal';
 import AboutModal from './AboutModal';
 import UpdateNotice from './UpdateNotice';
@@ -94,8 +82,8 @@ import {
   Search, Grid, List as ListIcon, Plus, Clock, History, Settings, Layers,
   Minus, Square, X, ChevronRight, ChevronDown, ChevronLeft, LayoutGrid, Image as ImageIcon,
   Palette, Wallpaper, Link, Keyboard, PenBox, Pencil, Trash2,
-  Wifi, BatteryMedium, Volume2, Info, Monitor, Upload, Cpu,
-  HardDrive, Minimize2, Shrink, Download, Power, FileJson, Package, Hexagon,
+  BatteryMedium, Volume2, Info, Monitor, Upload, Cpu,
+  HardDrive, Minimize2, Shrink, Download, Power, FileJson, Package,
   FolderOpen, FolderPlus, Eye, EyeOff, Pin, Play, Pause, Timer, SlidersHorizontal, TerminalSquare,
   Folder, File, Shield, ExternalLink, ArrowDownAZ, ArrowUpZA, RotateCcw,
   RefreshCw, Calculator, Activity, FileText, PackagePlus,
@@ -215,87 +203,6 @@ const PRESET_GRADIENTS_LIGHT = [
   'linear-gradient(to bottom right, #d8e6fc, #a9c8f5)',
 ];
 
-const CyberIcon = ({ className, style }: { className?: string, style?: React.CSSProperties }) => (
-  <div className={`relative ${className} flex items-center justify-center p-0.5`} style={style}>
-    <Hexagon className="absolute inset-0 w-full h-full text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]" strokeWidth={1.5} />
-    <div className="relative z-10 flex items-center justify-center">
-      <span className="text-cyan-400 font-cyber font-bold text-[14px] leading-none -mt-0.5">&gt;_</span>
-    </div>
-  </div>
-);
-
-const LUCIDE_ICONS: Record<string, React.FC<any>> = {
-  Calculator,
-  Palette,
-  Settings,
-  Folder,
-  Cpu,
-  Activity,
-  Package,
-  Terminal,
-  TerminalSquare,
-  Wifi,
-  FileText,
-};
-
-const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge }: { app: any, className?: string, style?: React.CSSProperties, strokeWidth?: number, broken?: boolean, brokenLabel?: string, miniBadge?: boolean }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [app.iconPath]);
-
-  let content: React.ReactNode;
-  // 1. Usar imagen personalizada (Base64 o local) si existe
-  if (app.iconPath && !imgFailed) {
-    content = (
-      <img
-        src={app.iconPath}
-        alt=""
-        onError={() => setImgFailed(true)}
-        className={`${className} object-contain`}
-        style={style}
-        draggable="false"
-      />
-    );
-  } else {
-    // 2. Usar componente de Lucide si es válido o mapear por nombre de icono
-    if (typeof app.icon === 'function') {
-      const IconComponent = app.icon;
-      content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
-    } else if (typeof app.icon === 'string' && LUCIDE_ICONS[app.icon]) {
-      const IconComponent = LUCIDE_ICONS[app.icon];
-      content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
-    } else {
-      const builtInIconName = typeof app?.id === 'number' ? DEFAULT_APP_ICON_BY_ID[app.id] : undefined;
-      if (builtInIconName && LUCIDE_ICONS[builtInIconName]) {
-        const IconComponent = LUCIDE_ICONS[builtInIconName];
-        content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
-      } else {
-        // 3. Fallback: El ícono global de CyberLauncher (Componente SVG Real)
-        content = <CyberIcon className={className} style={style} />;
-      }
-    }
-  }
-
-  if (!broken) return content;
-  // Keep the marker inside the icon bounds so compact lists do not clip it.
-  const markedIcon = (
-    <span className="relative inline-flex shrink-0">
-      <span className="inline-flex opacity-60">{content}</span>
-      <span
-        className={`absolute top-0 right-0 rounded-full bg-amber-400 border border-slate-800 ${
-          miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
-        }`}
-        role="img"
-        aria-label={brokenLabel}
-      />
-    </span>
-  );
-
-  return <Tooltip label={brokenLabel}>{markedIcon}</Tooltip>;
-};
-
 const isElectron = !!window.electronAPI;
 
 const playCyberBeep = () => {
@@ -397,27 +304,6 @@ const UptimeMonitor = React.memo(() => {
 
 const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center w-7 h-7 shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
 
-function ShortcutActionButton({ icon: Icon, label, disabled = false, onClick }: {
-  icon: LucideIcon;
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip label={disabled ? null : label} placement="top">
-      <button
-        type="button"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        className="settings-action w-10 shrink-0 self-stretch px-0"
-      >
-        <Icon aria-hidden="true" className="size-4" />
-      </button>
-    </Tooltip>
-  );
-}
-
 const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasksCount = 0 }: {
   onClick: () => void;
   title: React.ReactNode;
@@ -491,39 +377,6 @@ const FooterDateTime = React.memo(({ locale, title, onClick, activeTasksCount = 
   );
 });
 
-/** Recommendation prompt to pin CyberLauncher to the Windows taskbar notification area */
-const TrayOverflowText = ({ text }: { text: string }) => {
-  const markerIndex = text.indexOf('(^)');
-  if (markerIndex < 0) return <>{text}</>;
-
-  const beforeMarker = text.slice(0, markerIndex);
-  const afterMarkerRaw = text.slice(markerIndex + 3);
-  const punctMatch = afterMarkerRaw.match(/^([.,;:!?)]+)(.*)$/s);
-  const trailingPunct = punctMatch?.[1] ?? '';
-  const afterMarker = punctMatch?.[2] ?? afterMarkerRaw;
-  const overflowLeadMatch = beforeMarker.match(/^(.*\s)(\S+\s+\S+\s*)$/s);
-  const textPrefix = overflowLeadMatch?.[1] ?? beforeMarker;
-  const overflowLead = overflowLeadMatch?.[2]?.trimEnd() ?? '';
-
-  return (
-    <>
-      {textPrefix}
-      <span className="whitespace-nowrap">
-        {overflowLead}
-        <span
-          aria-hidden="true"
-          className="mx-0.5 inline-flex h-[1.2em] w-[1.2em] -translate-y-[0.04em] items-center justify-center rounded-[4px] border border-white/20 bg-white/[0.07] align-middle text-slate-200/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-        >
-          <ChevronUp size={11} strokeWidth={2.5} />
-        </span>
-        {trailingPunct}
-      </span>
-      {afterMarker}
-    </>
-  );
-};
-
-
 
 interface HistoryItem {
   id: string;
@@ -536,13 +389,6 @@ interface HistoryItem {
 
 
 let globalAudioCtx: AudioContext | null = null;
-
-const HOTSPOT_CORNER_LABEL_KEYS = {
-  'top-left': 'hotspot_corner_top_left',
-  'top-right': 'hotspot_corner_top_right',
-  'bottom-left': 'hotspot_corner_bottom_left',
-  'bottom-right': 'hotspot_corner_bottom_right',
-} as const;
 
 export default function App() {
   const [cachedWorkspace] = useState(() => readWorkspaceCache(localStorage, getSystemLanguage()));
@@ -560,7 +406,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('cl_favorites_collapsed', String(isFavoritesCollapsed));
-    } catch {}
+    } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
   }, [isFavoritesCollapsed]);
   const [draggedFavId, setDraggedFavId] = useState<number | null>(null);
   const [favDropTarget, setFavDropTarget] = useState<number | null>(null);
@@ -642,7 +488,7 @@ export default function App() {
     // keep the previous language.
     setLaunchHistory(prev => {
       const localized = localizeLaunchHistoryNames(prev, next.apps);
-      try { localStorage.setItem('cyber_launch_history', JSON.stringify(localized)); } catch {}
+      try { localStorage.setItem('cyber_launch_history', JSON.stringify(localized)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       return localized;
     });
   }, [apps, categories]);
@@ -959,7 +805,6 @@ export default function App() {
     if (next !== currentTab) setSettingsTab(next);
     document.getElementById(`settings-tab-${next}`)?.focus();
   };
-  const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].labelKey) })), [t]);
   const handleSettingsSearchMatches = useCallback((counts: Record<string, number>) => {
     setSettingsSearchMatches(previous => Object.keys(counts).length === Object.keys(previous).length
       && Object.keys(counts).every(key => counts[key] === previous[key]) ? previous : counts);
@@ -967,7 +812,6 @@ export default function App() {
   useEffect(() => {
     if (!isSettingsOpen) { setSettingsSearchQuery(''); setSettingsSearchMatches({}); }
   }, [isSettingsOpen]);
-  const { labelKey: settingsTabLabelKey, descriptionKey: settingsTabDescriptionKey, icon: SettingsTabIcon } = SETTINGS_TABS[settingsTab];
   const [settingsAppVersion, setSettingsAppVersion] = useState('');
   // Installed version for the update-notice header (independent of the
   // settings modal so the notice can show installed → available any time).
@@ -1353,7 +1197,7 @@ export default function App() {
 
   const handleBrowseFile = useCallback(async () => {
     setLastBrowseMode('file');
-    try { localStorage.setItem('cl_last_browse_mode', 'file'); } catch {}
+    try { localStorage.setItem('cl_last_browse_mode', 'file'); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     if (!isElectron) {
       webFileInputRef.current?.click();
       return;
@@ -1383,7 +1227,7 @@ export default function App() {
 
   const handleBrowseFolder = useCallback(async () => {
     setLastBrowseMode('folder');
-    try { localStorage.setItem('cl_last_browse_mode', 'folder'); } catch {}
+    try { localStorage.setItem('cl_last_browse_mode', 'folder'); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     if (!isElectron) {
       webFolderInputRef.current?.click();
       return;
@@ -2688,7 +2532,7 @@ export default function App() {
 
       osc.start();
       osc.stop(globalAudioCtx.currentTime + 0.15);
-    } catch {}
+    } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
   }, []);
 
   const triggerPinFlash = useCallback(() => {
@@ -2977,7 +2821,7 @@ export default function App() {
   useEffect(() => { 
     try {
       localStorage.setItem('cl_enable_tooltips', enableTooltips.toString());
-    } catch {}
+    } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     document.body.setAttribute('data-tooltips-enabled', enableTooltips.toString());
   }, [enableTooltips]);
 
@@ -3250,7 +3094,7 @@ export default function App() {
             setIsOnboardingOpen(true);
           } else if (source.onboardingCompleted === true || (source.apps && source.apps.length > 0) || (source.categories && source.categories.length > 0)) {
             setOnboardingCompleted(true);
-            try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch {}
+            try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
           } else if (localStorage.getItem('cyber_onboarding_done') !== 'true') {
             setIsOnboardingOpen(true);
           }
@@ -3282,7 +3126,7 @@ export default function App() {
           setOnboardingCompleted(true);
         } else if (hadBrowserWorkspaceOnBootRef.current) {
           setOnboardingCompleted(true);
-          try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch {}
+          try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
         } else {
           setIsOnboardingOpen(true);
         }
@@ -4717,15 +4561,15 @@ export default function App() {
       localStorage.setItem('categories', JSON.stringify(restored.categories));
       if (Array.isArray(data.favoriteIds)) {
         setFavoriteIds(data.favoriteIds);
-        try { localStorage.setItem('favoriteIds', JSON.stringify(data.favoriteIds)); } catch {}
+        try { localStorage.setItem('favoriteIds', JSON.stringify(data.favoriteIds)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       }
       if (Array.isArray(data.taskbarAppIds)) {
         setTaskbarAppIds(data.taskbarAppIds);
-        try { localStorage.setItem('taskbarAppIds', JSON.stringify(data.taskbarAppIds)); } catch {}
+        try { localStorage.setItem('taskbarAppIds', JSON.stringify(data.taskbarAppIds)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       }
       if (Array.isArray(data.launchHistory)) {
         setLaunchHistory(data.launchHistory);
-        try { localStorage.setItem('cyber_launch_history', JSON.stringify(data.launchHistory)); } catch {}
+        try { localStorage.setItem('cyber_launch_history', JSON.stringify(data.launchHistory)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       }
       if (Array.isArray(data.scheduledTasks)) {
         setScheduledTasks(parseScheduledTasks(data.scheduledTasks));
@@ -4750,10 +4594,10 @@ export default function App() {
         try {
           if (completed) localStorage.setItem('cyber_onboarding_done', 'true');
           else localStorage.removeItem('cyber_onboarding_done');
-        } catch {}
+        } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       } else if (Array.isArray(data.apps) && data.apps.length > 0) {
         setOnboardingCompleted(true);
-        try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch {}
+        try { localStorage.setItem('cyber_onboarding_done', 'true'); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       }
 
       if (s.bgType !== undefined) setBgType(normalizeBgType(s.bgType));
@@ -4783,7 +4627,7 @@ export default function App() {
       if (s.hideOnBlur !== undefined && s.hideOnBlur !== null) {
         const hideBlurVal = typeof s.hideOnBlur === 'boolean' ? s.hideOnBlur : s.hideOnBlur !== 'false';
         setHideOnBlur(hideBlurVal);
-        try { localStorage.setItem('hideOnBlur', hideBlurVal.toString()); } catch {}
+        try { localStorage.setItem('hideOnBlur', hideBlurVal.toString()); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
         if (isElectron) window.electronAPI!.setHideOnBlur(hideBlurVal);
       }
       if (s.showTaskbarIcon !== undefined) setShowTaskbarIcon(!!s.showTaskbarIcon);
@@ -4802,7 +4646,7 @@ export default function App() {
         const normalizedMonitor = String(s.selectedMonitor).trim();
         if (normalizedMonitor) {
           setSelectedMonitor(normalizedMonitor);
-          try { localStorage.setItem('selectedMonitor', normalizedMonitor); } catch {}
+          try { localStorage.setItem('selectedMonitor', normalizedMonitor); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
         }
       }
       if (s.autoUpdate !== undefined) setAutoUpdate(!!s.autoUpdate);
@@ -5017,27 +4861,6 @@ export default function App() {
       setBackupToDelete(null);
     }
   }, [t]);
-
-  const formatBytes = (bytes: number): string => {
-    if (!bytes || bytes <= 0) return '0 B';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  const formatBackupDate = (iso: string | null | undefined): string => {
-    if (!iso) return t('backup_auto_last_never');
-    try {
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return t('backup_auto_last_never');
-      return d.toLocaleString(intlLocale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
-    } catch {
-      return t('backup_auto_last_never');
-    }
-  };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -5263,11 +5086,6 @@ export default function App() {
     ? 'categories-fade-mask-top'
     : '';
 
-  const appNameLetter = (name: string) => {
-    const ch = (name || '').normalize('NFD').replace(/\p{M}/gu, '').charAt(0).toUpperCase();
-    return /[A-Z0-9]/i.test(ch) ? ch : '#';
-  };
-
   const favorites = useMemo(
     () => favoriteIds.map(id => apps.find(a => a.id === id)).filter(Boolean) as LauncherApp[],
     [favoriteIds, apps]
@@ -5280,7 +5098,6 @@ export default function App() {
     () => launchHistory.slice(0, 10),
     [launchHistory]
   );
-  const animateAppCards = filteredApps.length <= 48;
 
   const isFavoritesVisible = !searchQuery && activeCategory === 'all' && favorites.length > 0 && !isFavoritesCollapsed;
   const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || isShortcutsOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
@@ -5352,7 +5169,7 @@ export default function App() {
         setupInviteShownThisSessionRef.current = true;
         const now = Date.now();
         setSetupInviteLastShownAt(now);
-        try { localStorage.setItem('cyberbot_setup_invite_at', String(now)); } catch {}
+        try { localStorage.setItem('cyberbot_setup_invite_at', String(now)); } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
       } else {
         timer = window.setTimeout(offer, 15000);
       }
@@ -5872,28 +5689,15 @@ export default function App() {
   ]);
 
   const getGridColumnCount = useCallback((): number => {
-    if (!gridContainerRef.current) return 1;
-    const cards = gridContainerRef.current.querySelectorAll<HTMLElement>('[data-app-card]');
-    if (cards.length <= 1) return 1;
-    const firstTop = cards[0].offsetTop;
-    let cols = 0;
-    for (let i = 0; i < cards.length; i++) {
-      if (Math.abs(cards[i].offsetTop - firstTop) < 8) {
-        cols++;
-      } else {
-        break;
-      }
-    }
-    return Math.max(1, cols);
+    const columns = Number(gridContainerRef.current?.dataset.gridColumns);
+    return Number.isFinite(columns) && columns >= 1 ? columns : 1;
   }, []);
 
-  // Auto-scroll cuando cambia la selección por teclado
+  // Auto-scroll when the favorites selection changes by keyboard; the app
+  // grid keeps its own selection row mounted and scrolls itself.
   useEffect(() => {
-    if (!keyboardNav) return;
-    const selector = keyboardNav.section === 'favorites'
-      ? `[data-nav-fav-index="${keyboardNav.index}"]`
-      : `[data-nav-app-index="${keyboardNav.index}"]`;
-    const el = document.querySelector(selector);
+    if (!keyboardNav || keyboardNav.section !== 'favorites') return;
+    const el = document.querySelector(`[data-nav-fav-index="${keyboardNav.index}"]`);
     if (el) {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -6849,6 +6653,168 @@ export default function App() {
   };
   handleSystemDropRef.current = handleSystemDrop;
 
+  const settingsPanelScope = {
+    DEFAULT_ACTIVATION_SHORTCUT,
+    DEFAULT_CYBERBOT_SHORTCUT,
+    PRESET_GRADIENTS,
+    PRESET_GRADIENTS_LIGHT,
+    accentTint,
+    activationShortcut,
+    autoBackupEnabled,
+    autoBackupFolder,
+    autoBackupHours,
+    autoBackupKeep,
+    autoBackupLast,
+    autoCheckIconsOnStartup,
+    autoUpdate,
+    backupsList,
+    bgGradient,
+    bgImage,
+    bgOpacity,
+    bgType,
+    cardScale,
+    confirmBeforeDeletingApps,
+    customImageUrl,
+    customSlotDataUrl,
+    customSlotImage,
+    customSlotImgError,
+    cyberBot,
+    cyberBotFarewell,
+    cyberBotNameDraft,
+    cyberBotShortcut,
+    defaultBackupsDir,
+    diskAlertsEnabled,
+    enableTooltips,
+    glassIntensity,
+    handleAddFolder,
+    handleAutoUpdateChange,
+    handleBackupNow,
+    handleCyberBotToggle,
+    handleDepthChange,
+    handleExport,
+    handleImport,
+    handleImportNative,
+    handleLanguageChange,
+    handleOpenBackupsFolder,
+    handleRefreshAllIcons,
+    handleRemoveFolder,
+    handleResetBackupFolder,
+    handleRestoreDefaultApps,
+    handleSelectBackupFolder,
+    handleSettingsSearchMatches,
+    handleSettingsTabKeyDown,
+    handleToggleAutoBackup,
+    handleToggleHiddenContent,
+    handleToggleHiddenFolders,
+    handleToggleIndexer,
+    hideOnBlur,
+    hideOnClickDeadSpot,
+    hotspotCorners,
+    hotspotDelay,
+    hotspotsDisableInFullscreen,
+    iconRefreshFeedback,
+    indexerSettings,
+    indexerStats,
+    intlLocale,
+    isBackingUp,
+    isConfigLoaded,
+    isElectron,
+    isPeeking,
+    isRecordingAppShortcut,
+    isRecordingCyberBotShortcut,
+    isRecordingShortcut,
+    isRefreshingIcons,
+    isSettingsOpen,
+    language,
+    monitors,
+    notifySettingsSaved,
+    ramAlertsEnabled,
+    ramLowAbsoluteAlertEnabled,
+    ramThresholdPercent,
+    resetOnLaunch,
+    resolvedBackupsDir,
+    saveCyberBotName,
+    selectedMonitor,
+    setAccentTint,
+    setActivationShortcut,
+    setAppDeleteConfirmationPreference,
+    setAutoBackupHours,
+    setAutoBackupKeep,
+    setAutoCheckIconsOnStartup,
+    setBackupToDelete,
+    setBackupToRestore,
+    setBgGradient,
+    setBgImage,
+    setBgOpacity,
+    setBgType,
+    setCardScale,
+    setCustomImageUrl,
+    setCustomSlotImage,
+    setCustomSlotImgError,
+    setCyberBotNameDraft,
+    setCyberBotShortcut,
+    setDiskAlertsEnabled,
+    setEnableTooltips,
+    setFactoryResetIncludeApps,
+    setGlassIntensity,
+    setHideOnBlur,
+    setHideOnClickDeadSpot,
+    setHotspotCorners,
+    setHotspotDelay,
+    setHotspotsDisableInFullscreen,
+    setIndexerSettings,
+    setIsAboutOpen,
+    setIsFactoryResetModalOpen,
+    setIsRecordingCyberBotShortcut,
+    setIsRecordingShortcut,
+    setIsSettingsOpen,
+    setNameEntryRequested,
+    setNotification,
+    setRamAlertsEnabled,
+    setRamLowAbsoluteAlertEnabled,
+    setRamThresholdPercent,
+    setResetOnLaunch,
+    setSelectedMonitor,
+    setSettingsSearchQuery,
+    setSettingsTab,
+    setShowFooterDateTime,
+    setShowFooterLaunches,
+    setShowFooterUptime,
+    setShowHeaderClock,
+    setShowSuiteRecommendations,
+    setShowTaskbarIcon,
+    setShowTrayRecents,
+    setStartMinimized,
+    setStartWithWindows,
+    setSurfaceTheme,
+    setSystemAlertsEnabled,
+    setVerifyBrokenAppsOnStartup,
+    settingsAppVersion,
+    settingsContentRef,
+    settingsPanelRef,
+    settingsSavePulse,
+    settingsSearchInputRef,
+    settingsSearchQuery,
+    settingsSearching,
+    settingsTab,
+    showFooterDateTime,
+    showFooterLaunches,
+    showFooterUptime,
+    showHeaderClock,
+    showSuiteRecommendations,
+    showTaskbarIcon,
+    showTrayRecents,
+    startMinimized,
+    startWithWindows,
+    surfaceTheme,
+    systemAlertsEnabled,
+    systemDrives,
+    t,
+    triggerPeek,
+    verifyBrokenAppsOnStartup,
+    visibleSettingsTabIds,
+  };
+
   return (
     <SystemMetricsProvider systemHudOpen={isSystemHUDOpen} storageHudOpen={isStorageHUDOpen}>
     <div 
@@ -6917,7 +6883,7 @@ export default function App() {
             exit={{ opacity: 0 }}
             className="absolute inset-0 z-[100] bg-blue-900/40 backdrop-blur-sm border-4 border-blue-500 border-dashed rounded-xl m-4 flex flex-col items-center justify-center pointer-events-none"
           >
-            <div className="bg-black/50 p-6 rounded-2xl flex flex-col items-center shadow-2xl backdrop-blur-md border border-white/10">
+            <div className="bg-scrim/50 p-6 rounded-2xl flex flex-col items-center shadow-2xl backdrop-blur-md border border-white/10">
               <Upload className="w-16 h-16 text-blue-400 mb-4" />
               <h2 className="text-2xl font-cyber font-bold text-white tracking-widest drop-shadow-md">
                 {t('drag_overlay_title')}
@@ -7348,7 +7314,7 @@ export default function App() {
                 </span>
               </div>
               {/* Sleek triangle pointing up */}
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 w-2 h-2 border-l border-t border-cyan-500/30 bg-[#070b13] rotate-45 -mb-1" />
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 w-2 h-2 border-l border-t border-cyan-500/30 bg-inset rotate-45 -mb-1" />
             </div>
 
             <div
@@ -8191,198 +8157,25 @@ export default function App() {
               </div>
             </div>
 
-            <div 
-              ref={gridContainerRef}
-              className={viewMode === 'grid' ? "grid" : "grid items-start content-start"}
-              style={{
-                gridTemplateColumns: viewMode === 'grid' 
-                  ? `repeat(auto-fill, minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr))`
-                  : `repeat(auto-fill, minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr))`,
-                gap: viewMode === 'grid' 
-                  ? `${12 * (cardScale / 100)}px`
-                  : `${8 * (cardScale / 100)}px`
-              }}
-            >
-              {filteredApps.flatMap((app, index) => {
-                const isAppSelected = keyboardNav?.section === 'apps' && keyboardNav.index === index;
-                const isAppContextActive = contextMenu?.app?.id === app.id;
-                const isAppHighlighted = isAppSelected || isAppContextActive || app.id === newlyAddedAppId;
-                const isAppLaunching = launchingAppIds.has(app.id);
-                const elements = [];
-                const CardShell: any = animateAppCards ? motion.div : 'div';
-                const motionProps = animateAppCards
-                  ? {
-                      initial: { opacity: 0 },
-                      animate: { opacity: 1 },
-                      transition: { duration: 0.15, delay: Math.min(index, 12) * 0.008, ease: 'easeOut' },
-                    }
-                  : {};
-                
-                if (viewMode === 'list') {
-                  const pLetter = appNameLetter(app.name);
-                  const prevApp = index > 0 ? filteredApps[index - 1] : null;
-                  const showHeader = !prevApp || appNameLetter(prevApp.name) !== pLetter;
-
-                  if (showHeader) {
-                    const HeaderShell: any = animateAppCards ? motion.div : 'div';
-                    elements.push(
-                      <HeaderShell 
-                        {...(animateAppCards ? {
-                          initial: { opacity: 0, x: -10 },
-                          animate: { opacity: 1, x: 0 },
-                          transition: { duration: 0.2, delay: Math.min(index, 12) * 0.015 },
-                        } : {})}
-                        key={`header-${viewMode}-${activeCategory}-${pLetter}`}
-                        className="col-span-full flex items-center gap-4 opacity-70 mt-2 mb-1"
-                        style={{ gridColumn: '1 / -1' }}
-                      >
-                        <span className="text-base font-bold font-cyber text-slate-400 w-8 pl-1">{pLetter}</span>
-                        <div className="h-px bg-gradient-to-r from-white/10 to-transparent flex-1" />
-                      </HeaderShell>
-                    );
-                  }
-                }
-
-                elements.push(
-                  <CardShell
-                    {...motionProps}
-                    key={`app-${viewMode}-${activeCategory}-${app.id}`}
-                    data-app-card="true"
-                    data-app-id={app.id}
-                    data-no-hide="true"
-                    data-nav-app-index={index}
-                    role="button"
-                    aria-busy={isAppLaunching}
-                    aria-disabled={isAppLaunching}
-                    tabIndex={0}
-                    onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, app)}
-                    onClick={(e: React.MouseEvent) => {
-                      e.stopPropagation();
-                      setKeyboardNav(null);
-                      if (!isAppLaunching) handleLaunchApp(app);
-                    }}
-                    onKeyDown={(e: React.KeyboardEvent) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setKeyboardNav(null);
-                        if (!isAppLaunching) handleLaunchApp(app);
-                      }
-                    }}
-                    style={{
-                      padding: viewMode === 'grid' 
-                        ? `${12 * (cardScale / 100)}px` 
-                        : `${8 * (cardScale / 100)}px ${12 * (cardScale / 100)}px`,
-                      borderRadius: viewMode === 'grid'
-                        ? `${16 * (cardScale / 100)}px`
-                        : `${12 * (cardScale / 100)}px`,
-                      contentVisibility: 'auto' as const,
-                      containIntrinsicSize: viewMode === 'grid' ? '120px' : '56px',
-                    }}
-                    className={viewMode === 'grid'
-                      ? `relative group bg-black/20 backdrop-blur-xl border ${
-                          isAppHighlighted
-                            ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.01] -translate-y-0.5 z-20"
-                            : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.01] hover:-translate-y-0.5 hover:z-10"
-                        } active:scale-[0.98] transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
-                      : `flex items-center justify-between bg-black/20 backdrop-blur-xl border ${
-                          isAppHighlighted
-                            ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.005] z-20"
-                            : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.005] hover:-translate-y-0.5"
-                        } active:scale-[0.99] group cursor-pointer transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-md overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
-                    }
-                  >
-                    {viewMode === 'grid' ? (
-                      <>
-                        {favoriteIds.includes(app.id) && (
-                          <Star
-                            role="img"
-                            aria-label={t('tooltip_in_favorites')}
-                            className="absolute top-[8px] right-[8px] text-blue-400 fill-blue-500/30 drop-shadow-md pointer-events-auto"
-                            style={{ width: `${12 * (cardScale / 100)}px`, height: `${12 * (cardScale / 100)}px` }}
-                          />
-                        )}
-                        <div className={`absolute inset-0 bg-white ${isAppContextActive ? 'opacity-[0.06]' : 'opacity-0 group-hover:opacity-[0.04]'} transition-opacity duration-100 pointer-events-none`} />
-                        <div 
-                          className="flex flex-col items-center justify-center text-center h-full relative z-10"
-                          style={{ gap: `${8 * (cardScale / 100)}px` }}
-                        >
-                          {isAppLaunching ? (
-                            <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="flex items-center justify-center shrink-0 text-cyan-300" style={{ width: `${36 * (cardScale / 100)}px`, height: `${36 * (cardScale / 100)}px` }}>
-                              <LoaderCircle className="w-4 h-4 animate-spin" />
-                            </span>
-                          ) : (
-                            <AppIcon app={app}
-                              broken={brokenAppIds.has(app.id)}
-                              brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
-                              className={app.color}
-                              style={{ width: `${36 * (cardScale / 100)}px`, height: `${36 * (cardScale / 100)}px` }}
-                              strokeWidth={1.5}
-                            />
-                          )}
-                          <div className="w-full">
-                            <h4
-                              className="font-semibold text-slate-100 leading-tight mb-0.5 drop-shadow-sm truncate w-full cursor-pointer"
-                              style={{ fontSize: `${12 * (cardScale / 100)}px` }}
-                            >
-                              <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
-                            </h4>
-                            <p 
-                              className="text-slate-400 truncate w-full cursor-pointer"
-                              style={{ fontSize: `${10 * (cardScale / 100)}px` }}
-                            >
-                              {getAppCategoryLabel(app.category)}
-                            </p>
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center" style={{ gap: `${16 * (cardScale / 100)}px` }}>
-                          {isAppLaunching ? (
-                            <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="flex items-center justify-center flex-shrink-0 text-cyan-300" style={{ width: `${28 * (cardScale / 100)}px`, height: `${28 * (cardScale / 100)}px` }}>
-                              <LoaderCircle className="w-4 h-4 animate-spin" />
-                            </span>
-                          ) : (
-                            <AppIcon app={app}
-                              broken={brokenAppIds.has(app.id)}
-                              brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
-                              className={`flex-shrink-0 ${app.color}`}
-                              style={{ width: `${28 * (cardScale / 100)}px`, height: `${28 * (cardScale / 100)}px` }}
-                              strokeWidth={1.5}
-                            />
-                          )}
-                          <div className="flex flex-col justify-center min-w-0 pr-2">
-                            <h4 
-                              className="font-medium text-slate-100 truncate cursor-pointer"
-                              style={{ fontSize: `${14 * (cardScale / 100)}px` }}
-                            >
-                              <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
-                            </h4>
-                            <p 
-                              className="text-slate-400 truncate cursor-pointer"
-                              style={{ fontSize: `${12 * (cardScale / 100)}px` }}
-                            >
-                              {getAppCategoryLabel(app.category)}
-                            </p>
-                          </div>
-                        </div>
-                        {favoriteIds.includes(app.id) && (
-                          <Star
-                            role="img"
-                            aria-label={t('tooltip_in_favorites')}
-                            className="text-blue-400 fill-blue-500/30 group-hover:text-blue-300 flex-shrink-0"
-                            style={{ width: `${16 * (cardScale / 100)}px`, height: `${16 * (cardScale / 100)}px` }}
-                          />
-                        )}
-                      </>
-                    )}
-                  </CardShell>
-                );
-
-                return elements;
-              })}
-            </div>
+            <AppGrid
+              apps={filteredApps}
+              viewMode={viewMode}
+              cardScale={cardScale}
+              scopeKey={activeCategory}
+              t={t}
+              getAppCategoryLabel={getAppCategoryLabel}
+              favoriteIds={favoriteIds}
+              brokenAppIds={brokenAppIds}
+              launchingAppIds={launchingAppIds}
+              newlyAddedAppId={newlyAddedAppId}
+              keyboardNav={keyboardNav}
+              contextMenuAppId={contextMenu?.app?.id ?? null}
+              gridRef={gridContainerRef}
+              scrollRootRef={scrollContainerRef}
+              onLaunchApp={handleLaunchApp}
+              onContextMenu={handleContextMenu}
+              onClearKeyboardNav={() => setKeyboardNav(null)}
+            />
             
             {filteredApps.length === 0 && (
               <div className="text-center py-16 text-slate-400 flex flex-col items-center gap-4">
@@ -8624,7 +8417,7 @@ export default function App() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: -4 }}
                     transition={{ duration: 0.12 }}
-                    className={`${isRightSidebarRailCollapsed ? 'fixed z-[70]' : 'absolute right-0 top-full mt-1.5 z-[70]'} w-[224px] p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none`}
+                    className={`${isRightSidebarRailCollapsed ? 'fixed z-[70]' : 'absolute right-0 top-full mt-1.5 z-[70]'} w-[224px] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none`}
                     style={isRightSidebarRailCollapsed && moreMenuRef.current
                       ? (() => {
                           const rect = moreMenuRef.current!.getBoundingClientRect();
@@ -8646,8 +8439,8 @@ export default function App() {
                       }}
                       className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white hover:bg-cyan-500/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
                     >
-                      <Heart className="w-3.5 h-3.5 text-[#00D8F1] fill-[#00D8F1]/20 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(0,216,241,0.8)] transition-transform shrink-0" />
-                      <span className="font-semibold text-[#00D8F1]">{t('more_menu_donate')}</span>
+                      <Heart className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(0,216,241,0.8)] transition-transform shrink-0" />
+                      <span className="font-semibold text-cyan-400">{t('more_menu_donate')}</span>
                     </button>
 
                     <div className="h-px bg-white/10 my-1 mx-1.5" />
@@ -8804,7 +8597,7 @@ export default function App() {
                     transition={{ duration: 0.12 }}
                     onMouseEnter={keepHelpSubmenuOpen}
                     onMouseLeave={scheduleHelpSubmenuClose}
-                    className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                    className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
                     style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
                     role="menu"
                     aria-label={t('more_menu_help')}
@@ -9242,7 +9035,7 @@ export default function App() {
       </div> {/* Cierra el contenedor de sidebars y contenido principal */}
 
       {/* --- TASKBAR DE ESCRITORIO --- */}
-      <div data-cyberbot-floor className="flex-shrink-0 flex items-center justify-between w-full bg-black/60 backdrop-blur-3xl border-t border-white/10 px-6 py-2 z-40 relative">
+      <div data-cyberbot-floor className="flex-shrink-0 flex items-center justify-between w-full bg-scrim/60 backdrop-blur-3xl border-t border-white/10 px-6 py-2 z-40 relative">
         {/* Lado izquierdo: Agregar acceso y Favoritos */}
         <div className="flex items-center gap-4 min-w-0 flex-1">
           <Tooltip label={t('tooltip_add_taskbar_access')} placement="top">
@@ -9481,7 +9274,7 @@ export default function App() {
                   onClick={(e) => e.stopPropagation()}
                   data-no-hide
                   data-cyberbot-obstacle="power-menu"
-                  className="absolute right-0 bottom-full mb-3 w-72 min-w-[280px] bg-[#0a0f18]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-2 shadow-2xl z-[120] select-none overflow-hidden"
+                  className="absolute right-0 bottom-full mb-3 w-72 min-w-[280px] bg-menu-deep backdrop-blur-2xl border border-white/10 rounded-2xl p-2 shadow-2xl z-[120] select-none overflow-hidden"
                 >
                   <div className="px-3 py-2 border-b border-white/5 flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
@@ -9660,7 +9453,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             data-no-hide
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[60] bg-scrim/60 backdrop-blur-sm"
             onClick={(e) => { e.stopPropagation(); setEditingApp(null); setIsAddingApp(false); setIsResolvingIcon(false); setBrowseDropdownOpen(false); }}
           />
           <motion.div
@@ -10079,7 +9872,7 @@ export default function App() {
                               id="browse-mode-menu"
                               role="menu"
                               aria-label={t('tooltip_browse_options')}
-                              className="absolute right-0 top-full mt-1.5 z-[70] w-64 p-1.5 rounded-xl bg-[#0c121e]/95 backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
+                              className="absolute right-0 top-full mt-1.5 z-[70] w-64 p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none before:content-[''] before:absolute before:-top-3 before:left-0 before:right-0 before:h-3"
                             >
                               <button
                                 type="button"
@@ -10333,2472 +10126,7 @@ export default function App() {
         t={t}
       />
 
-      {/* --- SETTINGS DRAWER --- */}
-      <AnimatePresence>
-        {isSettingsOpen && (
-          <>
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            data-no-hide
-            className={`fixed inset-0 z-50 transition-all duration-200 ${
-              isPeeking ? 'bg-transparent backdrop-blur-none pointer-events-auto' : 'bg-black/60 backdrop-blur-sm'
-            }`}
-            style={isPeeking ? { backgroundColor: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none' } : undefined}
-            onClick={(e) => { e.stopPropagation(); setIsSettingsOpen(false); }}
-          />
-            <motion.div 
-              ref={settingsPanelRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="settings-title"
-              tabIndex={-1}
-              initial={{ x: '100%', opacity: 0.9 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: '100%', opacity: 0.9 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              data-no-hide
-              onClick={(e) => e.stopPropagation()}
-              data-cyberbot-obstacle="right"
-              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
-                isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
-              }`}
-            >
-              <div className="px-6 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-3">
-                  <Settings className="w-5 h-5 text-cyan-400" />
-                  <h2 id="settings-title" className="text-sm font-brand font-bold text-white tracking-widest text-left">{t('settings_title')}</h2>
-                </div>
-                <Tooltip label={t('tooltip_close')} placement="bottom">
-                  <button 
-                    type="button"
-                    onClick={() => setIsSettingsOpen(false)}
-                    aria-label={t('tooltip_close')}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </Tooltip>
-              </div>
-
-              <div className="flex flex-col md:flex-row flex-1 min-h-0">
-                {/* Left Sidebar Navigation: stacked tab bar below md, rail at md and up */}
-                <div className="w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
-                  <SettingsSearch query={settingsSearchQuery} onQueryChange={setSettingsSearchQuery}
-                    tabs={settingsSearchTabs} activeTab={settingsTab} onSelectTab={setSettingsTab}
-                    captureFindShortcut={!isRecordingShortcut && !isRecordingCyberBotShortcut && !isRecordingAppShortcut}
-                    onMatches={handleSettingsSearchMatches} contentRef={settingsContentRef} inputRef={settingsSearchInputRef} t={t} />
-                  <div role="tablist" aria-orientation="vertical" aria-labelledby="settings-title" className="flex flex-row md:flex-col flex-1 min-h-0 overflow-x-auto md:overflow-y-auto custom-scrollbar">
-                    {visibleSettingsTabIds.map(id => {
-                      const { labelKey, icon: IconComponent } = SETTINGS_TABS[id];
-                      const active = settingsTab === id;
-                      return (
-                        <button
-                          key={id}
-                          id={`settings-tab-${id}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          aria-controls={`settings-panel-${id}`}
-                          tabIndex={active ? 0 : -1}
-                          onClick={() => setSettingsTab(id)}
-                          onKeyDown={event => handleSettingsTabKeyDown(event, id)}
-                          className={`flex items-center gap-2.5 px-4 py-3.5 text-[13px] font-cyber font-semibold transition-all text-left border-b-2 md:border-b-0 border-l-0 md:border-l-2 whitespace-nowrap shrink-0 group ${
-                            active
-                              ? 'border-cyan-400 text-cyan-400 bg-cyan-500/5'
-                              : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/[0.01]'
-                          }`}
-                        >
-                          <IconComponent className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
-                          <span>{t(labelKey)}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-auto pt-3 px-3 shrink-0 border-t border-white/5 relative">
-                    {settingsSavePulse > 0 && (
-                      <span key={`sep-${settingsSavePulse}`} className="settings-save-separator-pulse" aria-hidden="true" />
-                    )}
-                    <div className={`settings-saved-slot${settingsSavePulse > 0 ? ' open' : ''}`} aria-live="polite">
-                      <div className="settings-saved-slot-inner">
-                        {settingsSavePulse > 0 && (
-                          <div key={settingsSavePulse} className="settings-saved-pill">
-                            <span className="settings-saved-pill-dot" aria-hidden="true" />
-                            <span>{t('settings_saved')}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsSettingsOpen(false)}
-                      className="w-full py-2.5 rounded-xl text-[13px] font-cyber font-semibold tracking-wide text-slate-400 hover:text-slate-200 bg-black/30 hover:bg-white/[0.04] border border-white/10 hover:border-white/15 transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>{t('tooltip_close')}</span>
-                      <EscKeyBadge label={t('key_escape')} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Right Scrollable Panel Content */}
-                <div ref={settingsContentRef} key={settingsTab} className="p-4 sm:p-6 custom-scrollbar flex-1 min-h-0 min-w-0 text-slate-300 overflow-y-auto space-y-6">
-                  <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-white/5 pb-4">
-                    <div className="min-w-0 flex-1 basis-64 space-y-2 text-left">
-                      <h3 className="settings-section-title settings-page-title">
-                        <SettingsTabIcon aria-hidden="true" />
-                        {t(settingsTabLabelKey)}
-                      </h3>
-                      <p className="settings-page-desc">{t(settingsTabDescriptionKey)}</p>
-                    </div>
-                    {(settingsSearching || settingsTab === 'indexer') && (
-                      <section data-settings-search-skip hidden={settingsTab !== 'indexer'} className="shrink-0">
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-cyber font-bold border tracking-wider ${
-                            indexerSettings.enabled
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.12)]'
-                              : 'bg-slate-800/80 text-slate-400 border-slate-700'
-                          }`}
-                        >
-                          {indexerSettings.enabled ? t('idx_status_online') : t('idx_status_offline')}
-                        </span>
-                        <ToggleSwitch
-                          checked={indexerSettings.enabled}
-                          onChange={() => handleToggleIndexer(!indexerSettings.enabled)}
-                          ariaLabel={t('idx_title')}
-                        />
-                      </div>
-                      </section>
-                    )}
-                  </header>
-
-                {(settingsSearching || settingsTab === 'general') && (<section id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-search-tab="general" hidden={settingsTab !== 'general'} className="space-y-6">
-                {/* Language Selection Config */}
-                <div className="space-y-3">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 className="settings-section-title">
-                        <Globe aria-hidden="true" />
-                        {t('general_language')}
-                      </h3>
-                      <p className="settings-section-desc">{t('general_languageSectionDesc')}</p>
-                    </div>
-                  </div>
-                  <div className="settings-choice-group">
-                    {LANGUAGES.map(item => {
-                      const isActive = language === item.code;
-                      return (
-                        <button
-                          key={item.code}
-                          onClick={() => {
-                            handleLanguageChange(item.code);
-                            setNotification({ message: translations[item.code].notif_language_changed, type: 'success' });
-                          }}
-                          aria-pressed={isActive}
-                          className="settings-option flex-1"
-                        >
-                          {item.nativeName}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-6 settings-card">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="settings-icon" aria-hidden="true">
-                      <Trash2 />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="settings-row-title">{t('general_confirm_delete_apps')}</h4>
-                      <p className="settings-row-desc">{t('general_confirm_delete_apps_desc')}</p>
-                    </div>
-                  </div>
-                  <ToggleSwitch
-                    checked={confirmBeforeDeletingApps}
-                    onChange={() => setAppDeleteConfirmationPreference(!confirmBeforeDeletingApps)}
-                    ariaLabel={t('general_confirm_delete_apps')}
-                  />
-                </div>
-
-                {/* Keyboard Shortcut Config */}
-                <div className="space-y-3">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 className="settings-section-title">
-                        <Keyboard aria-hidden="true" />
-                        {t('general_shortcut')}
-                      </h3>
-                      <p className="settings-section-desc">{t('general_shortcutSectionDesc')}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-pressed={isRecordingShortcut}
-                      onClick={() => setIsRecordingShortcut(true)}
-                      onKeyDown={(e) => {
-                        if (!isRecordingShortcut) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        const result = shortcutFromKeyEvent(e);
-                        if (result.status === 'cancel') {
-                          setIsRecordingShortcut(false);
-                          return;
-                        }
-                        if (result.status === 'complete') {
-                          setActivationShortcut(result.shortcut);
-                          setIsRecordingShortcut(false);
-                          return;
-                        }
-                        if (result.status === 'invalid') {
-                          setNotification({ message: t('shortcut_recording_needs_modifier'), type: 'error' });
-                        }
-                      }}
-                      onBlur={() => setIsRecordingShortcut(false)}
-                      className={`flex-1 text-center px-4 py-3 rounded-xl text-sm font-medium outline-none transition-all ${
-                        isRecordingShortcut 
-                          ? 'settings-recording-state' 
-                          : 'bg-black/40 text-slate-300 hover:bg-white/5 border border-white/10 shadow-inner'
-                      }`}
-                    >
-                      {isRecordingShortcut ? t('general_shortcut_rec') : (activationShortcut || t('shortcut_disabled'))}
-                    </button>
-                    <ShortcutActionButton
-                      icon={BrushCleaning}
-                      label={t('shortcut_clear')}
-                      disabled={!activationShortcut}
-                      onClick={() => {
-                        setIsRecordingShortcut(false);
-                        setActivationShortcut('');
-                      }}
-                    />
-                    <ShortcutActionButton
-                      icon={RotateCcw}
-                      label={t('general_shortcut_reset')}
-                      onClick={() => {
-                        setIsRecordingShortcut(false);
-                        setActivationShortcut(DEFAULT_ACTIVATION_SHORTCUT);
-                      }}
-                    />
-                  </div>
-                  {isRecordingShortcut && (
-                    <p role="status" className="text-xs text-amber-300">{t('shortcut_recording_hint')}</p>
-                  )}
-                </div>
-
-                {/* Monitor Selection */}
-                <div className="space-y-3">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 className="settings-section-title">
-                        <Monitor aria-hidden="true" />
-                        {t('general_monitor')}
-                      </h3>
-                      <p className="settings-section-desc">{t('general_monitorSectionDesc')}</p>
-                    </div>
-                  </div>
-                  <div className="settings-choice-group flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedMonitor('follow-cursor');
-                        localStorage.setItem('selectedMonitor', 'follow-cursor');
-                        if (isElectron) {
-                          window.electronAPI!.setMonitor('follow-cursor');
-                        }
-                      }}
-                      aria-pressed={selectedMonitor === 'follow-cursor'}
-                      className="settings-option flex-1 min-w-[140px]"
-                    >
-                      {t('general_monitor_follow')}
-                    </button>
-                    {monitors.map((mon, index) => (
-                      <button
-                        key={mon.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedMonitor(mon.id);
-                          localStorage.setItem('selectedMonitor', mon.id);
-                          if (isElectron) {
-                            window.electronAPI!.setMonitor(mon.id);
-                          }
-                        }}
-                        aria-pressed={selectedMonitor === mon.id}
-                        className="settings-option flex-1 min-w-[100px]"
-                      >
-                        {t(mon.isPrimary ? 'monitor_preview_primary' : 'monitor_preview', { number: String(index + 1) })}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Help Tooltips Section */}
-                <div className="flex items-center justify-between gap-6 settings-card">
-                  <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                    <div className="settings-icon" aria-hidden="true">
-                      <HelpCircle />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="settings-row-title">{t('general_tooltips')}</h4>
-                      <p className="settings-row-desc">{t('general_tooltips_desc')}</p>
-                    </div>
-                  </div>
-                  <ToggleSwitch
-                    checked={enableTooltips}
-                    onChange={() => {
-                      const next = !enableTooltips;
-                      setEnableTooltips(next);
-                      if (!next) {
-                        window.dispatchEvent(new CustomEvent('cyber-hide-tooltips'));
-                      }
-                    }}
-                    ariaLabel={t('general_tooltips')}
-                  />
-                </div>
-
-                {/* Hotspots Section */}
-                <div className="space-y-4">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 className="settings-section-title">
-                        <MousePointer2 aria-hidden="true" />
-                        {t('general_hotspots')}
-                      </h3>
-                      <p className="settings-section-desc">{t('general_hotspotsDesc')}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-4 settings-card">
-                    <div className="flex flex-col md:flex-row gap-6 items-center">
-                      
-                      {/* Interactive Screen Preview */}
-                      <div className="relative w-48 h-32 bg-black/40 border-2 border-white/10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
-                        <Monitor className="absolute text-slate-700 w-16 h-16 opacity-50" />
-                        
-                        {/* Corners */}
-                        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => (
-                          <button
-                            key={corner}
-                            aria-label={t(HOTSPOT_CORNER_LABEL_KEYS[corner])}
-                            onClick={() => {
-                              if (hotspotCorners.includes(corner)) {
-                                setHotspotCorners(hotspotCorners.filter(c => c !== corner));
-                              } else {
-                                setHotspotCorners([...hotspotCorners, corner]);
-                              }
-                            }}
-                            className={`absolute w-10 h-10 flex items-center justify-center transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
-                              hotspotCorners.includes(corner) 
-                                ? 'bg-cyan-500/30 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] z-10' 
-                                : 'bg-white/5 border-white/20 hover:bg-white/10'
-                            } ${
-                              corner === 'top-left' ? 'top-0 left-0 rounded-br-2xl border-b border-r' :
-                              corner === 'top-right' ? 'top-0 right-0 rounded-bl-2xl border-b border-l' :
-                              corner === 'bottom-left' ? 'bottom-0 left-0 rounded-tr-2xl border-t border-r' :
-                              'bottom-0 right-0 rounded-tl-2xl border-t border-l'
-                            }`}
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full ${hotspotCorners.includes(corner) ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'bg-slate-500'}`} />
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex-1 space-y-4 w-full">
-                        <div>
-                          <h4 className="text-sm font-medium text-slate-200 mb-1">{t('general_hotspots_corners')}</h4>
-                          <p className="settings-row-desc">{t('general_hotspots_corners_desc')}</p>
-                        </div>
-                        
-                        <div className="space-y-2 pt-2 border-t border-white/5">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm font-medium text-slate-300">{t('general_hotspots_delay')}</span>
-                            <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">{hotspotDelay}ms</span>
-                          </div>
-                          <input 
-                            type="range" 
-                            min="0" 
-                            max="1000" 
-                            step="50"
-                            value={hotspotDelay}
-                            onChange={(e) => setHotspotDelay(parseInt(e.target.value))}
-                            className="settings-slider w-full mt-3"
-                          />
-                          <p className="text-[11px] text-slate-400 text-right mt-1">{t('general_hotspots_delay_desc')}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-6 w-full">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Monitor />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_hotspots_disable_fullscreen')}</h4>
-                          <p className="settings-row-desc">{t('general_hotspots_disable_fullscreen_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={hotspotsDisableInFullscreen}
-                        onChange={() => setHotspotsDisableInFullscreen(!hotspotsDisableInFullscreen)}
-                        ariaLabel={t('general_hotspots_disable_fullscreen')}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'appearance') && (<section id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-search-tab="appearance" hidden={settingsTab !== 'appearance'} className="space-y-6">
-                {/* Theme and accent tint share one card: the theme preview is
-                    painted with the tint, so the two choices read together. */}
-                <div className="settings-card appearance-card space-y-5">
-                {/* Surface Theme Selector */}
-                <div className="space-y-3">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 id="settings-surface-theme" className="settings-section-title">
-                        <Layers aria-hidden="true" />
-                        {t('app_surface_title')}
-                      </h3>
-                      <p className="settings-section-desc">{t('app_surface_desc')}</p>
-                    </div>
-                  </div>
-                  <div role="group" aria-labelledby="settings-surface-theme" className="surface-theme-grid">
-                    {([
-                      { id: 'default', label: t('app_surface_default') },
-                      { id: 'gray', label: t('app_surface_gray') },
-                      { id: 'light', label: t('app_surface_light') },
-                    ] as const).map(option => {
-                      const active = surfaceTheme === option.id;
-                      const previewFace = accentTintForSurface(accentTint, option.id);
-                      const previewStyle = {
-                        '--preview-accent': previewFace.accent,
-                        '--preview-accent-rgb': previewFace.rgb,
-                      } as React.CSSProperties;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => setSurfaceTheme(option.id)}
-                          aria-pressed={active}
-                          className="surface-theme-card"
-                        >
-                          <span aria-hidden="true" style={previewStyle} className={`surface-theme-preview surface-theme-preview--${option.id}`}>
-                            <span className="surface-theme-preview-rail">
-                              <span className="surface-theme-preview-line surface-theme-preview-line--accent" />
-                              <span className="surface-theme-preview-line" />
-                              <span className="surface-theme-preview-line" />
-                            </span>
-                            <span className="surface-theme-preview-main">
-                              <span className="surface-theme-preview-search" />
-                              <span className="surface-theme-preview-tiles">
-                                <span className="surface-theme-preview-tile" />
-                                <span className="surface-theme-preview-tile" />
-                                <span className="surface-theme-preview-tile" />
-                                <span className="surface-theme-preview-tile" />
-                              </span>
-                            </span>
-                            <span className="surface-theme-preview-side">
-                              <span className="surface-theme-preview-line" />
-                              <span className="surface-theme-preview-line" />
-                              <span className="surface-theme-preview-bot" />
-                            </span>
-                          </span>
-                          <span className="surface-theme-card-footer">
-                            <span className="surface-theme-card-label">{option.label}</span>
-                            {active && <Check className="surface-theme-card-check" aria-hidden="true" />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="appearance-divider" />
-
-                {/* Accent Tint Selector (kept active across all surface themes) */}
-                <div className="space-y-3">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 id="settings-accent-tint" className="settings-section-title">
-                        <Palette aria-hidden="true" />
-                        {t('app_tint_title')}
-                      </h3>
-                      <p className="settings-section-desc">{t('app_tint_desc')}</p>
-                    </div>
-                  </div>
-                  <div
-                    role="radiogroup"
-                    aria-labelledby="settings-accent-tint"
-                    className="accent-tint-row"
-                    onKeyDown={e => {
-                      let nextIdx: number | null = null;
-                      const currentIdx = ACCENT_TINT_IDS.indexOf(accentTint);
-                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (currentIdx + 1) % ACCENT_TINT_IDS.length;
-                      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (currentIdx - 1 + ACCENT_TINT_IDS.length) % ACCENT_TINT_IDS.length;
-                      else if (e.key === 'Home') nextIdx = 0;
-                      else if (e.key === 'End') nextIdx = ACCENT_TINT_IDS.length - 1;
-                      if (nextIdx === null) return;
-                      e.preventDefault();
-                      const nextId = ACCENT_TINT_IDS[nextIdx];
-                      setAccentTint(nextId);
-                      const buttons = e.currentTarget.querySelectorAll('[role="radio"]');
-                      (buttons[nextIdx] as HTMLElement | undefined)?.focus();
-                    }}
-                  >
-                    {ACCENT_TINT_IDS.map(tintId => {
-                      const checked = accentTint === tintId;
-                      const swatchFace = accentTintForSurface(tintId, surfaceTheme);
-                      const swatchStyle = {
-                        '--swatch-color': swatchFace.accent,
-                        '--swatch-rgb': swatchFace.rgb,
-                      } as React.CSSProperties;
-                      return (
-                        <Tooltip key={tintId} label={t(ACCENT_TINT_LABEL_KEYS[tintId])} placement="top">
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={checked}
-                            aria-label={t(ACCENT_TINT_LABEL_KEYS[tintId])}
-                            tabIndex={checked ? 0 : -1}
-                            style={swatchStyle}
-                            onClick={() => setAccentTint(tintId)}
-                            className="accent-tint-option"
-                          >
-                            <span aria-hidden="true" className="accent-tint-swatch" />
-                          </button>
-                        </Tooltip>
-                      );
-                    })}
-                  </div>
-                </div>
-                </div>
-
-                <div className="space-y-4 settings-section-divider">
-                  {/* Scale Selection */}
-                  <div className="space-y-3">
-                    <div className="settings-section-header">
-                      <div className="settings-section-heading">
-                        <h3 className="settings-section-title">
-                          <LayoutGrid aria-hidden="true" />
-                          {t('general_scale')}
-                        </h3>
-                        <p className="settings-section-desc">{t('general_scaleSectionDesc')}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <input
-                        type="range"
-                        min="50" max="150"
-                        value={cardScale}
-                        onChange={(e) => setCardScale(Number(e.target.value))}
-                        className="settings-slider flex-1"
-                      />
-                      <span className="text-xs text-cyan-400 font-mono w-10 text-right">{cardScale}%</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 settings-section-divider">
-                    <div className="settings-section-header">
-                      <div className="settings-section-heading">
-                        <h3 className="settings-section-title">
-                          <Eye aria-hidden="true" />
-                          {t('appearance_visible_items_title')}
-                        </h3>
-                        <p className="settings-section-desc">{t('appearance_visibleItemsDesc')}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      {/* Header Clock Toggle */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Clock />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('sys_show_header_clock')}</h4>
-                            <p className="settings-row-desc">{t('sys_show_header_clock_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={showHeaderClock}
-                          onChange={() => {
-                            const newVal = !showHeaderClock;
-                            setShowHeaderClock(newVal);
-                            localStorage.setItem('showHeaderClock', newVal.toString());
-                          }}
-                          ariaLabel={t('sys_show_header_clock')}
-                        />
-                      </div>
-
-                      {/* Footer System Uptime Toggle */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Power />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('sys_show_footer_uptime')}</h4>
-                            <p className="settings-row-desc">{t('sys_show_footer_uptime_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={showFooterUptime}
-                          onChange={() => {
-                            const newVal = !showFooterUptime;
-                            setShowFooterUptime(newVal);
-                            localStorage.setItem('showFooterUptime', newVal.toString());
-                          }}
-                          ariaLabel={t('sys_show_footer_uptime')}
-                        />
-                      </div>
-
-                      {/* Footer Launch Counter Toggle */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <ChevronRight />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('sys_show_footer_launches')}</h4>
-                            <p className="settings-row-desc">{t('sys_show_footer_launches_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={showFooterLaunches}
-                          onChange={() => {
-                            const newVal = !showFooterLaunches;
-                            setShowFooterLaunches(newVal);
-                            localStorage.setItem('showFooterLaunches', newVal.toString());
-                          }}
-                          ariaLabel={t('sys_show_footer_launches')}
-                        />
-                      </div>
-
-                      {/* Footer Date & Time Toggle */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Calendar />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('sys_show_footer_datetime')}</h4>
-                            <p className="settings-row-desc">{t('sys_show_footer_datetime_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={showFooterDateTime}
-                          onChange={() => {
-                            const newVal = !showFooterDateTime;
-                            setShowFooterDateTime(newVal);
-                            localStorage.setItem('showFooterDateTime', newVal.toString());
-                          }}
-                          ariaLabel={t('sys_show_footer_datetime')}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Background Type Selector */}
-                <div className="space-y-3 settings-section-divider">
-                  <div className="settings-section-header">
-                    <div className="settings-section-heading">
-                      <h3 id="settings-background-type" className="settings-section-title">
-                        <Wallpaper aria-hidden="true" />
-                        {t('app_bg_type')}
-                      </h3>
-                      <p className="settings-section-desc">{t('app_bg_typeDesc')}</p>
-                    </div>
-                  </div>
-                  <div role="group" aria-labelledby="settings-background-type" className="settings-choice-group flex-wrap">
-                    {[
-                      { id: 'image', icon: ImageIcon, label: t('app_bg_image') },
-                      { id: 'gradient', icon: Palette, label: t('app_bg_gradient') }
-                    ].map(type => (
-                      <button
-                        key={type.id}
-                        onClick={() => {
-                          setBgType(type.id as any);
-                          triggerPeek();
-                        }}
-                        aria-pressed={bgType === type.id}
-                        className="settings-option flex-1"
-                      >
-                        <type.icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        {type.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Specific Settings based on Type */}
-                <div className="space-y-4">
-                  {bgType === 'image' && (
-                    <div className="space-y-4">
-                      <div className="space-y-3">
-                        <div className="settings-section-header">
-                          <div className="settings-section-heading">
-                            <h3 className="settings-section-title">
-                              <ImageIcon aria-hidden="true" />
-                              {t('app_bg_presets')}
-                            </h3>
-                            <p className="settings-section-desc">{t('app_bg_presets_hint')}</p>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                          {PRESET_IMAGES.map((img, i) => (
-                            <button
-                              key={img}
-                              type="button"
-                              onClick={() => {
-                                setBgImage(img);
-                                triggerPeek();
-                              }}
-                              aria-label={`${t('app_bg_image')} ${i + 1}`}
-                              className={`aspect-video rounded-xl border-2 transition-all overflow-hidden relative cursor-pointer bg-[#0a0f18] ${
-                                bgImage === img ? 'settings-preset-selected' : 'border-transparent hover:border-white/20'
-                              }`}
-                            >
-                              <img
-                                src={toPresetThumbnailUrl(surfaceTheme === 'light' ? lightPresetImage(img) : img)}
-                                alt={`${t('app_bg_image')} ${i + 1}`}
-                                decoding="async"
-                                draggable={false}
-                                className="w-full h-full object-cover block select-none"
-                              />
-                              {bgImage === img && <div className="absolute inset-0 settings-preset-overlay pointer-events-none" />}
-                            </button>
-                          ))}
-
-                          {/* Custom browse slot (4th) */}
-                          <div
-                            className={`aspect-video rounded-xl border-2 transition-all overflow-hidden relative group/customslot ${
-                              customSlotImage && bgImage === customSlotImage
-                                ? 'settings-preset-selected'
-                                : customSlotImage
-                                  ? 'border-transparent hover:border-white/20'
-                                  : 'border-dashed border-white/15 bg-black/40 hover:border-white/30 hover:bg-white/5'
-                            }`}
-                          >
-                            {customSlotImage ? (
-                              <>
-                                {/* Representative Fallback placeholder (visible if image is loading or unavailable) */}
-                                <div className="absolute inset-0 bg-[#0c121e] flex flex-col items-center justify-center text-slate-400 pointer-events-none p-2 text-center select-none">
-                                  <ImageIcon className="w-6 h-6 text-slate-400/70 mb-1" />
-                                  <span className="text-[11px] font-cyber text-slate-400 truncate max-w-full px-1">
-                                    {customSlotImage.replace(/^.*[\\/]/, '')}
-                                  </span>
-                                </div>
-
-                                {/* Custom image thumbnail button */}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setBgImage(customSlotImage);
-                                    triggerPeek();
-                                  }}
-                                  className="absolute inset-0 w-full h-full cursor-pointer z-0 overflow-hidden"
-                                  aria-label={t('app_bg_image')}
-                                >
-                                  {!customSlotImgError && (
-                                    <img
-                                      src={customSlotDataUrl || toThumbnailUrl(customSlotImage)}
-                                      alt={t('app_bg_image')}
-                                      decoding="async"
-                                      draggable={false}
-                                      onError={() => setCustomSlotImgError(true)}
-                                      style={surfaceTheme === 'light' ? { filter: 'brightness(1.55) saturate(0.55)' } : undefined}
-                                      className="w-full h-full object-cover block select-none"
-                                    />
-                                  )}
-                                </button>
-
-                                {/* Active selection accent tint overlay */}
-                                {bgImage === customSlotImage && (
-                                  <div className="absolute inset-0 settings-preset-overlay pointer-events-none z-[1]" />
-                                )}
-
-                                {/* Permanent small X button in corner (top-right) */}
-                                <Tooltip label={t('app_bg_clear_custom')} placement="top">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const wasActive = bgImage === customSlotImage;
-                                      setCustomSlotImage('');
-                                      if (wasActive) {
-                                        setBgImage(DEFAULT_BG_IMAGE);
-                                        triggerPeek();
-                                      }
-                                    }}
-                                    className="absolute top-1.5 right-1.5 z-20 w-5 h-5 rounded-full bg-black/75 hover:bg-red-500 text-slate-300 hover:text-white border border-white/20 hover:border-red-400 shadow-md flex items-center justify-center transition-all cursor-pointer group/clear"
-                                    aria-label={t('app_bg_clear_custom')}
-                                  >
-                                    <X className="w-3 h-3 group-hover/clear:scale-110 transition-transform" />
-                                  </button>
-                                </Tooltip>
-
-                                {/* Hover overlay with centered Examinar button */}
-                                <div className="absolute inset-0 opacity-0 group-hover/customslot:opacity-100 group-focus-within/customslot:opacity-100 transition-opacity bg-black/60 backdrop-blur-[2px] flex items-center justify-center px-2 pointer-events-none group-hover/customslot:pointer-events-auto group-focus-within/customslot:pointer-events-auto z-10">
-                                  <button
-                                    type="button"
-                                    onClick={async (e) => {
-                                      e.stopPropagation();
-                                      if (!isElectron) return;
-                                      const path = await window.electronAPI!.selectImage();
-                                      if (path) {
-                                        setCustomSlotImage(path);
-                                        setBgImage(path);
-                                        triggerPeek();
-                                      }
-                                    }}
-                                    className="settings-accent-solid flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer hover:scale-105 active:scale-95"
-                                  >
-                                    <FolderSearch className="w-3.5 h-3.5" />
-                                    <span>{t('app_bg_browse')}</span>
-                                  </button>
-                                </div>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (!isElectron) return;
-                                  const path = await window.electronAPI!.selectImage();
-                                  if (path) {
-                                    setCustomSlotImage(path);
-                                    setBgImage(path);
-                                    triggerPeek();
-                                  }
-                                }}
-                                className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer"
-                              >
-                                  <FolderSearch className="settings-inline-icon w-5 h-5" aria-hidden="true" />
-                                <span className="text-xs font-medium tracking-wide">{t('app_bg_browse')}</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="settings-section-header">
-                          <div className="settings-section-heading">
-                            <h3 className="settings-section-title">
-                              <Link aria-hidden="true" /> {t('app_bg_custom_url')}
-                            </h3>
-                            <p className="settings-section-desc">{t('app_bg_customUrlDesc')}</p>
-                          </div>
-                        </div>
-                         <div className="flex gap-2">
-                           <input 
-                             type="text" 
-                             placeholder={t('app_bg_url_placeholder')}
-                             value={customImageUrl}
-                             onChange={(e) => setCustomImageUrl(e.target.value)}
-                             className="settings-field min-w-0 flex-1"
-                           />
-                           <button 
-                             onClick={() => {
-                               if (customImageUrl) {
-                                 setCustomSlotImage(customImageUrl);
-                                 setBgImage(customImageUrl);
-                                 setCustomImageUrl('');
-                                 triggerPeek();
-                               }
-                             }}
-                             className="flex items-center justify-center gap-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 px-4 py-2 rounded-xl text-xs font-cyber font-bold tracking-wider transition-all shadow-[0_0_15px_rgba(34,211,238,0.15)] cursor-pointer"
-                           >
-                             {t('app_bg_apply')}
-                           </button>
-                         </div>
-                      </div>
-                      
-                      <div className="space-y-3 pt-4 border-t border-white/5">
-                        <div className="settings-section-header">
-                          <div className="settings-section-heading">
-                            <h3 className="settings-section-title">
-                              {t('appearance_glass_level')}
-                            </h3>
-                            <p className="settings-section-desc">{t('appearance_glassLevelDesc')}</p>
-                          </div>
-                          <span className="text-xs text-cyan-400 font-mono">{glassIntensity}%</span>
-                        </div>
-                        <input 
-                          type="range" 
-                          min="0" max="100" 
-                          value={glassIntensity}
-                          onInput={triggerPeek}
-                          onChange={(e) => {
-                            setGlassIntensity(Number(e.target.value));
-                            triggerPeek();
-                          }}
-                          className="settings-slider w-full"
-                        />
-                        <p className="settings-section-desc">
-                          {t('appearance_glass_hint')}
-                        </p>
-                      </div>
-
-                      <div className="space-y-3 pt-4 border-t border-white/5">
-                        <div className="settings-section-header">
-                          <div className="settings-section-heading">
-                            <h3 className="settings-section-title">{t('app_opacity')}</h3>
-                            <p className="settings-section-desc">{t('app_opacityDesc')}</p>
-                          </div>
-                          <span className="text-xs text-cyan-400 font-mono">{bgOpacity}%</span>
-                        </div>
-                        <input 
-                          type="range" 
-                          min="0" max="100" 
-                          value={bgOpacity}
-                          onInput={triggerPeek}
-                          onChange={(e) => {
-                            setBgOpacity(Number(e.target.value));
-                            triggerPeek();
-                          }}
-                          className="settings-slider w-full"
-                        />
-                        <p className="settings-section-desc">
-                          {t('appearance_opacity_hint')}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {bgType === 'gradient' && (
-                    <div className="space-y-3">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <Palette aria-hidden="true" />
-                            {t('appearance_gradients')}
-                          </h3>
-                          <p className="settings-section-desc">{t('appearance_gradientsDesc')}</p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
-                        {PRESET_GRADIENTS.map((grad, i) => (
-                          <button
-                            key={i}
-                            onClick={() => {
-                              setBgGradient(grad);
-                              triggerPeek();
-                            }}
-                            className={`h-20 rounded-xl border-2 transition-all cursor-pointer ${
-                              bgGradient === grad ? 'settings-preset-selected' : 'border-transparent hover:border-white/20'
-                            }`}
-                            style={{ backgroundImage: surfaceTheme === 'light' ? PRESET_GRADIENTS_LIGHT[i] : grad }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                </div>
-
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'system') && (<section id="settings-panel-system" role="tabpanel" aria-labelledby="settings-tab-system" data-settings-search-tab="system" hidden={settingsTab !== 'system'} className="space-y-6">
-                {/* Sistema Section */}
-                <div className="space-y-3 pb-2">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Power />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('sys_startup')}</h4>
-                          <p className="settings-row-desc">{t('sys_startup_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={startWithWindows}
-                        onChange={() => {
-                          const newVal = !startWithWindows;
-                          setStartWithWindows(newVal);
-                          if (isElectron) {
-                            window.electronAPI!.setAutoLaunch(newVal, newVal && startMinimized);
-                          }
-                        }}
-                        ariaLabel={t('sys_startup')}
-                      />
-                    </div>
-
-                    {startWithWindows && (
-                      <div className="flex items-center justify-between gap-6 settings-card ml-4">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Shrink />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('sys_startup_minimized')}</h4>
-                            <p className="settings-row-desc">{t('sys_startup_minimized_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={startMinimized}
-                          onChange={() => {
-                            const newVal = !startMinimized;
-                            setStartMinimized(newVal);
-                            if (isElectron) {
-                              window.electronAPI!.setAutoLaunch(true, newVal);
-                            }
-                          }}
-                          ariaLabel={t('sys_startup_minimized')}
-                        />
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <MousePointer2 />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_hide_on_click')}</h4>
-                          <p className="settings-row-desc">{t('general_hide_on_click_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={hideOnClickDeadSpot}
-                        onChange={() => setHideOnClickDeadSpot(!hideOnClickDeadSpot)}
-                        ariaLabel={t('general_hide_on_click')}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Eye />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_hide_on_blur')}</h4>
-                          <p className="settings-row-desc">{t('general_hide_on_blur_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={hideOnBlur}
-                        onChange={() => setHideOnBlur(!hideOnBlur)}
-                        ariaLabel={t('general_hide_on_blur')}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Monitor />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_show_taskbar')}</h4>
-                          <p className="settings-row-desc">{t('general_show_taskbar_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={showTaskbarIcon}
-                        onChange={() => setShowTaskbarIcon(!showTaskbarIcon)}
-                        ariaLabel={t('general_show_taskbar')}
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <RefreshCw />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('about_auto_updates')}</h4>
-                          <p className="settings-row-desc">{t('about_auto_updates_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={autoUpdate}
-                        onChange={() => handleAutoUpdateChange(!autoUpdate)}
-                        ariaLabel={t('about_auto_updates')}
-                      />
-                    </div>
-
-                    {/* Accesos Recientes en Menú del Tray */}
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <History />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('sys_tray_recents_title')}</h4>
-                          <p className="settings-row-desc">{t('sys_tray_recents_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={showTrayRecents}
-                        onChange={() => {
-                          const newVal = !showTrayRecents;
-                          setShowTrayRecents(newVal);
-                          if (isElectron && window.electronAPI?.updateTraySettings) {
-                            void window.electronAPI.updateTraySettings({ showTrayRecents: newVal });
-                          }
-                        }}
-                        ariaLabel={t('sys_tray_recents_title')}
-                      />
-                    </div>
-
-                    {/* Recomendaciones de la Suite CyberGems */}
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Sparkles />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('sys_suite_recommendations_title')}</h4>
-                          <p className="settings-row-desc">{t('sys_suite_recommendations_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={showSuiteRecommendations}
-                        onChange={() => {
-                          const newVal = !showSuiteRecommendations;
-                          setShowSuiteRecommendations(newVal);
-                          if (isElectron && window.electronAPI?.updateTraySettings) {
-                            void window.electronAPI.updateTraySettings({ showSuiteRecommendations: newVal });
-                          }
-                        }}
-                        ariaLabel={t('sys_suite_recommendations_title')}
-                      />
-                    </div>
-
-                    {/* Tray Pin Recommendation Card */}
-                    <div className="flex flex-col gap-3 settings-card">
-                      <div className="flex items-start gap-3">
-                        <div className="settings-icon mt-0.5" aria-hidden="true">
-                          <Pin />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="settings-row-title">{t('sys_tray_pin_title')}</h4>
-                          <p className="settings-row-desc">
-                            <TrayOverflowText text={t('sys_tray_pin_desc')} />
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.electronAPI?.showTrayPinTip) {
-                              void window.electronAPI.showTrayPinTip();
-                            }
-                          }}
-                          className="settings-action"
-                        >
-                          {t('sys_tray_pin_tip_btn')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (window.electronAPI?.openTaskbarSettings) {
-                              void window.electronAPI.openTaskbarSettings();
-                            }
-                          }}
-                          className="px-3.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-xs font-cyber font-bold text-cyan-400 hover:bg-cyan-500/25 hover:border-cyan-500/50 transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_0_10px_rgba(34,211,238,0.15)]"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>{t('sys_tray_pin_btn')}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <History />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('general_reset_on_launch')}</h4>
-                          <p className="settings-row-desc">{t('general_reset_on_launch_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={resetOnLaunch}
-                        onChange={() => setResetOnLaunch(!resetOnLaunch)}
-                        ariaLabel={t('general_reset_on_launch')}
-                      />
-                    </div>
-
-                    {/* System Health Alerts Section */}
-                    <div className="space-y-3 settings-section-divider">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <Activity aria-hidden="true" />
-                            {t('sys_alerts_title')}
-                          </h3>
-                          <p className="settings-section-desc">{t('sys_alertsSectionDesc')}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        {/* Master Switch */}
-                        <div className="flex items-center justify-between gap-6 settings-card">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Activity />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('sys_alerts_enabled')}</h4>
-                              <p className="settings-row-desc">{t('sys_alerts_enabled_desc')}</p>
-                            </div>
-                          </div>
-                          <ToggleSwitch
-                            checked={systemAlertsEnabled}
-                            onChange={() => {
-                              const newVal = !systemAlertsEnabled;
-                              setSystemAlertsEnabled(newVal);
-                              localStorage.setItem('systemAlertsEnabled', newVal.toString());
-                            }}
-                            ariaLabel={t('sys_alerts_enabled')}
-                          />
-                        </div>
-
-                        {systemAlertsEnabled && (
-                          <div className="space-y-2 ml-3 pl-3 border-l-2 border-slate-600/60">
-                            {/* Disk Health Alert */}
-                            <div className="flex flex-col gap-3 settings-card">
-                              <div className="flex items-center justify-between gap-6">
-                                <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                                  <div className="settings-icon" aria-hidden="true">
-                                    <HardDrive />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h4 className="settings-row-title">{t('sys_alerts_disk_enabled')}</h4>
-                                    <p className="settings-row-desc">{t('sys_alerts_disk_desc')}</p>
-                                  </div>
-                                </div>
-                                <ToggleSwitch
-                                  checked={diskAlertsEnabled}
-                                  onChange={() => {
-                                    const newVal = !diskAlertsEnabled;
-                                    setDiskAlertsEnabled(newVal);
-                                    localStorage.setItem('diskAlertsEnabled', newVal.toString());
-                                  }}
-                                  ariaLabel={t('sys_alerts_disk_enabled')}
-                                />
-                              </div>
-
-                              {diskAlertsEnabled && (
-                                <div className="flex items-center gap-2 pt-2 border-t border-white/5 flex-wrap">
-                                  <span className="text-[11px] font-cyber text-slate-400 tracking-wider">
-                                    {t('sys_alerts_disk_tiers_badge')}:
-                                  </span>
-                                  <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                                    <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold">20 GB</span>
-                                    <span className="text-slate-400">→</span>
-                                    <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 font-semibold">10 GB</span>
-                                    <span className="text-slate-400">→</span>
-                                    <span className="px-2 py-0.5 rounded bg-orange-500/10 text-orange-400 border border-orange-500/30 font-semibold">5 GB</span>
-                                    <span className="text-slate-400">→</span>
-                                    <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 font-semibold">1 GB</span>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* RAM Health Alert */}
-                            <div className="flex flex-col gap-3 settings-card">
-                              <div className="flex items-center justify-between gap-6">
-                                <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                                  <div className="settings-icon" aria-hidden="true">
-                                    <Cpu />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h4 className="settings-row-title">{t('sys_alerts_ram_enabled')}</h4>
-                                    <p className="settings-row-desc">{t('sys_alerts_ram_desc')}</p>
-                                  </div>
-                                </div>
-                                <ToggleSwitch
-                                  checked={ramAlertsEnabled}
-                                  onChange={() => {
-                                    const newVal = !ramAlertsEnabled;
-                                    setRamAlertsEnabled(newVal);
-                                    localStorage.setItem('ramAlertsEnabled', newVal.toString());
-                                  }}
-                                  ariaLabel={t('sys_alerts_ram_enabled')}
-                                />
-                              </div>
-
-                              {ramAlertsEnabled && (
-                                <div className="space-y-3 pt-2 border-t border-white/5">
-                                  <div className="flex items-center justify-between gap-4">
-                                    <div className="min-w-0">
-                                      <span className="text-xs font-medium text-slate-300 block">{t('sys_alerts_ram_threshold')}</span>
-                                      <span className="text-[11px] text-slate-400">{t('sys_alerts_ram_threshold_desc')}</span>
-                                    </div>
-                                    <div className="flex gap-1.5 shrink-0">
-                                      {[75, 80, 85, 90].map((pct) => (
-                                        <button
-                                          key={pct}
-                                          type="button"
-                                          onClick={() => {
-                                            setRamThresholdPercent(pct);
-                                            localStorage.setItem('ramThresholdPercent', pct.toString());
-                                          }}
-                                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer border ${
-                                            ramThresholdPercent === pct
-                                              ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.25)]'
-                                              : 'bg-black/30 border-white/5 text-slate-400 hover:text-slate-200 hover:border-white/10'
-                                          }`}
-                                        >
-                                          {pct}%
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </div>
-
-                                  <div className="flex items-center justify-between gap-4 pt-1">
-                                    <div className="min-w-0">
-                                      <span className="text-xs font-medium text-slate-300 block">{t('sys_alerts_ram_low_absolute')}</span>
-                                      <span className="text-[11px] text-slate-400">{t('sys_alerts_ram_low_absolute_desc')}</span>
-                                    </div>
-                                    <ToggleSwitch
-                                      checked={ramLowAbsoluteAlertEnabled}
-                                      onChange={() => {
-                                        const newVal = !ramLowAbsoluteAlertEnabled;
-                                        setRamLowAbsoluteAlertEnabled(newVal);
-                                        localStorage.setItem('ramLowAbsoluteAlertEnabled', newVal.toString());
-                                      }}
-                                      ariaLabel={t('sys_alerts_ram_low_absolute')}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    </div>
-                  </div>
-
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'cyberbot') && (<section id="settings-panel-cyberbot" role="tabpanel" aria-labelledby="settings-tab-cyberbot" data-settings-search-tab="cyberbot" hidden={settingsTab !== 'cyberbot'} className="space-y-6">
-                <div className="space-y-6 pb-2">
-                  <section className="space-y-3" aria-labelledby="settings-integrated-cyberbot">
-                    <div className="settings-section-header">
-                      <div className="settings-section-heading">
-                        <h3 id="settings-integrated-cyberbot" className="settings-section-title">
-                          <Bot aria-hidden="true" />
-                          {t('cyberbot_settings_title')}
-                        </h3>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="settings-row-desc">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
-                      <ToggleSwitch
-                        checked={cyberBot.enabled}
-                        onChange={handleCyberBotToggle}
-                        ariaLabel={t('cyberbot_settings_enable')}
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-3 settings-card">
-                      <div className="flex items-center gap-3">
-                        <div className="settings-icon" aria-hidden="true">
-                          <User />
-                        </div>
-                        <div className="min-w-0">
-                          <label htmlFor="cyberbot-preferred-name" className="settings-row-title block">{t('cyberbot_name_title')}</label>
-                          <p className="settings-row-desc">{t('cyberbot_name_desc')}</p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 sm:pl-12">
-                        <input
-                          id="cyberbot-preferred-name"
-                          type="text"
-                          autoComplete="off"
-                          maxLength={CYBERBOT_NAME_MAX_LENGTH}
-                          value={cyberBotNameDraft}
-                          onChange={(event) => setCyberBotNameDraft(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); saveCyberBotName(); }
-                            if (event.key === 'Escape') { event.stopPropagation(); setCyberBotNameDraft(cyberBot.preferredName); }
-                          }}
-                          placeholder={t('cyberbot_name_placeholder')}
-                          className="settings-field min-w-0 flex-1 basis-48"
-                        />
-                        <button
-                          type="button"
-                          onClick={saveCyberBotName}
-                          disabled={normalizeCyberBotName(cyberBotNameDraft) === cyberBot.preferredName}
-                          className="px-3 py-2 rounded-lg border border-cyan-400/40 bg-cyan-500/15 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/25 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          {t('cyberbot_name_save')}
-                        </button>
-                        {cyberBot.preferredName && <button
-                          type="button"
-                          onClick={() => { setCyberBotNameDraft(''); cyberBot.updatePreferredName(''); setNameEntryRequested(true); }}
-                          className="px-2 py-2 text-slate-400 hover:text-rose-300 text-xs cursor-pointer"
-                        >
-                          {t('cyberbot_name_remove')}
-                        </button>}
-                        {!cyberBot.preferredName && !normalizeCyberBotName(cyberBotNameDraft) && <button
-                          type="button"
-                          onClick={() => {
-                            setCyberBotNameDraft('');
-                            cyberBot.updatePreferredName('');
-                            if (cyberBot.activeMessage?.id === 'cyberbot_name_invitation') cyberBot.dismissMessage();
-                            setNameEntryRequested(true);
-                            setIsSettingsOpen(false);
-                          }}
-                          className="settings-action"
-                        >
-                          {t('cyberbot_name_ask_again')}
-                        </button>}
-                      </div>
-                      <p className="text-[11px] text-slate-400 sm:pl-12">{t('cyberbot_name_limit')}</p>
-                    </div>
-
-                    {cyberBot.enabled && (<>
-                      {/* Card 2: Evasión del cursor (Dodge) */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <MousePointer2 />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('cyberbot_dodge_title')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_dodge_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={cyberBot.dodgeEnabled}
-                          onChange={() => cyberBot.updateDodgeEnabled(!cyberBot.dodgeEnabled)}
-                          ariaLabel={t('cyberbot_dodge_title')}
-                        />
-                      </div>
-
-                      {/* Separately configurable; immediate evasion takes precedence. */}
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Timer />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('cyberbot_hover_assist_title')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_hover_assist_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={cyberBot.hoverAssistEnabled}
-                          onChange={() => cyberBot.updateHoverAssistEnabled(!cyberBot.hoverAssistEnabled)}
-                          ariaLabel={t('cyberbot_hover_assist_title')}
-                        />
-                      </div>
-
-                      {/* Card 3: Nivel de interactividad */}
-                      <div className="flex flex-col gap-3 settings-card">
-                        <div className="flex items-center gap-3">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Sparkles />
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-medium text-slate-200 leading-tight mb-0.5">{t('cyberbot_settings_chatter')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_settings_chatter_desc')}</p>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => cyberBot.updateChatterLevel('full')}
-                            aria-pressed={cyberBot.chatterLevel === 'full'}
-                            className={`p-3 rounded-xl border text-xs font-cyber transition-all text-left flex items-start gap-2.5 cursor-pointer ${
-                              cyberBot.chatterLevel === 'full'
-                                ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.15)]'
-                                : 'bg-black/30 border-white/5 text-slate-400 hover:text-slate-200 hover:border-white/10'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded-full border mt-0.5 shrink-0 flex items-center justify-center ${cyberBot.chatterLevel === 'full' ? 'border-cyan-400 bg-cyan-400' : 'border-slate-500'}`}>
-                              {cyberBot.chatterLevel === 'full' && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
-                            </div>
-                            <span className="leading-snug">{t('cyberbot_settings_chatter_full')}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => cyberBot.updateChatterLevel('minimal')}
-                            aria-pressed={cyberBot.chatterLevel === 'minimal'}
-                            className={`p-3 rounded-xl border text-xs font-cyber transition-all text-left flex items-start gap-2.5 cursor-pointer ${
-                              cyberBot.chatterLevel === 'minimal'
-                                ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.15)]'
-                                : 'bg-black/30 border-white/5 text-slate-400 hover:text-slate-200 hover:border-white/10'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded-full border mt-0.5 shrink-0 flex items-center justify-center ${cyberBot.chatterLevel === 'minimal' ? 'border-cyan-400 bg-cyan-400' : 'border-slate-500'}`}>
-                              {cyberBot.chatterLevel === 'minimal' && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
-                            </div>
-                            <span className="leading-snug">{t('cyberbot_settings_chatter_minimal')}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Card 4: Horario silencioso (Captura 3 style) */}
-                      <div className="flex flex-col gap-3 settings-card">
-                        <div className="flex items-center justify-between gap-6">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Moon />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('cyberbot_quiet_hours_title')}</h4>
-                              <p className="settings-row-desc">{t('cyberbot_quiet_hours_desc')}</p>
-                            </div>
-                          </div>
-                          <ToggleSwitch
-                            checked={cyberBot.quietHours.enabled}
-                            onChange={() => cyberBot.updateQuietHours({ enabled: !cyberBot.quietHours.enabled })}
-                            ariaLabel={t('cyberbot_quiet_hours_title')}
-                          />
-                        </div>
-
-                        {cyberBot.quietHours.enabled && (
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-white/5">
-                            <div className="flex items-center gap-2.5 text-slate-400 text-xs">
-                              <Clock className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
-                              <div>
-                                <span className="font-semibold text-slate-300 block">{t('cyberbot_quiet_schedule_title')}</span>
-                                <span className="text-[11px] text-slate-400">{t('cyberbot_quiet_schedule_desc')}</span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs text-slate-400">{t('cyberbot_quiet_from')}</span>
-                                <CustomSelect
-                                  size="sm"
-                                  value={cyberBot.quietHours.from}
-                                  onChange={(val) => cyberBot.updateQuietHours({ from: val })}
-                                  ariaLabel={t('cyberbot_quiet_from')}
-                                  className="!w-[92px]"
-                                  triggerClassName="bg-[#0f172a] font-mono"
-                                  options={QUIET_HOUR_OPTIONS}
-                                />
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-xs text-slate-400">{t('cyberbot_quiet_to')}</span>
-                                <CustomSelect
-                                  size="sm"
-                                  value={cyberBot.quietHours.to}
-                                  onChange={(val) => cyberBot.updateQuietHours({ to: val })}
-                                  ariaLabel={t('cyberbot_quiet_to')}
-                                  className="!w-[92px]"
-                                  triggerClassName="bg-[#0f172a] font-mono"
-                                  options={QUIET_HOUR_OPTIONS}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card 5: Posición inicial y arrastre */}
-                      <div className="flex flex-col gap-3 settings-card">
-                        <div className="flex items-center gap-3">
-                            <div className="settings-icon" aria-hidden="true">
-                              <SlidersHorizontal />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <h4 className="settings-row-title">{t('cyberbot_pos_title')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_pos_desc')}</p>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => cyberBot.updatePosition('bottom-left')}
-                            aria-pressed={cyberBot.position === 'bottom-left'}
-                            className={`p-3 rounded-xl border text-xs font-cyber transition-all text-left flex items-start gap-2.5 cursor-pointer ${
-                              cyberBot.position === 'bottom-left'
-                                ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.15)]'
-                                : 'bg-black/30 border-white/5 text-slate-400 hover:text-slate-200 hover:border-white/10'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded-full border mt-0.5 shrink-0 flex items-center justify-center ${cyberBot.position === 'bottom-left' ? 'border-cyan-400 bg-cyan-400' : 'border-slate-500'}`}>
-                              {cyberBot.position === 'bottom-left' && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
-                            </div>
-                            <span className="leading-snug">{t('cyberbot_pos_bottom_left')}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => cyberBot.updatePosition('bottom-right')}
-                            aria-pressed={cyberBot.position === 'bottom-right'}
-                            className={`p-3 rounded-xl border text-xs font-cyber transition-all text-left flex items-start gap-2.5 cursor-pointer ${
-                              cyberBot.position === 'bottom-right'
-                                ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.15)]'
-                                : 'bg-black/30 border-white/5 text-slate-400 hover:text-slate-200 hover:border-white/10'
-                            }`}
-                          >
-                            <div className={`w-3.5 h-3.5 rounded-full border mt-0.5 shrink-0 flex items-center justify-center ${cyberBot.position === 'bottom-right' ? 'border-cyan-400 bg-cyan-400' : 'border-slate-500'}`}>
-                              {cyberBot.position === 'bottom-right' && <div className="w-1.5 h-1.5 rounded-full bg-slate-950" />}
-                            </div>
-                            <span className="leading-snug">{t('cyberbot_pos_bottom_right')}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </>)}
-
-                    {/* Banners alternativos (plan de contingencia cuando CyberBot está apagado o no cabe) */}
-                    <div className="flex items-center justify-between gap-6 settings-card">
-                      <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                        <div className="settings-icon" aria-hidden="true">
-                          <Info />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="settings-row-title">{t('cyberbot_banners_title')}</h4>
-                          <p className="settings-row-desc">{t('cyberbot_banners_desc')}</p>
-                        </div>
-                      </div>
-                      <ToggleSwitch
-                        checked={cyberBot.bannersEnabled}
-                        onChange={() => cyberBot.updateBannersEnabled(!cyberBot.bannersEnabled)}
-                        ariaLabel={t('cyberbot_banners_title')}
-                      />
-                    </div>
-                  </section>
-                  {isElectron && (
-                    <section className="space-y-3 settings-section-divider" aria-labelledby="settings-floating-cyberbot">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 id="settings-floating-cyberbot" className="settings-section-title">
-                            <Monitor aria-hidden="true" />
-                            {t('cyberbot_floating_title')}
-                          </h3>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <p className="settings-row-desc">{t('cyberbot_floating_desc')}</p>
-                        <ToggleSwitch
-                          checked={cyberBot.floatingEnabled}
-                          onChange={() => cyberBot.updateFloatingEnabled(!cyberBot.floatingEnabled)}
-                          ariaLabel={t('cyberbot_floating_enable')}
-                        />
-                      </div>
-                      {/* Floating shortcut */}
-                      <div className={`flex flex-col gap-3 settings-card ${!cyberBot.floatingEnabled ? 'opacity-60' : ''}`}>
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Keyboard />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('general_cyberbot_shortcut')}</h4>
-                              <p className="settings-row-desc">
-                                {!cyberBot.floatingEnabled ? t('general_cyberbot_shortcut_disabled_desc') : t('general_cyberbot_shortcut_desc')}
-                              </p>
-                            </div>
-                          </div>
-                          {!cyberBot.floatingEnabled && (
-                            <span className="text-[11px] font-cyber text-amber-400/90 border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 rounded-full shrink-0">
-                              {t('cyberbot_disabled_tag')}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 sm:pl-12">
-                          <button
-                            type="button"
-                            disabled={!cyberBot.floatingEnabled}
-                            aria-pressed={isRecordingCyberBotShortcut}
-                            onClick={() => {
-                              if (cyberBot.floatingEnabled) setIsRecordingCyberBotShortcut(true);
-                            }}
-                            onKeyDown={(e) => {
-                              if (!isRecordingCyberBotShortcut || !cyberBot.floatingEnabled) return;
-                              e.preventDefault();
-                              e.stopPropagation();
-                              const result = shortcutFromKeyEvent(e);
-                              if (result.status === 'cancel') {
-                                setIsRecordingCyberBotShortcut(false);
-                                return;
-                              }
-                              if (result.status === 'complete') {
-                                setCyberBotShortcut(result.shortcut);
-                                setIsRecordingCyberBotShortcut(false);
-                                return;
-                              }
-                              if (result.status === 'invalid') {
-                                setNotification({ message: t('shortcut_recording_needs_modifier'), type: 'error' });
-                              }
-                            }}
-                            onBlur={() => setIsRecordingCyberBotShortcut(false)}
-                            className={`flex-1 text-center px-4 py-2.5 rounded-xl text-sm font-medium outline-none transition-all ${
-                              !cyberBot.floatingEnabled
-                                ? 'bg-black/20 text-slate-400 border border-white/5 cursor-not-allowed'
-                                : isRecordingCyberBotShortcut
-                                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 shadow-[0_0_15px_rgba(34,211,238,0.3)]'
-                                  : 'bg-[#0f172a] text-slate-200 hover:bg-white/5 border border-white/10 shadow-inner'
-                            }`}
-                          >
-                            {isRecordingCyberBotShortcut ? t('general_shortcut_rec') : (cyberBotShortcut || t('shortcut_disabled'))}
-                          </button>
-                          <ShortcutActionButton
-                            icon={BrushCleaning}
-                            label={t('shortcut_clear')}
-                            disabled={!cyberBotShortcut}
-                            onClick={() => {
-                              setIsRecordingCyberBotShortcut(false);
-                              setCyberBotShortcut('');
-                            }}
-                          />
-                          <ShortcutActionButton
-                            icon={RotateCcw}
-                            label={t('general_cyberbot_shortcut_reset')}
-                            disabled={!cyberBot.floatingEnabled}
-                            onClick={() => {
-                              setIsRecordingCyberBotShortcut(false);
-                              setCyberBotShortcut(DEFAULT_CYBERBOT_SHORTCUT);
-                            }}
-                          />
-                        </div>
-                        {isRecordingCyberBotShortcut && (
-                          <p role="status" className="text-xs text-amber-300 sm:pl-12">{t('shortcut_recording_hint')}</p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="settings-icon" aria-hidden="true"><Zap /></div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('cyberbot_desktop_preload')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_desktop_preload_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch checked={cyberBot.preloadFloating} disabled={!cyberBot.floatingEnabled} onChange={() => cyberBot.updatePreloadFloating(!cyberBot.preloadFloating)}
-                          ariaLabel={t('cyberbot_desktop_preload')} />
-                      </div>
-
-                      <div className="flex items-center justify-between gap-6 settings-card">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="settings-icon" aria-hidden="true"><Pin /></div>
-                          <div className="min-w-0">
-                            <h4 className="settings-row-title">{t('cyberbot_desktop_remember_position')}</h4>
-                            <p className="settings-row-desc">{t('cyberbot_desktop_remember_position_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch checked={cyberBot.rememberFloatingPosition} disabled={!cyberBot.floatingEnabled} onChange={cyberBot.updateRememberFloatingPosition}
-                          ariaLabel={t('cyberbot_desktop_remember_position')} />
-                      </div>
-                    </section>
-                  )}
-                </div>
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'backup') && (<section id="settings-panel-backup" role="tabpanel" aria-labelledby="settings-tab-backup" data-settings-search-tab="backup" hidden={settingsTab !== 'backup'} className="space-y-6">
-                  <div className="space-y-6">
-                    {/* Sección 1: Copias de Seguridad */}
-                    <div className="space-y-3">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <FileJson aria-hidden="true" />
-                            {t('backup_section_backup')}
-                          </h3>
-                          <p className="settings-section-desc">{t('backup_section_backupDesc')}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        {/* Exportar */}
-                        <div className="flex items-center justify-between gap-4 settings-card">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon" aria-hidden="true">
-                              <FileJson />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('sys_export_title')}</h4>
-                              <p className="settings-row-desc">{t('sys_export_desc')}</p>
-                            </div>
-                          </div>
-                          <button 
-                            onClick={handleExport}
-                            className="settings-action shrink-0"
-                          >
-                            <Download className="w-4 h-4" /> {t('sys_export_btn')}
-                          </button>
-                        </div>
-
-                        {/* Importar */}
-                        <div className="flex items-center justify-between gap-4 settings-card">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Upload />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('sys_import_title')}</h4>
-                              <p className="settings-row-desc">{t('sys_import_desc')}</p>
-                            </div>
-                          </div>
-                          {isElectron ? (
-                            <button 
-                              onClick={handleImportNative}
-                              className="settings-action shrink-0"
-                            >
-                              <Upload className="w-4 h-4" /> {t('sys_import_btn')}
-                            </button>
-                          ) : (
-                            <label className="settings-action shrink-0">
-                              <Upload className="w-4 h-4" /> {t('sys_import_btn')}
-                              <input type="file" accept=".json" onChange={handleImport} className="hidden" />
-                            </label>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Sección Respaldo Automático Programado */}
-                    <div className="space-y-3 settings-section-divider">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <Archive aria-hidden="true" />
-                            {t('backup_auto_title')}
-                          </h3>
-                          <p className="settings-section-desc">{t('backup_autoDesc')}</p>
-                        </div>
-                        {isElectron && (
-                          <button
-                            type="button"
-                            onClick={handleOpenBackupsFolder}
-                            className="settings-action"
-                          >
-                            <FolderOpen className="w-3.5 h-3.5" />
-                            <span>{t('backup_auto_btn_open_folder')}</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="settings-card space-y-4">
-                        {/* Switch Activar/Desactivar Respaldo Programado */}
-                        <div className="flex items-center justify-between gap-4 pt-1">
-                          <div className="space-y-0.5 flex-1 min-w-0 pr-4">
-                            <div className="text-sm font-medium text-slate-200">{t('backup_auto_enabled_label')}</div>
-                            <div className="text-xs text-slate-400 leading-normal">{t('backup_auto_enabled_desc')}</div>
-                          </div>
-                          <ToggleSwitch
-                            checked={autoBackupEnabled}
-                            onChange={() => handleToggleAutoBackup(!autoBackupEnabled)}
-                            ariaLabel={t('backup_auto_enabled_label')}
-                          />
-                        </div>
-
-                        {/* Selector de Frecuencia */}
-                        <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/5">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Clock />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="settings-row-title">{t('backup_auto_frequency_label')}</div>
-                              <div className="settings-row-desc">{t('backup_auto_frequency_desc')}</div>
-                            </div>
-                          </div>
-                          <CustomSelect
-                            size="sm"
-                            align="right"
-                            value={String(autoBackupHours)}
-                            onChange={(val) => setAutoBackupHours(Number(val))}
-                            disabled={!autoBackupEnabled}
-                            ariaLabel={t('backup_auto_frequency_label')}
-                            className="!w-auto min-w-[184px] shrink-0"
-                            triggerClassName="bg-[#0f172a]"
-                            options={[
-                              { value: '6', label: t('backup_auto_frequency_6h') },
-                              { value: '12', label: t('backup_auto_frequency_12h') },
-                              { value: '24', label: t('backup_auto_frequency_24h') },
-                              { value: '168', label: t('backup_auto_frequency_168h') },
-                            ]}
-                          />
-                        </div>
-
-                        {/* Selector de Copias Conservadas */}
-                        <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/5">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Database />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="settings-row-title">{t('backup_auto_keep_label')}</div>
-                              <div className="settings-row-desc">{t('backup_auto_keep_desc')}</div>
-                            </div>
-                          </div>
-                          <CustomSelect
-                            size="sm"
-                            align="right"
-                            value={String(autoBackupKeep)}
-                            onChange={(val) => setAutoBackupKeep(Number(val))}
-                            disabled={!autoBackupEnabled}
-                            ariaLabel={t('backup_auto_keep_label')}
-                            className="!w-[76px] shrink-0"
-                            triggerClassName="bg-[#0f172a] font-mono"
-                            options={[
-                              { value: '1', label: '1' },
-                              { value: '3', label: '3' },
-                              { value: '5', label: '5' },
-                              { value: '7', label: '7' },
-                            ]}
-                          />
-                        </div>
-
-                        {/* Selector de Carpeta de Destino */}
-                        {isElectron && (
-                          <div className="pt-3 border-t border-white/5 space-y-2">
-                            <div className="flex items-center justify-between gap-4">
-                              <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
-                                <div className="settings-icon" aria-hidden="true">
-                                  <Folder />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="settings-row-title flex items-center gap-2">
-                                    <span>{t('backup_auto_folder_label')}</span>
-                                    {autoBackupFolder ? (
-                                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                                        {t('backup_auto_folder_custom_badge')}
-                                      </span>
-                                    ) : (
-                                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">
-                                        {t('backup_auto_folder_default_badge')}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="settings-row-desc">
-                                    {t('backup_auto_folder_desc')}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                {autoBackupFolder && (
-                                  <button
-                                    type="button"
-                                    onClick={handleResetBackupFolder}
-                                    disabled={!isConfigLoaded}
-                                    className="settings-action"
-                                    title={t('backup_auto_folder_btn_reset')}
-                                  >
-                                    <RotateCcw className="w-3.5 h-3.5" />
-                                    <span className="hidden sm:inline">{t('backup_auto_folder_btn_reset')}</span>
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={handleSelectBackupFolder}
-                                  disabled={!isConfigLoaded}
-                                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:text-cyan-200 bg-cyan-500/15 hover:bg-cyan-500/25 rounded-lg border border-cyan-500/30 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-                                >
-                                  <FolderOpen className="w-3.5 h-3.5" />
-                                  <span>{t('backup_auto_folder_btn_change')}</span>
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Ruta visible */}
-                            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/40 border border-white/5 font-mono text-[11px] text-slate-300 break-all select-text">
-                              <Folder className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
-                              <span className="truncate flex-1" title={resolvedBackupsDir || autoBackupFolder || defaultBackupsDir}>
-                                {resolvedBackupsDir || autoBackupFolder || defaultBackupsDir || '...'}
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Fila Último Respaldo + Botón Respaldar Ahora */}
-                        <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/5">
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-semibold text-slate-300">{t('backup_auto_last_label')}</div>
-                            <div className="text-xs font-mono text-cyan-400 mt-0.5">
-                              {formatBackupDate(autoBackupLast)}
-                            </div>
-                          </div>
-                          {isElectron && (
-                            <button
-                              type="button"
-                              onClick={handleBackupNow}
-                              disabled={isBackingUp}
-                              className="flex items-center gap-2 px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 rounded-lg transition-colors text-sm font-medium border border-cyan-500/40 disabled:opacity-50 disabled:cursor-wait shrink-0 cursor-pointer shadow-[0_0_12px_rgba(34,211,238,0.15)]"
-                            >
-                              <Archive className={`w-4 h-4 ${isBackingUp ? 'animate-spin' : ''}`} />
-                              <span>{isBackingUp ? t('backup_auto_btn_backing_up') : t('backup_auto_btn_now')}</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Lista de Respaldos Existentes */}
-                        {isElectron && (
-                          <div className="pt-3 border-t border-white/5 space-y-2">
-                            <div className="text-xs font-cyber font-bold text-slate-400 tracking-wider">
-                              {t('backup_auto_list_title')}
-                            </div>
-                            {backupsList.length === 0 ? (
-                              <div className="text-xs text-slate-400 py-2 italic">
-                                {t('backup_auto_list_empty')}
-                              </div>
-                            ) : (
-                              <div className="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1">
-                                {backupsList.map((bk) => (
-                                  <div
-                                    key={bk.file}
-                                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-black/40 border border-white/5 hover:border-white/10 transition-colors text-xs"
-                                  >
-                                    <div className="min-w-0 flex-1">
-                                      <div className="font-mono text-slate-300 truncate" title={bk.file}>
-                                        {bk.file}
-                                      </div>
-                                      <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                                        <span>{formatBackupDate(bk.mtime)}</span>
-                                        <span>•</span>
-                                        <span>{formatBytes(bk.size)}</span>
-                                      </div>
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => setBackupToRestore(bk)}
-                                        className="flex items-center gap-1 px-2 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 hover:border-cyan-500/40 transition-colors text-[11px] font-medium cursor-pointer"
-                                        title={t('backup_auto_btn_restore')}
-                                      >
-                                        <RotateCcw className="w-3 h-3" />
-                                        <span>{t('backup_auto_btn_restore')}</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setBackupToDelete(bk)}
-                                        className="flex items-center gap-1 px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 hover:border-red-500/40 transition-colors text-[11px] font-medium cursor-pointer"
-                                        title={t('backup_auto_btn_delete')}
-                                      >
-                                        <Trash2 className="w-3 h-3" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Sección 2: Mantenimiento de Caché de Iconos */}
-                    <div className="space-y-3 settings-section-divider">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <RefreshCw aria-hidden="true" />
-                            {t('backup_section_maintenance')}
-                          </h3>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-4 settings-card">
-                        <p className="settings-row-desc">
-                          {t('settings_icons_desc')}
-                        </p>
-
-                        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between pt-1">
-                          <button
-                            type="button"
-                            disabled={isRefreshingIcons || !isElectron}
-                            onClick={handleRefreshAllIcons}
-                            className="flex items-center justify-center gap-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 px-4 py-2.5 rounded-xl text-xs font-cyber font-bold tracking-wider transition-all disabled:opacity-50 disabled:cursor-wait shadow-[0_0_15px_rgba(34,211,238,0.15)] cursor-pointer"
-                          >
-                            <RefreshCw className={`w-4 h-4 ${isRefreshingIcons ? 'animate-spin text-cyan-400' : ''}`} />
-                            <span>{isRefreshingIcons ? t('settings_icons_refreshing') : t('settings_icons_refresh_all')}</span>
-                          </button>
-
-                          {iconRefreshFeedback && (
-                            <span className="text-xs font-mono text-cyan-400 bg-cyan-500/10 px-3 py-1.5 rounded-lg border border-cyan-500/20">
-                              {iconRefreshFeedback}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Auto check toggle */}
-                        <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-4">
-                          <div className="space-y-0.5 flex-1 min-w-0 pr-4">
-                            <div className="text-xs font-medium text-slate-200">{t('settings_icons_auto_check')}</div>
-                            <div className="text-[11px] text-slate-400 leading-normal">{t('settings_icons_auto_check_desc')}</div>
-                          </div>
-                          <ToggleSwitch
-                            checked={autoCheckIconsOnStartup}
-                            onChange={() => {
-                              const next = !autoCheckIconsOnStartup;
-                              setAutoCheckIconsOnStartup(next);
-                              localStorage.setItem('cyber_auto_check_icons', String(next));
-                            }}
-                            ariaLabel={t('settings_icons_auto_check')}
-                          />
-                        </div>
-
-                        {/* Verify Microsoft Store shortcuts at startup */}
-                        <div className="pt-3 border-t border-white/5 flex items-center justify-between gap-4">
-                          <div className="space-y-0.5 flex-1 min-w-0 pr-4">
-                            <div className="text-xs font-medium text-slate-200">{t('settings_verify_broken')}</div>
-                            <div className="text-[11px] text-slate-400 leading-normal">{t('settings_verify_broken_desc')}</div>
-                          </div>
-                          <ToggleSwitch
-                            checked={verifyBrokenAppsOnStartup}
-                            onChange={() => {
-                              const next = !verifyBrokenAppsOnStartup;
-                              setVerifyBrokenAppsOnStartup(next);
-                              localStorage.setItem('cyber_verify_broken_apps', String(next));
-                            }}
-                            ariaLabel={t('settings_verify_broken')}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Sección 3: Almacenamiento y Diagnóstico */}
-                    <div className="space-y-3 settings-section-divider">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <FolderOpen aria-hidden="true" />
-                            {t('backup_section_storage')}
-                          </h3>
-                          <p className="settings-section-desc">{t('backup_section_storageDesc')}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2">
-                        {/* Carpeta de Datos */}
-                        <div className="flex items-center justify-between gap-4 settings-card">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon" aria-hidden="true">
-                              <FolderOpen />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('sys_data_dir_title')}</h4>
-                              <p className="settings-row-desc">{t('sys_data_dir_desc')}</p>
-                            </div>
-                          </div>
-                          <button 
-                            onClick={() => window.electronAPI!.openDataFolder()}
-                            className="settings-action shrink-0"
-                          >
-                            <FolderOpen className="w-4 h-4" /> {t('sys_data_dir_btn')}
-                          </button>
-                        </div>
-
-                        {/* Diagnóstico del Sistema */}
-                        <div className="flex items-center justify-between gap-4 settings-card">
-                          <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon" aria-hidden="true">
-                              <Terminal />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('sys_diag_title')}</h4>
-                              <p className="settings-row-desc">{t('sys_diag_desc')}</p>
-                            </div>
-                          </div>
-                          <button 
-                            onClick={() => window.electronAPI!.openDevTools()}
-                            className="settings-action shrink-0"
-                          >
-                            <Terminal className="w-4 h-4" /> {t('sys_diag_btn')}
-                          </button>
-                        </div>
-
-                        {/* Restablecer accesos predeterminados */}
-                        <div className="flex items-start sm:items-center justify-between gap-4 settings-card">
-                          <div className="flex items-start gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon mt-0.5" aria-hidden="true">
-                              <SlidersHorizontal />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="settings-row-title">{t('settings_default_shortcuts_title')}</h4>
-                              <p className="settings-row-desc">{t('settings_default_shortcuts_desc')}</p>
-                            </div>
-                          </div>
-                          <button 
-                            onClick={handleRestoreDefaultApps}
-                            className="flex items-center justify-center gap-2 px-3.5 py-2 bg-indigo-900/60 hover:bg-indigo-800/80 text-indigo-200 rounded-lg transition-colors text-xs font-cyber font-bold tracking-wider border border-indigo-700/60 shrink-0 cursor-pointer whitespace-nowrap"
-                          >
-                            <RotateCcw className="w-4 h-4" /> {t('settings_default_shortcuts_btn')}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Sección 4: Restablecimiento de fábrica */}
-                    <div className="space-y-3 settings-section-divider">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <AlertTriangle aria-hidden="true" />
-                            {t('backup_section_reset')}
-                          </h3>
-                          <p className="settings-section-desc">{t('backup_section_resetDesc')}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-3 bg-amber-500/[0.04] p-4 rounded-xl border border-amber-500/20 hover:border-amber-500/35 transition-colors">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex items-start gap-3 flex-1 min-w-0 pr-2">
-                            <div className="settings-icon mt-0.5" aria-hidden="true">
-                              <RotateCcw />
-                            </div>
-                            <div className="min-w-0 space-y-1.5">
-                              <h4 className="text-sm font-medium text-slate-200 leading-tight">{t('settings_factory_reset_title')}</h4>
-                              <p className="settings-row-desc">{t('settings_factory_reset_desc')}</p>
-                              <p className="text-[11px] text-amber-300/80 leading-relaxed">{t('settings_factory_reset_note')}</p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFactoryResetIncludeApps(false);
-                              setIsFactoryResetModalOpen(true);
-                            }}
-                            className="flex items-center justify-center gap-2 px-3.5 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 rounded-lg transition-colors text-xs font-cyber font-bold tracking-wider border border-amber-500/40 shrink-0 cursor-pointer whitespace-nowrap"
-                          >
-                            <RotateCcw className="w-4 h-4" /> {t('settings_factory_reset_btn')}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </section>)}
-
-                {(settingsSearching || settingsTab === 'indexer') && (
-                  <section id="settings-panel-indexer" role="tabpanel" aria-labelledby="settings-tab-indexer" data-settings-search-tab="indexer" hidden={settingsTab !== 'indexer'} className="space-y-6">
-                    {/* Stats Card */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">{t('idx_status_label')}</span>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className={`w-2 h-2 rounded-full ${
-                            indexerStats.status === 'ONLINE'
-                              ? 'bg-emerald-400 animate-pulse'
-                              : indexerStats.status === 'INDEXING'
-                              ? 'bg-amber-400 animate-ping'
-                              : 'bg-red-400'
-                          }`} />
-                          <span className="text-xs font-semibold text-slate-200 tracking-wider">
-                            {indexerStats.status === 'INDEXING'
-                              ? t('idx_engine_indexing')
-                              : indexerStats.status === 'ONLINE'
-                                ? t('idx_status_online')
-                                : indexerStats.status}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="settings-card flex flex-col items-start gap-1">
-                        <span className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">{t('idx_status_registered')}</span>
-                        <span className="text-lg font-mono font-semibold text-cyan-400/90 mt-0.5 tabular-nums tracking-normal">
-                          {indexerStats.totalFiles.toLocaleString(intlLocale)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Slider for Depth */}
-                    <div className="settings-card space-y-3 text-left">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <SlidersHorizontal aria-hidden="true" />
-                            {t('idx_scan_depth')}
-                          </h3>
-                          <p className="settings-section-desc">{t('idx_scanDepthDesc')}</p>
-                        </div>
-                        <span className="text-xs font-cyber font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
-                          {t('idx_level')} {indexerSettings.maxDepth}
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="4"
-                        value={indexerSettings.maxDepth}
-                        onChange={(e) => handleDepthChange(parseInt(e.target.value, 10))}
-                        disabled={!indexerSettings.enabled}
-                        className="settings-slider w-full"
-                      />
-                      <div className="flex justify-between text-[11px] text-slate-400 font-mono">
-                        <span>{t('stat_level1')}</span>
-                        <span>{t('stat_level2')}</span>
-                        <span>{t('stat_level3')}</span>
-                        <span>{t('stat_level4')}</span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 italic mt-1 font-sans leading-normal">
-                        {t('idx_scan_depth_desc')}
-                      </p>
-                    </div>
-
-                    {/* Hidden Folders Toggles */}
-                    <div className="space-y-3 text-left">
-                      <div className={`flex items-center justify-between gap-6 settings-card ${indexerSettings.enabled ? '' : 'opacity-50'}`}>
-                        <div className="flex items-center gap-3">
-                          <div className="settings-icon" aria-hidden="true">
-                            <Eye />
-                          </div>
-                          <div>
-                            <h4 className="settings-row-title">{t('idx_hidden_folders')}</h4>
-                            <p className="text-xs text-slate-400">{t('idx_hidden_folders_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={indexerSettings.includeHiddenFolders}
-                          disabled={!indexerSettings.enabled}
-                          onChange={() => handleToggleHiddenFolders(!indexerSettings.includeHiddenFolders)}
-                          ariaLabel={t('idx_hidden_folders')}
-                        />
-                      </div>
-
-                      <div className={`flex items-center justify-between gap-6 settings-card ${indexerSettings.enabled && indexerSettings.includeHiddenFolders ? '' : 'opacity-50'}`}>
-                        <div className="flex items-center gap-3">
-                          <div className="settings-icon" aria-hidden="true">
-                            <FolderOpen />
-                          </div>
-                          <div>
-                            <h4 className="settings-row-title">{t('idx_hidden_content')}</h4>
-                            <p className="text-xs text-slate-400">{t('idx_hidden_content_desc')}</p>
-                          </div>
-                        </div>
-                        <ToggleSwitch
-                          checked={indexerSettings.indexHiddenContent}
-                          disabled={!indexerSettings.enabled || !indexerSettings.includeHiddenFolders}
-                          onChange={() => handleToggleHiddenContent(!indexerSettings.indexHiddenContent)}
-                          ariaLabel={t('idx_hidden_content')}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Discovered System Drives */}
-                    <div className="space-y-3.5 text-left">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <HardDrive aria-hidden="true" />
-                            {t('idx_drives_detected')}
-                          </h3>
-                          <p className="settings-section-desc">{t('idx_drivesDesc')}</p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2.5">
-                        {systemDrives.map((drive) => {
-                          const coverage = driveIndexCoverage(drive, indexerSettings.paths);
-                          return (
-                            <IndexerDriveButton
-                              key={drive}
-                              drive={drive}
-                              coverage={coverage}
-                              driveLabel={t('idx_drive')}
-                              scopeLabel={coverage === 'partial' ? t('idx_drive_scope_partial') : coverage === 'full' ? t('idx_drive_scope_full') : undefined}
-                              onClick={async () => {
-                                if (!indexerSettings.enabled) return;
-                                try {
-                                  const updatedPaths = toggleIndexedDrive(drive, indexerSettings.paths);
-                                  if (coverage === 'full') {
-                                    setNotification({ message: t('notif_drive_unlinked', { drive }), type: 'info' });
-                                  } else {
-                                    setNotification({ message: t('notif_drive_linked', { drive }), type: 'success' });
-                                  }
-                                  const updated = { ...indexerSettings, paths: updatedPaths };
-                                  setIndexerSettings(updated);
-                                  if (isElectron) {
-                                    await window.electronAPI!.saveIndexerSettings(updated);
-                                    notifySettingsSaved();
-                                  }
-                                } catch (e) {
-                                  console.error('Error toggling drive:', e);
-                                }
-                              }}
-                              disabled={!indexerSettings.enabled}
-                            />
-                          );
-                        })}
-                        {systemDrives.length === 0 && (
-                          <span className="text-[11px] text-slate-400 italic">{t('idx_drives_none')}</span>
-                        )}
-                      </div>
-                      <p className="text-xs leading-relaxed text-slate-400">{t('idx_drives_scope_help')}</p>
-                    </div>
-
-                    {/* Authorized Folders Chip List */}
-                    <div className="space-y-3 text-left">
-                      <div className="settings-section-header">
-                        <div className="settings-section-heading">
-                          <h3 className="settings-section-title">
-                            <FolderOpen aria-hidden="true" />
-                            {t('idx_folders_authorized')}
-                          </h3>
-                          <p className="settings-section-desc">{t('idx_foldersDesc')}</p>
-                        </div>
-                        <button
-                          onClick={handleAddFolder}
-                          disabled={!indexerSettings.enabled}
-                          className="settings-action"
-                        >
-                          <Plus className="w-3 h-3" /> {t('idx_add_folder')}
-                        </button>
-                      </div>
-
-                      {indexerSettings.paths.length === 0 ? (
-                        <div className="p-8 border border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center text-slate-400 space-y-2 bg-black/10">
-                          <FolderOpen className="w-7 h-7 text-slate-400" />
-                          <span className="text-xs font-cyber">{t('idx_no_folders')}</span>
-                          <span className="text-[11px] text-slate-400">{t('idx_no_folders_hint')}</span>
-                        </div>
-                      ) : (
-                        <div className="border border-white/5 bg-black/20 rounded-xl divide-y divide-white/5 max-h-[180px] overflow-y-auto custom-scrollbar">
-                          {indexerSettings.paths.map((folderPath, i) => (
-                            <div key={i} className="flex items-center justify-between p-3 group hover:bg-white/[0.01] transition-colors">
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <Folder className="settings-inline-icon w-4 h-4 shrink-0" aria-hidden="true" />
-                                <span className="text-xs text-slate-300 truncate font-mono select-all">
-                                  {folderPath}
-                                </span>
-                              </div>
-                              <Tooltip label={t('idx_remove_folder')} placement="left">
-                                <button
-                                  type="button"
-                                  aria-label={t('idx_remove_folder')}
-                                  onClick={() => handleRemoveFolder(folderPath)}
-                                  disabled={!indexerSettings.enabled}
-                                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 disabled:opacity-0 p-1 rounded hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-all cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </Tooltip>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                )}
-
-                {/* (CyberTray Section removed) */}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="config-brand-footer"
-                onClick={() => { setIsSettingsOpen(false); setIsAboutOpen(true); }}
-                aria-label={t('tooltip_about')}
-              >
-                <span className="config-brand-line">
-                  <BrandIcon className="config-brand-icon shrink-0" />
-                  <span className="inline-flex items-baseline gap-1">
-                    <BrandWordmark className="text-[11px] leading-none" />
-                    <span className="config-brand-version">v{settingsAppVersion || '…'}</span>
-                  </span>
-                </span>
-                <span className="config-brand-copyright">© 2026 CyberGems</span>
-              </button>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <AppSettingsPanel scope={settingsPanelScope} />
 
       {/* --- ADD CATEGORY MODAL --- */}
       <AnimatePresence>
@@ -12808,7 +10136,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); setIsAddingCategory(false); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60 backdrop-blur-sm"
           >
             <motion.div 
               ref={addCategoryPanelRef}
@@ -12899,7 +10227,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); setEditingCategory(null); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60 backdrop-blur-sm"
           >
             <motion.div 
               ref={editCategoryPanelRef}
@@ -13000,7 +10328,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[210px] text-sm select-none"
+            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[210px] text-sm select-none"
             style={{ 
               left: Math.min(contextMenu.x, window.innerWidth - 230), 
               top: Math.min(contextMenu.y, window.innerHeight - (contextMenu.app ? 360 : 130)) 
@@ -13222,7 +10550,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-[#0d131f]/95 backdrop-blur-2xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[220px] text-sm select-none"
+            className="fixed z-[100] bg-menu-soft backdrop-blur-2xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[220px] text-sm select-none"
             style={{ 
               left: Math.min(systemContextMenu.x, window.innerWidth - 240), 
               top: Math.min(systemContextMenu.y, window.innerHeight - 250) 
@@ -13406,7 +10734,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[200px] text-sm select-none"
+            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[200px] text-sm select-none"
             style={{ 
               left: Math.min(categoryContextMenu.x, window.innerWidth - 220), 
               top: Math.min(categoryContextMenu.y, window.innerHeight - 150) 
@@ -13462,7 +10790,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[240px] text-sm select-none"
+            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[240px] text-sm select-none"
             style={{ 
               left: Math.max(10, Math.min(footerContextMenu.x - 120, window.innerWidth - 260)), 
               top: Math.max(10, footerContextMenu.y - 95) 
@@ -13575,7 +10903,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 25, scale: 0.95 }}
             transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[250] flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#090e18]/95 border border-amber-500/35 backdrop-blur-2xl ${MODAL_SHADOW_AMBER} select-none max-w-lg min-w-[360px]`}
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[250] flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-menu-deeper border border-amber-500/35 backdrop-blur-2xl ${MODAL_SHADOW_AMBER} select-none max-w-lg min-w-[360px]`}
           >
             {/* Ticking countdown badge with generous breathing room */}
             <div className="flex flex-col items-center justify-center shrink-0 min-w-[58px] h-12 px-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 shadow-[inset_0_0_10px_rgba(245,158,11,0.15)]">
@@ -13640,7 +10968,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 25, scale: 0.95 }}
             transition={{ type: 'spring', damping: 24, stiffness: 280 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[255] flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-[#090e18]/95 border border-rose-500/35 backdrop-blur-2xl select-none w-max max-w-[92vw]"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[255] flex items-center gap-4 px-5 py-3.5 rounded-2xl bg-menu-deeper border border-rose-500/35 backdrop-blur-2xl select-none w-max max-w-[92vw]"
             style={{ boxShadow: '0 0 24px rgba(244,63,94,0.15), 0 12px 32px rgba(0,0,0,0.8)' }}
           >
             <div className="flex flex-col items-center justify-center shrink-0 w-[92px] h-12 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 shadow-[inset_0_0_10px_rgba(244,63,94,0.15)]">

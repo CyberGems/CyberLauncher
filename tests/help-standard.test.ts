@@ -282,15 +282,16 @@ test('custom tray Help follows the fixed order, separators and destinations', ()
     'tray changelog must point at CHANGELOG.md, not releases');
 });
 
-test('tray Help flyout grows and keeps labels on one line without trimming', () => {
+test('tray Help flyout grows and labels wrap without trimming', () => {
   const css = readFileSync('public/tray/tray-menu.css', 'utf8');
   assert.match(css, /\.flyout-slot\s*\{[^}]*width:\s*360px/s);
   assert.match(css, /\.flyout\s*\{[^}]*width:\s*360px/s);
-  const helpRule = /#flyoutHelp \.item-label\s*\{[^}]*\}/s.exec(css)?.[0] ?? '';
-  assert.match(helpRule, /white-space:\s*nowrap/);
-  assert.match(helpRule, /overflow:\s*visible/);
-  assert.match(helpRule, /text-overflow:\s*clip/);
-  assert.ok(!/text-overflow:\s*ellipsis/.test(helpRule));
+  const labelRule = /\.item-label\s*\{[^}]*\}/s.exec(css)?.[0] ?? '';
+  assert.match(labelRule, /white-space:\s*normal/);
+  assert.match(labelRule, /overflow:\s*visible/);
+  assert.match(labelRule, /overflow-wrap:\s*anywhere/);
+  assert.match(labelRule, /text-overflow:\s*clip/);
+  assert.ok(!/text-overflow:\s*ellipsis/.test(css), 'tray menu labels must never truncate');
   assert.match(css, /\.flyout\.is-open,\s*\.stage\[data-flyout-side="right"\] \.flyout\.is-open\s*\{[^}]*transform:\s*translateX\(0\) scale\(1\)/s,
     'an open flyout on the right must finish at its full width, not the closed offset transform');
   const mainSource = readFileSync('electron/main.ts', 'utf8');

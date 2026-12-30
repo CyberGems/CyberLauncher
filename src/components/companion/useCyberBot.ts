@@ -112,7 +112,7 @@ export function useCyberBot({ t, dailyLaunchCount = 0, playCyberBeep, ready = tr
             to: typeof parsed.to === 'string' && timePattern.test(parsed.to) ? parsed.to : '07:00',
           };
         }
-      } catch {}
+      } catch (error) { console.warn('[CyberLauncher] Non-fatal operation failed:', error); }
     }
     return {
       enabled: false,

@@ -75,8 +75,8 @@ test('hotspot corner names exist in every locale and are used by the settings co
     }
   }
 
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
   for (const key of cornerKeys) {
-    assert.ok(appSource.includes(`'${key}'`), `${key} is not used by the settings control`);
+    assert.ok(settingsSource.includes(`'${key}'`), `${key} is not used by the settings control`);
   }
 });

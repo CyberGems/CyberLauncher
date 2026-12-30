@@ -255,6 +255,40 @@ export function brandPaletteForSurface(tintId: unknown, surface: SurfaceTheme): 
   return BRAND_ICON_PALETTES[surface][normalizeAccentTint(tintId)];
 }
 
+function mixHex(from: string, to: string, weight: number): string {
+  const read = (hex: string) => {
+    const n = Number.parseInt(hex.replace('#', ''), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const a = read(from);
+  const b = read(to);
+  return `#${a.map((channel, index) => Math.round(channel * weight + b[index] * (1 - weight)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Light surfaces calibrate the `--color-cyan-*` scale from the tint's light
+ * face instead of the default dark-surface scale, so `text-cyan-*`,
+ * `bg-cyan-*` and their alpha/border utilities stay AA on pale panels
+ * without per-class overrides.
+ */
+export function tintScaleForSurface(tint: AccentTint, surface: SurfaceTheme): TintScaleSteps {
+  if (surface !== 'light') return tint.scale;
+  const f = tint.light;
+  return {
+    50: f.accentStrong,
+    100: f.accentStrong,
+    200: f.accentStrong,
+    300: f.accent,
+    400: f.accent,
+    500: f.accent,
+    600: f.accentStrong,
+    700: f.accentStrong,
+    800: f.accentStrong,
+    900: f.accentStrong,
+    950: mixHex(f.accent, '#f7f9fc', 0.14),
+  };
+}
+
 export function accentTintVars(tintId: unknown, surface: SurfaceTheme): Record<string, string> {
   const tint = getAccentTint(tintId);
   const f = tint[surface];
@@ -271,7 +305,7 @@ export function accentTintVars(tintId: unknown, surface: SurfaceTheme): Record<s
     '--brand-line': brand.line,
     '--brand-wordmark-suffix': `color-mix(in srgb, ${brand.bright} 55%, var(--brand-wordmark-base, #ffffff))`,
   };
-  for (const [step, value] of Object.entries(tint.scale)) {
+  for (const [step, value] of Object.entries(tintScaleForSurface(tint, surface))) {
     vars[`--color-cyan-${step}`] = value;
   }
   return vars;

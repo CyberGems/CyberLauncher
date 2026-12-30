@@ -183,7 +183,7 @@ export default function AboutModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-scrim/80 backdrop-blur-md"
       onClick={(e) => { e.stopPropagation(); onClose(); }}
     >
       <motion.div
@@ -413,7 +413,7 @@ export default function AboutModal({
                 className="group flex items-center justify-center w-[30px] h-[30px] rounded-md hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label={t('about_donate_tooltip')}
               >
-                <Heart className="w-4 h-4 fill-[#F43F5E] text-[#F43F5E] transition-transform group-hover:scale-110" />
+                <Heart className="w-4 h-4 fill-rose-500 text-rose-500 transition-transform group-hover:scale-110" />
               </button>
             </Tooltip>
           </div>

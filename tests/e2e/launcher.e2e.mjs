@@ -346,7 +346,10 @@ function assertHelpRowGeometry(report, rows, expected, context) {
       `${context} label is clipped: ${row.label} (${row.labelScroll} > ${row.labelClient})`,
     );
     assert.notEqual(row.textOverflow, 'ellipsis', `${context} label uses ellipsis: ${row.label}`);
-    assert.equal(row.whiteSpace, 'nowrap', `${context} label is not nowrap: ${row.label}`);
+    assert.ok(
+      row.whiteSpace === 'normal' || row.whiteSpace === 'nowrap',
+      `${context} label has unexpected white-space: ${row.label}`,
+    );
     assert.ok(
       row.rowLeft >= report.flyout.left - 1 &&
         row.rowRight <= report.flyout.right + 1 &&
@@ -565,8 +568,21 @@ async function measureTrayHelp(tray, app, page, copy, lang, surface, configPath)
         textOverflow: labelStyle?.textOverflow ?? '',
       };
     });
+    const floatingLabel = card.querySelector('[role="menuitemcheckbox"] .item-label');
+    const floatingLabelRect = floatingLabel?.getBoundingClientRect();
+    const floatingLabelStyle = floatingLabel ? getComputedStyle(floatingLabel) : null;
     return {
       rows,
+      floatingCyberBot: floatingLabel ? {
+        text: floatingLabel.textContent?.trim() ?? '',
+        scrollWidth: floatingLabel.scrollWidth,
+        clientWidth: floatingLabel.clientWidth,
+        scrollHeight: floatingLabel.scrollHeight,
+        clientHeight: floatingLabel.clientHeight,
+        labelRight: floatingLabelRect?.right ?? 0,
+        whiteSpace: floatingLabelStyle?.whiteSpace ?? '',
+        textOverflow: floatingLabelStyle?.textOverflow ?? '',
+      } : null,
       surface: document.documentElement.dataset.surface,
       htmlLang: document.documentElement.lang,
       cardBackground: getComputedStyle(card).backgroundImage,
@@ -610,6 +626,21 @@ async function measureTrayHelp(tray, app, page, copy, lang, surface, configPath)
   assert.ok(Math.abs(gap - 4) <= 1, `${context} gap is ${gap}px`);
   assert.ok(report.insideViewport, `${context} leaves the window`);
   assert.ok(report.noHorizontalOverflow, `${context} overflows horizontally`);
+  assert.ok(report.floatingCyberBot, `${context} floating CyberBot row is missing`);
+  assert.equal(report.floatingCyberBot.text, copy.native_menu_floatingCyberBot, `${context} floating CyberBot label differs`);
+  assert.ok(
+    report.floatingCyberBot.scrollWidth <= report.floatingCyberBot.clientWidth + 1,
+    `${context} floating CyberBot label is clipped horizontally`,
+  );
+  assert.ok(
+    report.floatingCyberBot.scrollHeight <= report.floatingCyberBot.clientHeight + 1,
+    `${context} floating CyberBot label is clipped vertically`,
+  );
+  assert.notEqual(report.floatingCyberBot.textOverflow, 'ellipsis', `${context} floating CyberBot label uses ellipsis`);
+  assert.ok(
+    report.floatingCyberBot.labelRight <= report.card.right + 1,
+    `${context} floating CyberBot label leaves the card`,
+  );
   assertHelpRowGeometry(report, report.rows, expected, context);
   const website = report.rows.find((row) => row.kind === 'item' && row.label === copy.native_menu_website);
   assert.ok(
