@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { build as viteBuild, defineConfig } from 'vite';
 import electron from 'vite-plugin-electron/simple';
 import { electronDevServerUrl } from './scripts/dev-server-url.mjs';
 
@@ -82,6 +82,33 @@ export default defineConfig({
           });
         },
         vite: {
+          plugins: [{
+            name: 'build-search-worker',
+            async buildStart() {
+              await viteBuild({
+                configFile: false,
+                publicDir: false,
+                logLevel: 'warn',
+                resolve: {
+                  conditions: ['node'],
+                  mainFields: ['module', 'jsnext:main', 'jsnext'],
+                },
+                build: {
+                  outDir: path.resolve(__dirname, 'dist-electron'),
+                  emptyOutDir: false,
+                  minify: false,
+                  lib: {
+                    entry: path.resolve(__dirname, 'electron/search-worker.ts'),
+                    formats: ['cjs'],
+                    fileName: () => 'search-worker.cjs',
+                  },
+                  rollupOptions: {
+                    external: ['node:fs', 'node:os', 'node:path'],
+                  },
+                },
+              });
+            },
+          }],
           build: {
             rollupOptions: {
               external: ['electron-updater', 'builder-util-runtime', 'node-pty'],

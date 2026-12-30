@@ -2,13 +2,16 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { StoreAppDiscoveryProgress } from '../shared/storeApps';
 import type { DesktopCyberBotCatalog } from '../shared/desktopCyberBot';
 import type { ElectronAPI } from '../src/electron-api';
+import type { SystemSearchOptions } from '../shared/systemSearch';
 
 // =====================================
 // Electron API Bridge — Expone funciones seguras al mundo del navegador (React)
 // =====================================
 const electronAPI: ElectronAPI = {
+  platform: process.platform,
   // --- Lanzar aplicación (.exe, .lnk, URL, etc.) ---
   launchApp: (appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean) => ipcRenderer.invoke('launch-app', appPath, isAdmin, keepWindowOpen),
+  getAdminLaunchSupport: (targets: string[]) => ipcRenderer.invoke('get-admin-launch-support', targets),
   getUwpApps: (onProgress?: (progress: StoreAppDiscoveryProgress) => void) => {
     const forwardProgress = (_event: Electron.IpcRendererEvent, progress: StoreAppDiscoveryProgress) => {
       onProgress?.(progress);
@@ -68,7 +71,7 @@ const electronAPI: ElectronAPI = {
   refreshAllAppIcons: (apps: Array<{ id: number; path?: string }>, force?: boolean) =>
     ipcRenderer.invoke('refresh-all-app-icons', apps, force),
   openFileLocation: (filePath: string) => ipcRenderer.invoke('open-file-location', filePath),
-  searchSystemFiles: (query: string) => ipcRenderer.invoke('search-system-files', query),
+  searchSystemFiles: (query: string, options?: SystemSearchOptions) => ipcRenderer.invoke('search-system-files', query, options),
   getIndexerSettings: () => ipcRenderer.invoke('get-indexer-settings'),
   saveIndexerSettings: (settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean; _migrateDotfolders2026?: boolean }) =>
     ipcRenderer.invoke('save-indexer-settings', settings),
@@ -140,7 +143,7 @@ const electronAPI: ElectronAPI = {
   // --- Dynamic shortcuts ---
   registerAppShortcuts: (shortcuts: Array<{ id: number; path: string; shortcut: string; isAdmin: boolean; name?: string; icon?: string }>) =>
     ipcRenderer.invoke('register-app-shortcuts', shortcuts),
-  onAppLaunchedViaHotkey: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: 'not-found' | 'launch-failed' }) => void) => {
+  onAppLaunchedViaHotkey: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: 'not-found' | 'launch-failed' }) => void) => {
     const handler = (_event: any, data: any) => callback(data);
     ipcRenderer.on('app-launched-via-hotkey', handler);
     return () => { ipcRenderer.removeListener('app-launched-via-hotkey', handler); };

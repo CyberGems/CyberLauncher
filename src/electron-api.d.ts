@@ -4,6 +4,7 @@ import type { UwpImportAppPreview } from './components/UwpImportConfirmModal';
 import type { BackupItem } from '../shared/backup';
 import type { DesktopCyberBotCatalog } from '../shared/desktopCyberBot';
 import type { PendingUpdate, UpdateCheckResult } from './updateState';
+import type { SystemSearchOptions, SystemSearchResponse } from '../shared/systemSearch';
 
 /**
  * Contract of the bridge exposed by electron/preload.ts. The preload is the
@@ -11,8 +12,10 @@ import type { PendingUpdate, UpdateCheckResult } from './updateState';
  * the API inside a component.
  */
 export interface ElectronAPI {
+  platform: string;
   starRepository: () => Promise<'starred' | 'opened'>;
   launchApp: (path: string, isAdmin?: boolean, keepWindowOpen?: boolean) => Promise<LaunchResult>;
+  getAdminLaunchSupport: (targets: string[]) => Promise<Record<string, boolean>>;
   showNotification?: (options: { title: string; body: string }) => Promise<boolean>;
   getUwpApps: (onProgress?: (progress: StoreAppDiscoveryProgress) => void) => Promise<UwpImportAppPreview[]>;
   selectFile: (options?: { filters?: Array<{ name: string; extensions: string[] }> }) => Promise<{ name: string; path: string; iconPath?: string } | null>;
@@ -42,7 +45,7 @@ export interface ElectronAPI {
   refreshAppIcon: (appPath: string) => Promise<{ success: boolean; iconPath?: string; resolvedPath?: string; error?: string }>;
   refreshAllAppIcons: (apps: Array<{ id: number; path?: string; iconPath?: string }>, force?: boolean) => Promise<{ success: boolean; updatedIcons: Record<number, string>; cleanedCount: number; error?: string }>;
   openFileLocation: (filePath: string) => Promise<{ success: boolean; error?: string }>;
-  searchSystemFiles: (query: string) => Promise<Array<{ name: string; path: string; ext: string; type: 'app' | 'file' | 'folder'; icon?: string }>>;
+  searchSystemFiles: (query: string, options?: SystemSearchOptions) => Promise<SystemSearchResponse>;
   getIndexerSettings: () => Promise<{ enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean }>;
   saveIndexerSettings: (settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean; _migrateDotfolders2026?: boolean }) => Promise<boolean>;
   getIndexerStats: () => Promise<{ status: 'ONLINE' | 'OFFLINE' | 'INDEXING'; totalFiles: number }>;
@@ -79,7 +82,7 @@ export interface ElectronAPI {
   setRendererAwake: (awake: boolean) => Promise<{ success: boolean; awake: boolean }>;
   reportDisplayHeartbeat?: (report: { visibility: 'visible' | 'hidden'; rootMounted: boolean; surfaceMounted: boolean; surfaceChildren: number; surfaceOpacity: number | null; devicePixelRatio: number }) => void;
   registerAppShortcuts: (shortcuts: Array<{ id: number; path: string; shortcut: string; isAdmin: boolean; name?: string; icon?: string }>) => Promise<{ success: boolean }>;
-  onAppLaunchedViaHotkey?: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: LaunchResult['code']; source?: 'desktop-cyberbot' }) => void) => () => void;
+  onAppLaunchedViaHotkey?: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: LaunchResult['code']; source?: 'desktop-cyberbot' }) => void) => () => void;
   runShellCommand: (command: string, opts?: { shellType?: 'powershell' | 'cmd'; cwd?: string }) => Promise<{ success: boolean; cmdId?: string; cwd?: string; error?: string }>;
   getConsoleCwd?: () => Promise<string>;
   setConsoleCwd?: (targetPath: string) => Promise<{ success: boolean; cwd: string; error?: string }>;

@@ -15,6 +15,8 @@ import { EnterKeyBadge, EscKeyBadge } from '../KeyBadge';
 
 export function AppDrawer({ scope }: { scope: Record<string, any> }) {
   const {
+    adminTargetChecking,
+    adminTargetSupported,
     advancedOptionsOpen,
     appDrawerPanelRef,
     browseDropdownMenuRef,
@@ -162,11 +164,17 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('app_admin_title')}</h4>
-                        <p className="text-[11px] text-slate-500 leading-snug">{t('app_admin_desc')}</p>
+                        <p className={`text-[11px] leading-snug ${!adminTargetSupported && !adminTargetChecking ? 'text-amber-300/80' : 'text-slate-500'}`}>
+                          {!adminTargetSupported && !adminTargetChecking ? t('app_admin_unsupported_desc') : t('app_admin_desc')}
+                        </p>
                       </div>
                       <ToggleSwitch
-                        checked={editForm.isAdmin}
-                        onChange={() => setEditForm(prev => ({ ...prev, isAdmin: !prev.isAdmin }))}
+                        checked={adminTargetSupported && editForm.isAdmin}
+                        onChange={() => {
+                          if (!adminTargetSupported) return;
+                          setEditForm(prev => ({ ...prev, isAdmin: !prev.isAdmin }));
+                        }}
+                        disabled={!adminTargetSupported}
                         ariaLabel={t('app_admin_title')}
                         className="mt-0.5"
                       />
