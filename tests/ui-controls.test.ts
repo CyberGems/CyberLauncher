@@ -1178,7 +1178,7 @@ test('Rails collapse on narrow viewports without touching the saved preference',
 
 test('Right sidebar minimum width keeps titlebar controls on a single row', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 336);
+  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 280);
   assert.equal(RIGHT_SIDEBAR_DEFAULT_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH);
   assert.ok(RIGHT_SIDEBAR_MAX_WIDTH > RIGHT_SIDEBAR_MIN_WIDTH);
   assert.equal(clampRightSidebarWidth(240), RIGHT_SIDEBAR_MIN_WIDTH);
@@ -1188,6 +1188,8 @@ test('Right sidebar minimum width keeps titlebar controls on a single row', () =
   assert.equal(clampLeftSidebarWidth(120), 200);
   assert.equal(clampLeftSidebarWidth(900), 500);
 
+  assert.ok(appSource.includes("const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';"));
+  assert.ok(appSource.includes('px-1 items-center justify-end'));
   assert.ok(appSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
   assert.ok(appSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));
   assert.ok(appSource.includes("flex-nowrap justify-end gap-x-0.5"));

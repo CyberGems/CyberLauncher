@@ -310,7 +310,7 @@ const UptimeMonitor = React.memo(() => {
   );
 });
 
-const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center w-7 h-7 shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
+const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
 
 const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasksCount = 0 }: {
   onClick: () => void;
@@ -2866,6 +2866,7 @@ export default function App() {
   const isLeftSidebarRailCollapsed = leftSidebarCollapsed || isVeryNarrowViewport;
   const isRightSidebarRailCollapsed = rightSidebarCollapsed || isNarrowViewport;
   const titlebarTooltipPlacement = isRightSidebarRailCollapsed ? 'left' : 'bottom';
+  const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';
   const LEFT_SIDEBAR_RAIL_WIDTH = 52;
   const RIGHT_SIDEBAR_RAIL_WIDTH = 52;
   const [isDraggingLeft, setIsDraggingLeft] = useState(false);
@@ -8339,7 +8340,7 @@ export default function App() {
         className={`launcher-right-sidebar flex flex-col min-w-0 border-l border-white/5 shadow-2xl relative z-30 ${isRightSidebarRailCollapsed ? 'shrink-0' : 'shrink'} ${!isDraggingRight && 'transition-[width,background-color] duration-200'}`}
         style={{ ...getGlassStyle(0.85), width: isRightSidebarRailCollapsed ? RIGHT_SIDEBAR_RAIL_WIDTH : rightSidebarWidth, minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH }}
       >
-        <div className={`launcher-titlebar pt-3 pb-1 flex ${isRightSidebarRailCollapsed ? 'px-1 flex-col items-center' : 'px-1.5 items-center justify-end'}`}>
+        <div className={`launcher-titlebar pt-3 pb-1 flex ${isRightSidebarRailCollapsed ? 'px-1 flex-col items-center' : 'px-1 items-center justify-end'}`}>
           <div className={`flex min-w-0 gap-y-1 ${isRightSidebarRailCollapsed ? 'flex-col items-center' : 'flex-nowrap justify-end items-center gap-x-0.5'}`}>
             <Tooltip
               label={withShortcut(isRightSidebarRailCollapsed ? t('tooltip_right_sidebar_expand') : t('tooltip_right_sidebar_collapse'), 'Ctrl+B')}
@@ -8354,7 +8355,7 @@ export default function App() {
                   setIsMoreMenuOpen(false);
                   setRightSidebarCollapsed(prev => !prev);
                 }}
-                className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
               >
                 {isRightSidebarRailCollapsed
                   ? <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
@@ -8367,7 +8368,7 @@ export default function App() {
                   type="button"
                   aria-label={t('update_titlebar_button', { version: updateNotice.pending.release.version })}
                   onClick={() => openUpdateNotice()}
-                  className="flex items-center justify-center w-7 h-7 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 transition-all group cursor-pointer"
+                  className={`flex items-center justify-center ${rightTitlebarButtonClass} rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 transition-all group cursor-pointer`}
                 >
                   <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 transition-transform duration-200 motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110 ${updateNotice.pending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
                 </button>
@@ -8377,21 +8378,21 @@ export default function App() {
             <div className={`flex min-w-0 max-w-full items-center gap-y-1 ${isRightSidebarRailCollapsed ? 'flex-col' : 'flex-nowrap justify-end gap-x-0.5'}`}>
               <Tooltip label={withShortcut(t('cmd_palette_title'), 'Ctrl+K')} placement={titlebarTooltipPlacement}>
                 <button type="button" onClick={() => setIsCommandPaletteOpen(prev => !prev)}
-                  className={`${TITLEBAR_TOOL_CLASS} text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10`}
+                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10`}
                   aria-label={t('cmd_palette_title')} aria-keyshortcuts="Control+K">
                   <Command aria-hidden="true" className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
               <Tooltip label={withShortcut(t('cmd_palette_action_terminal'), 'Ctrl+J')} placement={titlebarTooltipPlacement}>
                 <button type="button" onClick={() => isTerminalOpen ? closeTerminal() : openTerminal()}
-                  className={`${TITLEBAR_TOOL_CLASS} ${isTerminalOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'}`}
+                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${isTerminalOpen ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10'}`}
                   aria-label={t('cmd_palette_action_terminal')} aria-pressed={isTerminalOpen} aria-keyshortcuts="Control+J">
                   <TerminalSquare aria-hidden="true" className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
               <Tooltip label={withShortcut(t('hud_clock'), 'Ctrl+T')} placement={titlebarTooltipPlacement}>
                 <button type="button" onClick={() => setIsClockHUDOpen(prev => !prev)}
-                  className={`${TITLEBAR_TOOL_CLASS} ${scheduledTasks.length > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'}`}
+                  className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} ${scheduledTasks.length > 0 ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'}`}
                   aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
                   <Timer aria-hidden="true" className="w-3.5 h-3.5" />
                   {scheduledTasks.length > 0 && (
@@ -8419,7 +8420,7 @@ export default function App() {
                     onPointerEnter={() => setSuppressCyberBotHoverPreview(false)}
                     aria-label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
                     aria-pressed={cyberBot.enabled}
-                    className={`${TITLEBAR_TOOL_CLASS} group/cyberbot-toggle ${
+                    className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} group/cyberbot-toggle ${
                       cyberBot.enabled
                         ? 'text-cyan-400 bg-cyan-500/15 hover:bg-cyan-500/25'
                         : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'
@@ -8448,7 +8449,7 @@ export default function App() {
                 aria-label={t('tooltip_settings')}
                 aria-keyshortcuts="Control+,"
                 onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
               >
                 <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
               </button>
@@ -8471,7 +8472,7 @@ export default function App() {
                   aria-keyshortcuts="Alt+M"
                   aria-haspopup="menu"
                   aria-expanded={isMoreMenuOpen}
-                  className={`relative flex items-center justify-center w-7 h-7 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
+                  className={`relative flex items-center justify-center ${rightTitlebarButtonClass} rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
                     isMoreMenuOpen ? 'bg-white/15 text-white' : 'hover:bg-white/10 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -8852,7 +8853,7 @@ export default function App() {
                 aria-pressed={isAlwaysOnTop}
                 aria-keyshortcuts="Alt+P"
                 onClick={() => setIsAlwaysOnTop(!isAlwaysOnTop)}
-                className={`flex items-center justify-center w-7 h-7 rounded-md transition-all group focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer ${
+                className={`flex items-center justify-center ${rightTitlebarButtonClass} rounded-md transition-all group focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 cursor-pointer ${
                   isPinFlashing 
                     ? 'bg-red-500/30 text-red-400 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.7)] animate-bounce' 
                     : isAlwaysOnTop 
@@ -8888,7 +8889,7 @@ export default function App() {
                     setIsAppActive(false);
                   }
                 }}
-                className="flex items-center justify-center w-7 h-7 hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
+                className={`flex items-center justify-center ${rightTitlebarButtonClass} hover:bg-white/10 rounded-md transition-colors group cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2`}
               >
                 <Shrink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />
               </button>

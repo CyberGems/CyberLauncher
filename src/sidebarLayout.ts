@@ -3,11 +3,12 @@ export const LEFT_SIDEBAR_MAX_WIDTH = 500;
 export const LEFT_SIDEBAR_DEFAULT_WIDTH = 280;
 
 // Keep the right titlebar (collapse, update, tools, settings, more, pin and
-// window controls) on one row. At 336px the 10-button row with a pending
-// update fits inside the 12px horizontal padding without wrapping.
-export const RIGHT_SIDEBAR_MIN_WIDTH = 336;
+// window controls) on one row. Expanded buttons use 24px targets, so all ten
+// controls plus a pending update fit in 280px with room to spare; the
+// collapsed rail keeps its larger 28px buttons.
+export const RIGHT_SIDEBAR_MIN_WIDTH = 280;
 export const RIGHT_SIDEBAR_MAX_WIDTH = 600;
-export const RIGHT_SIDEBAR_DEFAULT_WIDTH = 336;
+export const RIGHT_SIDEBAR_DEFAULT_WIDTH = 280;
 
 export function clampSidebarWidth(width: number, min: number, max: number): number {
   const numeric = Number.isFinite(width) ? Math.round(width) : min;
