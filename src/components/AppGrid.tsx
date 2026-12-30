@@ -396,18 +396,21 @@ export function AppGrid({
                       : `${12 * (cardScale / 100)}px`,
                     contentVisibility: 'auto' as const,
                     containIntrinsicSize: viewMode === 'grid' ? '120px' : '56px',
+                    // Keep each hovered card on its own compositor layer so the
+                    // scale/translate sweep does not repaint the shadow and icon.
+                    willChange: 'transform',
                   }}
                   className={viewMode === 'grid'
-                    ? `relative group bg-black/20 backdrop-blur-xl border ${
+                    ? `relative group bg-black/30 border ${
                         isAppHighlighted
                           ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.01] -translate-y-0.5 z-20"
-                          : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.01] hover:-translate-y-0.5 hover:z-10"
-                      } active:scale-[0.98] transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
-                    : `flex items-center justify-between bg-black/20 backdrop-blur-xl border ${
+                          : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:scale-[1.01] hover:-translate-y-0.5 hover:z-10"
+                      } active:scale-[0.98] transition-[transform,border-color,background-color] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
+                    : `flex items-center justify-between bg-black/30 border ${
                         isAppHighlighted
                           ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.005] z-20"
-                          : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:shadow-[0_4px_14px_rgba(0,0,0,0.35)] hover:scale-[1.005] hover:-translate-y-0.5"
-                      } active:scale-[0.99] group cursor-pointer transition-[transform,border-color,background-color,box-shadow] duration-100 ease-out shadow-md overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
+                          : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:scale-[1.005] hover:-translate-y-0.5"
+                      } active:scale-[0.99] group cursor-pointer transition-[transform,border-color,background-color] duration-100 ease-out shadow-md overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
                   }
                 >
                   {viewMode === 'grid' ? (
@@ -420,7 +423,6 @@ export function AppGrid({
                           style={{ width: `${12 * (cardScale / 100)}px`, height: `${12 * (cardScale / 100)}px` }}
                         />
                       )}
-                      <div className={`absolute inset-0 bg-white ${isAppContextActive ? 'opacity-[0.06]' : 'opacity-0 group-hover:opacity-[0.04]'} transition-opacity duration-100 pointer-events-none`} />
                       <div
                         className="flex flex-col items-center justify-center text-center h-full relative z-10"
                         style={{ gap: `${8 * (cardScale / 100)}px` }}

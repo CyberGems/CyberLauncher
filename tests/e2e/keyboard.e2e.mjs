@@ -22,8 +22,9 @@
  *    ArrowDown moves aria-activedescendant to another option, End jumps to
  *    the last app in the virtualized list, Escape closes.
  * 5. A 200+ app profile exercises the virtualized grid with End and Home.
- *    The seeded right sidebar width clamps to its floor so titlebar controls
- *    stay on one row, and the active category highlight uses the accent.
+ *    The seeded right sidebar uses the compact titlebar, keeping its controls
+ *    on one row with secondary tools in the overflow menu, and the active
+ *    category highlight uses the accent.
  *
  * Profile isolation, launch and teardown mirror tests/e2e/launcher.e2e.mjs.
  * Setup between phases seeds the app's own config (alerts off) and
@@ -305,29 +306,88 @@ async function main() {
         sidebarWidth: sidebar?.getBoundingClientRect().width ?? 0,
         titlebarRows: rows.size,
         buttonCount: buttons.length,
+        buttonLabels: buttons.map((button) => button.getAttribute('aria-label') ?? ''),
         activeCategoryBoxShadow: activeCategory ? getComputedStyle(activeCategory).boxShadow : '',
         accent: rootStyle.getPropertyValue('--color-accent').trim(),
         accentRgb: rootStyle.getPropertyValue('--color-accent-rgb').trim(),
       };
     });
     if (layoutMetrics.viewportWidth >= 1150) {
-      assert.ok(layoutMetrics.sidebarWidth >= 280, `right sidebar rendered at ${layoutMetrics.sidebarWidth}px, below its 280px floor`);
+      assert.ok(layoutMetrics.sidebarWidth >= 220 && layoutMetrics.sidebarWidth < 280,
+        `seeded compact right sidebar rendered at ${layoutMetrics.sidebarWidth}px`);
       assert.equal(layoutMetrics.titlebarRows, 1, `right titlebar controls wrapped into ${layoutMetrics.titlebarRows} rows`);
-      log(`right sidebar clamped to ${Math.round(layoutMetrics.sidebarWidth)}px with ${layoutMetrics.buttonCount} controls on one row`);
+      assert.equal(layoutMetrics.buttonCount, 7, `compact titlebar should expose 7 primary controls, found ${layoutMetrics.buttonCount}`);
+      assert.ok(layoutMetrics.buttonLabels.includes(locale.tooltip_more_tools),
+        'compact titlebar must expose the secondary tools overflow trigger');
+      assert.equal(layoutMetrics.buttonLabels.includes(locale.cmd_palette_action_terminal), false,
+        'compact titlebar should hide the terminal button behind the tools menu');
+      assert.equal(layoutMetrics.buttonLabels.includes(locale.hud_clock), false,
+        'compact titlebar should hide the clock button behind the tools menu');
+      log(`compact right sidebar at ${Math.round(layoutMetrics.sidebarWidth)}px kept ${layoutMetrics.buttonCount} controls on one row`);
+
+      const toolsTrigger = page.getByRole('button', { name: locale.tooltip_more_tools });
+      await toolsTrigger.click();
+      const toolsMenu = page.getByRole('menu', { name: locale.tooltip_more_tools });
+      await toolsMenu.waitFor({ state: 'visible', timeout: 5000 });
+      const toolsText = await toolsMenu.innerText();
+      for (const label of [locale.more_menu_terminal, locale.more_menu_hud_clock, locale.more_tools_cyberbot]) {
+        assert.ok(toolsText.includes(label), `compact tools menu is missing "${label}"`);
+      }
+      assert.ok(toolsText.includes('Ctrl+J') && toolsText.includes('Ctrl+T'),
+        'compact tools menu must show the terminal and clock shortcuts');
+      assert.ok(
+        toolsText.includes(locale.more_tools_state_active) || toolsText.includes(locale.more_tools_state_inactive),
+        'compact tools menu must show the CyberBot state badge',
+      );
+      await page.keyboard.press('Escape');
+      await toolsMenu.waitFor({ state: 'detached', timeout: 5000 });
+      const focusAfterToolsEscape = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+      assert.equal(focusAfterToolsEscape, locale.tooltip_more_tools,
+        'Escape from the compact tools menu must restore focus to its trigger');
+      await toolsTrigger.click();
+      await toolsMenu.getByRole('menuitem', { name: locale.hud_clock }).click();
+      const clockHud = page.locator('[role="dialog"][aria-labelledby="clock-hud-title"]');
+      await clockHud.waitFor({ state: 'visible', timeout: 10000 });
+      await page.keyboard.press('Escape');
+      await clockHud.waitFor({ state: 'detached', timeout: 10000 });
+      log('compact tools menu exposes secondary controls and restores focus');
     } else {
       const storedWidth = await page.evaluate(() => Number(localStorage.getItem('rightSidebarWidth')));
-      assert.ok(Number.isFinite(storedWidth) && storedWidth >= 280,
-        `narrow viewport persisted right sidebar width ${storedWidth}px, below its 280px floor`);
+      assert.ok(Number.isFinite(storedWidth) && storedWidth >= 220,
+        `narrow viewport persisted right sidebar width ${storedWidth}px, below its 220px floor`);
       assert.ok(layoutMetrics.sidebarWidth <= 60,
         `narrow viewport should use the collapsed right rail, got ${layoutMetrics.sidebarWidth}px`);
       log(`narrow viewport (${layoutMetrics.viewportWidth}px) collapsed the right rail; saved width clamped to ${storedWidth}px`);
     }
-    assert.ok(layoutMetrics.buttonCount >= 9, `expected right titlebar controls, found ${layoutMetrics.buttonCount}`);
+    assert.ok(layoutMetrics.buttonCount >= 7, `expected right titlebar controls, found ${layoutMetrics.buttonCount}`);
     const accentRgb = layoutMetrics.accentRgb.split(/\s+/).join(', ');
     assert.ok(accentRgb, 'accent RGB token is empty');
     assert.ok(layoutMetrics.activeCategoryBoxShadow.includes(`rgb(${accentRgb})`),
       `active category shadow does not use the accent: ${layoutMetrics.activeCategoryBoxShadow}`);
     log(`active category uses accent ${layoutMetrics.accent}`);
+
+    // Extracted LeftSidebar and AppContextMenus must still hand off their
+    // shared state to the real menus.
+    const categoryMenuTarget = page.locator('[data-categories-scroll="true"] button').nth(1);
+    await categoryMenuTarget.click({ button: 'right' });
+    const categoryMenu = page.getByRole('menu', { name: locale.ctx_menu_label });
+    await categoryMenu.waitFor({ state: 'visible', timeout: 5000 });
+    const categoryMenuText = await categoryMenu.innerText();
+    assert.ok(categoryMenuText.includes(locale.ctx_edit_category), 'category context menu is missing Edit');
+    assert.ok(categoryMenuText.includes(locale.ctx_delete_category), 'category context menu is missing Delete');
+    await page.keyboard.press('Escape');
+    await categoryMenu.waitFor({ state: 'detached', timeout: 5000 });
+
+    const firstAppCard = page.locator('[data-app-card]').first();
+    await firstAppCard.click({ button: 'right' });
+    const appMenu = page.getByRole('menu', { name: locale.ctx_menu_label });
+    await appMenu.waitFor({ state: 'visible', timeout: 5000 });
+    const appMenuText = await appMenu.innerText();
+    assert.ok(appMenuText.includes(locale.ctx_edit_app), 'app context menu is missing Edit');
+    assert.ok(appMenuText.includes(locale.ctx_delete_app), 'app context menu is missing Delete');
+    await page.keyboard.press('Escape');
+    await appMenu.waitFor({ state: 'detached', timeout: 5000 });
+    log('category and app context menus work after extraction');
 
     await page.waitForFunction(() => {
       const img = document.querySelector('[data-app-id="8999"] img');

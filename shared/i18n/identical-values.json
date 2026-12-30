@@ -95,6 +95,10 @@
     "app_tint_coral": {
       "value": "Coral",
       "reason": "Accepted identical spelling for a technical term or cognate in Español"
+    },
+    "more_tools_cyberbot": {
+      "value": "CyberBot",
+      "reason": "Brand or Windows tool name"
     }
   },
   "de": {
@@ -241,6 +245,10 @@
     "native_tray_faq": {
       "value": "FAQ",
       "reason": "Standard FAQ acronym used in this language"
+    },
+    "more_tools_cyberbot": {
+      "value": "CyberBot",
+      "reason": "Brand or Windows tool name"
     }
   },
   "fr": {
@@ -359,6 +367,10 @@
     "native_tray_faq": {
       "value": "FAQ",
       "reason": "Standard FAQ acronym used in this language"
+    },
+    "more_tools_cyberbot": {
+      "value": "CyberBot",
+      "reason": "Brand or Windows tool name"
     }
   },
   "it": {
@@ -457,6 +469,10 @@
     "native_tray_faq": {
       "value": "FAQ",
       "reason": "Standard FAQ acronym used in this language"
+    },
+    "more_tools_cyberbot": {
+      "value": "CyberBot",
+      "reason": "Brand or Windows tool name"
     }
   },
   "pt": {
@@ -543,6 +559,10 @@
     "app_tint_coral": {
       "value": "Coral",
       "reason": "Accepted identical spelling for a technical term or cognate in Português (Brasil)"
+    },
+    "more_tools_cyberbot": {
+      "value": "CyberBot",
+      "reason": "Brand or Windows tool name"
     }
   }
 }

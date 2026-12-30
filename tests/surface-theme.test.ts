@@ -286,11 +286,14 @@ test('CyberLauncher uses suite adaptive branding across in-app surfaces while ke
   }
 
   const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const leftSidebarSource = fs.readFileSync(new URL('../src/components/LeftSidebar.tsx', import.meta.url), 'utf8');
+  const logoSource = fs.readFileSync(new URL('../src/components/CyberLogo.tsx', import.meta.url), 'utf8');
   const aboutSource = fs.readFileSync(new URL('../src/AboutModal.tsx', import.meta.url), 'utf8');
   const trayMenuJs = fs.readFileSync(new URL('../public/tray/tray-menu.js', import.meta.url), 'utf8');
   const trayPinHtml = fs.readFileSync(new URL('../public/tray/tray-pin-tip.html', import.meta.url), 'utf8');
 
-  assert.ok(appSource.includes('<BrandIcon') && appSource.includes('<BrandWordmark'));
+  assert.ok(leftSidebarSource.includes('<BrandWordmark'));
+  assert.ok(logoSource.includes('<BrandIcon'));
   assert.ok(!appSource.includes('src="icon.png"'));
   assert.ok(aboutSource.includes('<BrandIcon') && aboutSource.includes('<BrandWordmark'));
   assert.ok(trayMenuJs.includes('cyberlauncher-tray-clip') && trayMenuJs.includes('brand-wordmark__suffix'));
