@@ -20,6 +20,7 @@ import { SHORTCUT_SHEET_GROUPS } from '../src/keyboardShortcuts';
 
 const appSource = readFileSync('src/App.tsx', 'utf8');
 const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
+const drawerSource = readFileSync('src/components/AppDrawer.tsx', 'utf8');
 const mainSource = readFileSync('electron/main.ts', 'utf8');
 
 interface LocalShortcut {
@@ -138,7 +139,7 @@ test('no local chord combines a second modifier beyond the justified exemptions'
 });
 
 test('two-modifier recording stays limited to the three global hotkey fields', () => {
-  const recordingSources = appSource + '\n' + settingsSource;
+  const recordingSources = appSource + '\n' + settingsSource + '\n' + drawerSource;
   const uses = recordingSources.match(/shortcutFromKeyEvent\(/g) ?? [];
   assert.equal(uses.length, 3, 'new shortcutFromKeyEvent call sites must be reviewed as global hotkeys');
   for (const assignment of [

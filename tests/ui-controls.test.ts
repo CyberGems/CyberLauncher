@@ -24,6 +24,13 @@ import { CommandPalette } from '../src/CommandPalette';
 import { CyberBotPrompt } from '../src/components/companion/CyberBotPrompt';
 import { TextFieldContextMenu } from '../src/components/TextFieldContextMenu';
 import { computeVirtualWindow } from '../src/virtualWindow';
+import {
+  RIGHT_SIDEBAR_DEFAULT_WIDTH,
+  RIGHT_SIDEBAR_MAX_WIDTH,
+  RIGHT_SIDEBAR_MIN_WIDTH,
+  clampLeftSidebarWidth,
+  clampRightSidebarWidth,
+} from '../src/sidebarLayout';
 import { AppGrid, buildAppGridRows } from '../src/components/AppGrid';
 import type { LauncherApp } from '../shared/defaultApps';
 import { isValidShortcut, shortcutFromKeyEvent } from '../shared/shortcuts';
@@ -336,7 +343,7 @@ test('Launcher controls that remove the focus outline keep a visible focus indic
 });
 
 test('Titlebar and list toggles carry explicit names and pressed state', () => {
-  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const appSource = readFileSync('src/App.tsx', 'utf8') + readFileSync('src/components/AppDrawer.tsx', 'utf8');
 
   assert.ok(appSource.includes('aria-pressed={isAlwaysOnTop}'));
   assert.ok(appSource.includes("aria-label={isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on')}"));
@@ -452,13 +459,14 @@ test('About and missing-shortcut dialogs expose dialog semantics', () => {
 
 test('Launcher drawers and category dialogs use the shared focus trap', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const drawerSource = readFileSync('src/components/AppDrawer.tsx', 'utf8');
   const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
   const systemHudSource = readFileSync('src/components/hud/SystemHUD.tsx', 'utf8');
   const storageHudSource = readFileSync('src/components/hud/StorageHUD.tsx', 'utf8');
   const clockHudSource = readFileSync('src/components/hud/ClockHUD.tsx', 'utf8');
   const labelledBySource: Record<string, string> = {
     'settings-title': settingsSource,
-    'app-drawer-title': appSource,
+    'app-drawer-title': drawerSource,
     'add-category-title': appSource,
     'edit-category-title': appSource,
     'system-hud-title': systemHudSource,
@@ -1120,6 +1128,48 @@ test('Rails collapse on narrow viewports without touching the saved preference',
   assert.ok(renderRegion.includes('width: isLeftSidebarRailCollapsed ? LEFT_SIDEBAR_RAIL_WIDTH'));
 });
 
+test('Right sidebar minimum width keeps titlebar controls on a single row', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.equal(RIGHT_SIDEBAR_MIN_WIDTH, 336);
+  assert.equal(RIGHT_SIDEBAR_DEFAULT_WIDTH, RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.ok(RIGHT_SIDEBAR_MAX_WIDTH > RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(clampRightSidebarWidth(240), RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(clampRightSidebarWidth(RIGHT_SIDEBAR_MIN_WIDTH - 1), RIGHT_SIDEBAR_MIN_WIDTH);
+  assert.equal(clampRightSidebarWidth(900), RIGHT_SIDEBAR_MAX_WIDTH);
+  assert.equal(clampRightSidebarWidth(Number.NaN), RIGHT_SIDEBAR_DEFAULT_WIDTH);
+  assert.equal(clampLeftSidebarWidth(120), 200);
+  assert.equal(clampLeftSidebarWidth(900), 500);
+
+  assert.ok(appSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
+  assert.ok(appSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));
+  assert.ok(appSource.includes("flex-nowrap justify-end gap-x-0.5"));
+  assert.equal(appSource.includes('Math.max(240, Math.min(600'), false);
+  assert.ok(appSource.includes('Math.max(RIGHT_SIDEBAR_MIN_WIDTH, Math.min(RIGHT_SIDEBAR_MAX_WIDTH'));
+  assert.ok(appSource.includes('const width = clampRightSidebarWidth(config.rightSidebarWidth);'));
+  assert.ok(appSource.includes("localStorage.setItem('rightSidebarWidth', width.toString())"));
+});
+
+test('Active category highlight uses the current accent tint tokens', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const start = appSource.indexOf('const isCatActive = activeCategory === cat.id;');
+  assert.ok(start >= 0, 'category render block not found');
+  const end = appSource.indexOf('if (hotkey) {', start);
+  assert.ok(end > start, 'category render block end not found');
+  const categoryBlock = appSource.slice(start, end);
+  assert.ok(categoryBlock.includes('bg-accent/35'));
+  assert.ok(categoryBlock.includes('bg-accent/30'));
+  assert.ok(categoryBlock.includes('bg-accent/25'));
+  assert.ok(categoryBlock.includes('bg-accent/20'));
+  assert.ok(categoryBlock.includes('shadow-[inset_2px_0_0_0_var(--color-accent)'));
+  assert.ok(categoryBlock.includes('ring-accent/70'));
+  assert.ok(categoryBlock.includes('text-accent'));
+  assert.ok(categoryBlock.includes('bg-accent shadow-[0_0_6px_var(--color-accent)]'));
+  assert.equal(categoryBlock.includes('bg-blue-500/'), false);
+  assert.equal(categoryBlock.includes('border-blue-'), false);
+  assert.equal(categoryBlock.includes('text-blue-'), false);
+  assert.equal(categoryBlock.includes('text-cyan-300'), false);
+});
+
 test('Right rail lists keep a readable minimum height instead of crushing', () => {
   const appSource = readFileSync('src/App.tsx', 'utf8');
 
@@ -1144,8 +1194,9 @@ test('shortcut recording cancels on Escape and requires a modifier plus a key', 
   assert.equal(isValidShortcut(''), false);
   assert.equal(isValidShortcut('Ctrl++'), false);
   const appSource = readFileSync('src/App.tsx', 'utf8');
+  const drawerSource = readFileSync('src/components/AppDrawer.tsx', 'utf8');
   const mainSource = readFileSync('electron/main.ts', 'utf8');
-  assert.ok(appSource.includes('shortcutFromKeyEvent(e)'));
+  assert.ok((appSource + drawerSource).includes('shortcutFromKeyEvent(e)'));
   assert.ok(mainSource.includes('const success = registerGlobalShortcut(shortcut)'));
   assert.ok(mainSource.includes('const success = registerCyberBotGlobalShortcut(shortcut, enabled)'));
 });

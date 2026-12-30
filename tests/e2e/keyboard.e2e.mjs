@@ -19,7 +19,11 @@
  *    captures the pre-open element in a layout effect, before the
  *    settings search autofocuses itself).
  * 4. Ctrl+K opens the command palette with the combobox focused,
- *    ArrowDown moves aria-activedescendant to another option, Escape closes.
+ *    ArrowDown moves aria-activedescendant to another option, End jumps to
+ *    the last app in the virtualized list, Escape closes.
+ * 5. A 200+ app profile exercises the virtualized grid with End and Home.
+ *    The seeded right sidebar width clamps to its floor so titlebar controls
+ *    stay on one row, and the active category highlight uses the accent.
  *
  * Profile isolation, launch and teardown mirror tests/e2e/launcher.e2e.mjs.
  * Setup between phases seeds the app's own config (alerts off) and
@@ -228,19 +232,80 @@ async function main() {
     // enabled on purpose: phase 2 guards KB-003 with it running.
     const afterOnboarding = readConfig(configPath);
     assert.ok(afterOnboarding, 'the app must have written its configuration on first launch');
+    const baseApps = Array.isArray(afterOnboarding.apps) ? afterOnboarding.apps : [];
+    const seedCategory = baseApps[0]?.category ?? '';
+    const virtualApps = Array.from({ length: 120 }, (_, index) => {
+      const number = String(index + 1).padStart(3, '0');
+      return {
+        id: 9000 + index,
+        name: `Virtual App ${number}`,
+        path: `C:\\Virtual\\VirtualApp${number}.exe`,
+        category: seedCategory,
+        color: 'text-slate-300',
+        usage: 0,
+        isFav: false,
+      };
+    });
+    const seedApps = [...baseApps, ...virtualApps];
     fs.writeFileSync(configPath, JSON.stringify({
       ...afterOnboarding,
+      apps: seedApps,
+      rightSidebarWidth: 240,
+      accentTint: 'violet',
       systemAlertsEnabled: false,
       diskAlertsEnabled: false,
       ramAlertsEnabled: false,
     }, null, 2), 'utf8');
-    log('seeded config: alerts off (floating CyberBot left enabled for KB-003)');
+    log(`seeded config: ${seedApps.length} apps, alerts off, right sidebar 240px, violet accent`);
 
     // ---- Phase 2: drawer trap, typing reach and focus restore ----
     ({ electronApp: app, firstPage: page } = await launch());
     await dismissCyberBotBubble();
     const mainSearch = page.getByPlaceholder(locale.search_placeholder);
     await mainSearch.waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForFunction(
+      () => getComputedStyle(document.documentElement).getPropertyValue('--color-accent-rgb').trim() === '167 139 250',
+      null,
+      { timeout: 15000 },
+    );
+    await page.waitForFunction(
+      () => {
+        const rgb = getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-accent-rgb')
+          .trim()
+          .split(/\s+/)
+          .join(', ');
+        const active = document.querySelector('[data-categories-scroll="true"] button[aria-current="true"]');
+        return !!active && getComputedStyle(active).boxShadow.includes(`rgb(${rgb})`);
+      },
+      null,
+      { timeout: 15000 },
+    );
+
+    const layoutMetrics = await page.evaluate(() => {
+      const sidebar = document.querySelector('.launcher-right-sidebar');
+      const titlebar = sidebar?.querySelector('.launcher-titlebar');
+      const buttons = titlebar ? Array.from(titlebar.querySelectorAll('button')) : [];
+      const rows = new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
+      const activeCategory = document.querySelector('[data-categories-scroll="true"] button[aria-current="true"]');
+      const rootStyle = getComputedStyle(document.documentElement);
+      return {
+        sidebarWidth: sidebar?.getBoundingClientRect().width ?? 0,
+        titlebarRows: rows.size,
+        buttonCount: buttons.length,
+        activeCategoryBoxShadow: activeCategory ? getComputedStyle(activeCategory).boxShadow : '',
+        accent: rootStyle.getPropertyValue('--color-accent').trim(),
+        accentRgb: rootStyle.getPropertyValue('--color-accent-rgb').trim(),
+      };
+    });
+    assert.ok(layoutMetrics.sidebarWidth >= 336, `right sidebar rendered at ${layoutMetrics.sidebarWidth}px, below its 336px floor`);
+    assert.equal(layoutMetrics.titlebarRows, 1, `right titlebar controls wrapped into ${layoutMetrics.titlebarRows} rows`);
+    assert.ok(layoutMetrics.buttonCount >= 9, `expected right titlebar controls, found ${layoutMetrics.buttonCount}`);
+    const accentRgb = layoutMetrics.accentRgb.split(/\s+/).join(', ');
+    assert.ok(accentRgb, 'accent RGB token is empty');
+    assert.ok(layoutMetrics.activeCategoryBoxShadow.includes(`rgb(${accentRgb})`),
+      `active category shadow does not use the accent: ${layoutMetrics.activeCategoryBoxShadow}`);
+    log(`right sidebar clamped to ${Math.round(layoutMetrics.sidebarWidth)}px with ${layoutMetrics.buttonCount} controls on one row; active category uses accent ${layoutMetrics.accent}`);
 
     await page.keyboard.press('Control+f');
     await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search via Ctrl+F');
@@ -370,11 +435,80 @@ async function main() {
     assert.equal(await palette.locator(`#${after}`).count(), 1, 'aria-activedescendant does not resolve to an option');
     log('ArrowDown moved aria-activedescendant to a rendered option');
 
+    const initialOptionCount = await palette.locator('[role="option"]').count();
+    assert.ok(initialOptionCount > 0 && initialOptionCount < 80,
+      `virtualized palette rendered ${initialOptionCount} options for ${seedApps.length}+ commands`);
+    assert.equal(await palette.getByRole('option', { name: 'Virtual App 120' }).count(), 0,
+      'the last app should not be mounted at the top of the virtualized palette');
+    await page.keyboard.press('End');
+    await page.waitForFunction(
+      () => {
+        const active = document.activeElement;
+        const id = active?.getAttribute?.('aria-activedescendant');
+        const option = id ? document.getElementById(id) : null;
+        return option?.textContent?.includes('Virtual App 120');
+      },
+      null,
+      { timeout: 10000 },
+    );
+    const endId = await combobox.getAttribute('aria-activedescendant');
+    assert.ok(endId, 'End did not keep an active descendant');
+    const endVisible = await page.evaluate((id) => {
+      const option = document.getElementById(id);
+      const list = document.getElementById('command-palette-listbox');
+      if (!option || !list) return false;
+      const optionRect = option.getBoundingClientRect();
+      const listRect = list.getBoundingClientRect();
+      return optionRect.top >= listRect.top - 1 && optionRect.bottom <= listRect.bottom + 1;
+    }, endId);
+    assert.ok(endVisible, 'End jumped to the last palette command without scrolling it into view');
+    log(`End scrolled the virtualized palette to the last app (${initialOptionCount} rendered options)`);
+
     await page.keyboard.press('Escape');
     await palette.waitFor({ state: 'hidden', timeout: 15000 }).catch(async () => {
       assert.equal(await palette.count(), 0, 'command palette still present after Escape');
     });
     log('Escape closed the command palette');
+
+    // ---- Phase 5: virtualized grid long jumps ----
+    await waitForPlaceholderFocus(page, locale.search_placeholder, 'main search after palette Escape');
+    const totalApps = seedApps.length;
+    assert.ok(totalApps > 120, `expected a virtualized seed profile, got ${totalApps} apps`);
+    await page.keyboard.press('End');
+    await page.waitForSelector(`[data-nav-app-index="${totalApps - 1}"]`, { state: 'visible', timeout: 15000 });
+    const gridEnd = await page.evaluate((lastIndex) => {
+      const card = document.querySelector(`[data-nav-app-index="${lastIndex}"]`);
+      const scroll = document.querySelector('.launcher-content');
+      if (!card || !scroll) return null;
+      const cardRect = card.getBoundingClientRect();
+      const scrollRect = scroll.getBoundingClientRect();
+      return {
+        inView: cardRect.top < scrollRect.bottom && cardRect.bottom > scrollRect.top,
+        scrollTop: scroll.scrollTop,
+        cardIndex: card.getAttribute('data-nav-app-index'),
+      };
+    }, totalApps - 1);
+    assert.ok(gridEnd && gridEnd.inView, 'End did not scroll the virtualized grid to the last app');
+    assert.ok(gridEnd.scrollTop > 0, 'grid scrollTop stayed at the top after End');
+    assert.equal(gridEnd.cardIndex, String(totalApps - 1));
+    log(`End scrolled the virtualized grid to app ${gridEnd.cardIndex} (scrollTop ${Math.round(gridEnd.scrollTop)})`);
+
+    await page.keyboard.press('Home');
+    await page.waitForSelector('[data-nav-app-index="0"]', { state: 'visible', timeout: 15000 });
+    const gridHome = await page.evaluate(() => {
+      const card = document.querySelector('[data-nav-app-index="0"]');
+      const scroll = document.querySelector('.launcher-content');
+      if (!card || !scroll) return null;
+      const cardRect = card.getBoundingClientRect();
+      const scrollRect = scroll.getBoundingClientRect();
+      return {
+        inView: cardRect.top < scrollRect.bottom && cardRect.bottom > scrollRect.top,
+        scrollTop: scroll.scrollTop,
+      };
+    });
+    assert.ok(gridHome && gridHome.inView, 'Home did not scroll the virtualized grid back to the first app');
+    assert.ok(gridHome.scrollTop < 400, `grid scrollTop stayed at ${gridHome.scrollTop} after Home`);
+    log(`Home returned the virtualized grid to the first row (scrollTop ${Math.round(gridHome.scrollTop)})`);
 
     log('PASS');
   } catch (error) {

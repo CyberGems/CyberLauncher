@@ -916,6 +916,39 @@ async function main() {
         `the ${theme} theme must remap the surface tokens, not only the attribute`,
       );
       seenTokens.add(token);
+      await page.waitForFunction(
+        () => {
+          const rgb = getComputedStyle(document.documentElement)
+            .getPropertyValue('--color-accent-rgb')
+            .trim()
+            .split(/\s+/)
+            .join(', ');
+          const active = document.querySelector('[data-categories-scroll="true"] button[aria-current="true"]');
+          return !!active && getComputedStyle(active).boxShadow.includes(`rgb(${rgb})`);
+        },
+        null,
+        { timeout: 10000 },
+      );
+      const categoryHighlight = await page.evaluate(() => {
+        const rgb = getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-accent-rgb')
+          .trim()
+          .split(/\s+/)
+          .join(', ');
+        const active = document.querySelector('[data-categories-scroll="true"] button[aria-current="true"]');
+        const style = active ? getComputedStyle(active) : null;
+        return {
+          rgb,
+          boxShadow: style?.boxShadow ?? '',
+          backgroundColor: style?.backgroundColor ?? '',
+        };
+      });
+      assert.ok(categoryHighlight.boxShadow.includes(`rgb(${categoryHighlight.rgb})`),
+        `the ${theme} active category highlight must use the accent`);
+      assert.ok(
+        categoryHighlight.backgroundColor !== '' && categoryHighlight.backgroundColor !== 'rgba(0, 0, 0, 0)',
+        `the ${theme} active category highlight must keep a visible tint`,
+      );
     }
     log('surface themes applied through the settings panel');
 
