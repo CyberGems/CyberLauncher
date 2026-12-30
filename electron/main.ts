@@ -13,7 +13,11 @@ import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
-import { fileSearchBaseName, normalizeSearchPathKey, normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { emptySystemSearchResponse, normalizeSystemSearchOptions, type IndexedSystemFile, type SystemSearchResponse } from '../shared/systemSearch';
+import { SystemSearchService } from './system-search-service';
+import { resolvePackagedAppInfos, type PackagedAppInfo } from './packaged-app';
+import { hasAdminLaunchExtension, isPackagedAppTarget } from '../shared/adminLaunch';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
 import { formatDiagnosticReport } from '../shared/diagnostics';
 import { MAX_LOCAL_IMAGE_BYTES, imageMimeTypeForPath, localResourceCacheControl, resolveAllowedImagePath } from './local-assets';
@@ -280,6 +284,7 @@ function registerAppShortcutsList(shortcutsList: Array<AppShortcutItem>) {
               name: item.name,
               icon: item.icon,
               isAdmin: item.isAdmin,
+              adminUnsupported: result.adminUnsupported,
               windowHidden: result.windowHidden,
               pinned: result.pinned,
               success: true,
@@ -2826,6 +2831,7 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
           path: payload.path,
           name: payload.name,
           isAdmin: payload.isAdmin,
+          adminUnsupported: res.adminUnsupported,
           windowHidden: res.windowHidden,
           pinned: res.pinned,
           success: true,
@@ -3820,20 +3826,6 @@ async function resolveFullFileInfo(filePath: string) {
 // =====================================
 // SYSTEM FILES INDEXER (EVERYTHING/WOX STYLE)
 // =====================================
-interface IndexedFile {
-  name: string;
-  path: string;
-  ext: string;
-  type: 'app' | 'file' | 'folder';
-  icon?: string;
-}
-
-interface IndexedFileInternal extends IndexedFile {
-  base: string;
-  nameLower: string;
-  baseLower: string;
-}
-
 interface IndexerSettingsRecord {
   enabled: boolean;
   maxDepth: number;
@@ -3843,10 +3835,10 @@ interface IndexerSettingsRecord {
   _migrateDotfolders2026?: boolean;
 }
 
-let systemIndex: IndexedFileInternal[] = [];
 let systemIndexStatus: 'ONLINE' | 'OFFLINE' | 'INDEXING' = 'OFFLINE';
 let systemIndexBuildGeneration = 0;
-const MAX_INDEX_ENTRIES = 200_000;
+let systemIndexTotalFiles = 0;
+let systemSearchService: SystemSearchService | null = null;
 
 const getSettingsFilePath = () => path.join(app.getPath('userData'), 'indexer_settings.json');
 
@@ -3910,14 +3902,6 @@ function getDefaultIndexerPaths(): string[] {
 
 function isStartMenuPath(p: string): boolean {
   return /start menu/i.test(p);
-}
-
-function isUserHomePath(p: string): boolean {
-  try {
-    return path.resolve(p).toLowerCase() === path.resolve(os.homedir()).toLowerCase();
-  } catch {
-    return false;
-  }
 }
 
 function ensureStartMenuPaths(paths: string[]): string[] {
@@ -3994,86 +3978,18 @@ function saveIndexerSettings(settings: IndexerSettingsRecord): boolean {
   }
 }
 
-async function crawlDirectory(
-  dirPath: string,
-  maxDepth: number,
-  currentDepth: number,
-  opts: { includeHiddenFolders?: boolean; indexHiddenContent?: boolean } | undefined,
-  output: IndexedFileInternal[],
-  seenPaths: Set<string>,
-  seenDirs: Map<string, number>,
-  isCancelled: () => boolean,
-) {
-  if (currentDepth > maxDepth || isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
-  const dirKey = normalizeSearchPathKey(dirPath);
-  const remainingDepth = maxDepth - currentDepth;
-  if (seenDirs.has(dirKey) && seenDirs.get(dirKey)! >= remainingDepth) return;
-  seenDirs.set(dirKey, Math.max(seenDirs.get(dirKey) ?? -1, remainingDepth));
-  try {
-    if (!fs.existsSync(dirPath)) return;
-    const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
-    const pushEntry = (entry: Omit<IndexedFileInternal, 'base' | 'nameLower' | 'baseLower'>): boolean => {
-      if (output.length >= MAX_INDEX_ENTRIES) return false;
-      const pathKey = normalizeSearchPathKey(entry.path);
-      if (seenPaths.has(pathKey)) return true;
-      seenPaths.add(pathKey);
-      const base = fileSearchBaseName(entry.name);
-      output.push({
-        ...entry,
-        base,
-        nameLower: entry.name.toLowerCase(),
-        baseLower: base.toLowerCase(),
-      });
-      return true;
-    };
-
-    for (const entry of entries) {
-      if (isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
-      const fullPath = path.join(dirPath, entry.name);
-      const ext = path.extname(entry.name).toLowerCase();
-
-      if (entry.isDirectory()) {
-        const isHidden = entry.name.startsWith('.') || entry.name.startsWith('$');
-        const isNodeModules = entry.name === 'node_modules';
-        if (isNodeModules) continue;
-        if (isHidden && !opts?.includeHiddenFolders) continue;
-
-        if (!pushEntry({
-          name: entry.name,
-          path: fullPath,
-          ext: '',
-          type: 'folder'
-        })) return;
-
-        const shouldRecurse = opts?.indexHiddenContent || !isHidden;
-        if (shouldRecurse) {
-          await crawlDirectory(fullPath, maxDepth, currentDepth + 1, opts, output, seenPaths, seenDirs, isCancelled);
-        }
-      } else {
-        const type = (ext === '.exe' || ext === '.lnk' || ext === '.cmd' || ext === '.bat' || ext === '.ps1') ? 'app' : 'file';
-        if (!pushEntry({
-          name: entry.name,
-          path: fullPath,
-          ext,
-          type
-        })) return;
-      }
-    }
-  } catch (err) {
-    // Ignore permission/read errors
-  }
-}
-
 async function buildSystemIndex() {
   const generation = ++systemIndexBuildGeneration;
   const isCancelled = () => generation !== systemIndexBuildGeneration;
   try {
     const settings = loadIndexerSettings();
     if (!settings.enabled) {
-      if (isCancelled()) return;
       console.log('[INDEXER] Indexador global deshabilitado por el usuario.');
-      systemIndex = [];
+      if (isCancelled()) return;
       systemIndexStatus = 'OFFLINE';
+      if (systemSearchService) await systemSearchService.build(settings, isCancelled);
+      if (isCancelled()) return;
+      systemIndexTotalFiles = 0;
       return;
     }
 
@@ -4081,38 +3997,18 @@ async function buildSystemIndex() {
     if (isCancelled()) return;
     systemIndexStatus = 'INDEXING';
     const start = Date.now();
-    const collected: IndexedFileInternal[] = [];
-    // Overlapping roots (home + Desktop, Start Menu + Programs) must not
-    // produce duplicate rows or repeatedly crawl the same folders.
-    const seenPaths = new Set<string>();
-    const seenDirs = new Map<string, number>();
-
-    const targets = settings.paths || [];
-    const maxDepth = settings.maxDepth !== undefined ? settings.maxDepth : 2;
-    const crawlOpts = {
-      includeHiddenFolders: settings.includeHiddenFolders,
-      indexHiddenContent: settings.indexHiddenContent
-    };
-
-    for (const target of targets) {
-      if (isCancelled()) return;
-      if (fs.existsSync(target)) {
-        // Home: solo hijos inmediatos (encuentra .codex sin rastrear AppData entero)
-        const targetDepth = isStartMenuPath(target)
-          ? Math.max(maxDepth, 4)
-          : isUserHomePath(target)
-            ? 1
-            : maxDepth;
-        await crawlDirectory(target, targetDepth, 0, crawlOpts, collected, seenPaths, seenDirs, isCancelled);
-      }
+    if (!systemSearchService) {
+      systemIndexStatus = 'OFFLINE';
+      console.error('[INDEXER] Search service is not available.');
+      return;
     }
-
-    if (isCancelled()) return;
-    systemIndex = collected;
+    const result = await systemSearchService.build(settings, isCancelled);
+    if (generation !== systemIndexBuildGeneration || result.cancelled) return;
+    systemIndexTotalFiles = result.totalFiles;
     systemIndexStatus = 'ONLINE';
-    console.log(`[INDEXER] Indexación terminada en ${Date.now() - start}ms. Total items: ${systemIndex.length}`);
+    console.log(`[INDEXER] Indexación terminada en ${Date.now() - start}ms. Total items: ${systemIndexTotalFiles}${result.fallback ? ' (in-process fallback)' : ''}`);
   } catch (err) {
-    if (!isCancelled()) {
+    if (generation === systemIndexBuildGeneration) {
       systemIndexStatus = 'OFFLINE';
       console.error('[INDEXER] Error building system index:', err);
     }
@@ -4134,6 +4030,78 @@ function finishSuccessfulLaunch(keepWindowOpen?: boolean): LaunchResult {
   };
 }
 
+const packagedAppInfoCache = new Map<string, PackagedAppInfo | null>();
+const packagedAppInfoPending = new Map<string, Promise<PackagedAppInfo | null>>();
+
+async function getPackagedAppInfo(aumid: string): Promise<PackagedAppInfo | null> {
+  if (packagedAppInfoCache.has(aumid)) return packagedAppInfoCache.get(aumid) ?? null;
+  const pending = packagedAppInfoPending.get(aumid);
+  if (pending) return pending;
+  const request = resolvePackagedAppInfos([aumid])
+    .then((map) => {
+      const info = map[aumid] ?? null;
+      packagedAppInfoCache.set(aumid, info);
+      return info;
+    })
+    .catch(() => null)
+    .finally(() => {
+      packagedAppInfoPending.delete(aumid);
+    });
+  packagedAppInfoPending.set(aumid, request);
+  return request;
+}
+
+async function resolveAdminLaunchSupport(targets: unknown): Promise<Record<string, boolean>> {
+  if (process.platform !== 'win32' || !Array.isArray(targets)) return {};
+  const list = [...new Set(targets
+    .filter((target): target is string => typeof target === 'string' && target.trim().length > 0 && target.length <= 4096)
+    .map((target) => target.trim()))].slice(0, 256);
+  const support: Record<string, boolean> = {};
+  const packagedTargets: string[] = [];
+  for (const target of list) {
+    if (hasAdminLaunchExtension(target)) {
+      support[target] = true;
+    } else if (isPackagedAppTarget(target)) {
+      if (packagedAppInfoCache.has(target)) {
+        const info = packagedAppInfoCache.get(target);
+        support[target] = !!info && info.fullTrust && info.allowElevation && !!info.executablePath;
+      } else {
+        packagedTargets.push(target);
+      }
+    } else {
+      support[target] = false;
+    }
+  }
+  if (packagedTargets.length > 0) {
+    const resolved = await resolvePackagedAppInfos(packagedTargets).catch(() => ({} as Record<string, PackagedAppInfo>));
+    for (const target of packagedTargets) {
+      const info = resolved[target] ?? null;
+      packagedAppInfoCache.set(target, info);
+      support[target] = !!info && info.fullTrust && info.allowElevation && !!info.executablePath;
+    }
+  }
+  return support;
+}
+
+function runElevatedStartProcess(targetPath: string, isPowerShellScript = false): Promise<Error | null> {
+  const startCommand = isPowerShellScript
+    ? 'Start-Process -FilePath $env:CYBERLAUNCH_PSHOST -ArgumentList @("-NoLogo","-NoProfile","-ExecutionPolicy","Bypass","-File", ([string][char]34 + $env:CYBERLAUNCH_TARGET + [string][char]34)) -Verb RunAs'
+    : 'Start-Process -FilePath $env:CYBERLAUNCH_TARGET -Verb RunAs';
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CYBERLAUNCH_TARGET: targetPath,
+    ...(isPowerShellScript ? { CYBERLAUNCH_PSHOST: windowsPowerShellPath() } : {}),
+  };
+  return new Promise<Error | null>(resolve => {
+    execFile(
+      windowsPowerShellPath(),
+      ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', startCommand],
+      { windowsHide: true, env },
+      err => resolve(err),
+    );
+  });
+}
+
 async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean): Promise<LaunchResult> {
   if (typeof appPath !== 'string' || !appPath.trim()) {
     return { success: false, error: nativeText('native_error_path_missing'), messageKey: 'native_error_path_missing', code: 'not-found' };
@@ -4144,20 +4112,43 @@ async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowO
 
   try {
     const trimmedPath = normalizeAppTarget(appPath);
+    const adminRequested = !!isAdmin && process.platform === 'win32';
+    const withAdminFlag = (result: LaunchResult): LaunchResult => (
+      adminRequested ? { ...result, adminUnsupported: true } : result
+    );
     const isUriProtocol = isUriAppTarget(trimmedPath);
     if (isUriProtocol) {
       console.log(`[LAUNCH] Abriendo esquema URI externo: ${trimmedPath}`);
       await shell.openExternal(trimmedPath);
-      return finishSuccessfulLaunch(keepWindowOpen);
+      return withAdminFlag(finishSuccessfulLaunch(keepWindowOpen));
     }
 
     const isUwp = trimmedPath.includes('!') && trimmedPath.includes('_');
     if (isUwp) {
+      if (adminRequested) {
+        const info = await getPackagedAppInfo(trimmedPath);
+        if (info?.fullTrust && info.allowElevation && info.executablePath) {
+          console.log(`[LAUNCH] Intentando lanzar app empaquetada como administrador: ${info.executablePath}`);
+          elevatedLaunches++;
+          resetHotspotGesture();
+          try {
+            const launchError = await runElevatedStartProcess(info.executablePath, false);
+            if (launchError) {
+              console.error('[LAUNCH] Error al ejecutar app empaquetada como administrador:', launchError);
+              return { success: false, error: launchError.message, code: 'launch-failed' };
+            }
+            return finishSuccessfulLaunch(keepWindowOpen);
+          } finally {
+            elevatedLaunches--;
+            resetHotspotGesture();
+          }
+        }
+      }
       const helperPath = resolveStoreAppLauncher(app.isPackaged, process.resourcesPath, app.getAppPath(), __dirname, getTrayLanguage());
       try {
         const processId = await activateStoreApp(trimmedPath, helperPath, getTrayLanguage());
         console.log(`[LAUNCH] Microsoft Store app activated: ${trimmedPath} (PID ${processId})`);
-        return finishSuccessfulLaunch(keepWindowOpen);
+        return withAdminFlag(finishSuccessfulLaunch(keepWindowOpen));
       } catch (uwpErr: any) {
         const uwpMessage = String(uwpErr?.message || uwpErr);
         // Paquete desinstalado o renombrado: el usuario decide desde el modal de recuperación.
@@ -4191,27 +4182,16 @@ async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowO
       }
     }
 
-    if (isAdmin && process.platform === 'win32') {
+    const isDirectory = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
+    if (adminRequested && !isDirectory && hasAdminLaunchExtension(targetPath)) {
       console.log(`[LAUNCH] Intentando lanzar como administrador: ${targetPath}`);
       elevatedLaunches++;
       resetHotspotGesture();
       try {
-        // Folder has no executable to elevate; Explorer opens it instead.
-        const isDirectory = fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
         // Pass the path through the environment so PowerShell never parses
         // quotes, backticks or $variables from the target path.
-        const startCommand = isDirectory
-          ? 'Start-Process -FilePath $env:CYBERLAUNCH_TARGET'
-          : 'Start-Process -FilePath $env:CYBERLAUNCH_TARGET -Verb RunAs';
-
-        const launchError = await new Promise<Error | null>(resolve => {
-          execFile(
-            windowsPowerShellPath(),
-            ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', startCommand],
-            { windowsHide: true, env: { ...process.env, CYBERLAUNCH_TARGET: targetPath } },
-            err => resolve(err),
-          );
-        });
+        const isPowerShellScript = path.extname(targetPath).toLowerCase() === '.ps1';
+        const launchError = await runElevatedStartProcess(targetPath, isPowerShellScript);
         if (launchError) {
           console.error('[LAUNCH] Error al ejecutar como administrador:', launchError);
           return { success: false, error: launchError.message, code: 'launch-failed' };
@@ -4240,7 +4220,7 @@ async function launchAppInternal(appPath: string, isAdmin?: boolean, keepWindowO
         return { success: false, error: errorMessage, code: 'launch-failed' };
       }
     }
-    return finishSuccessfulLaunch(keepWindowOpen);
+    return withAdminFlag(finishSuccessfulLaunch(keepWindowOpen));
   } catch (err: any) {
     return { success: false, error: err.message || nativeText('native_error_launch_unknown'), code: 'launch-failed' };
   }
@@ -4307,6 +4287,7 @@ function setupIpcHandlers() {
           path: shortcut.path,
           icon: shortcut.iconPath,
           isAdmin: shortcut.isAdmin,
+          adminUnsupported: result.adminUnsupported,
           source: 'desktop-cyberbot',
         });
       }
@@ -4346,6 +4327,15 @@ function setupIpcHandlers() {
       },
     };
   }
+  if (!systemSearchService) {
+    systemSearchService = new SystemSearchService({
+      onWorkerLost: () => {
+        systemIndexStatus = 'OFFLINE';
+        void buildSystemIndex().catch(err => console.error('[INDEXER] Error rebuilding after worker loss:', err));
+      },
+    });
+  }
+
   // --- Obtener configuraciones del indexador global ---
   handleMain('get-indexer-settings', async () => {
     return loadIndexerSettings();
@@ -4379,7 +4369,7 @@ function setupIpcHandlers() {
   handleMain('get-indexer-stats', async () => {
     return {
       status: systemIndexStatus,
-      totalFiles: systemIndex.length
+      totalFiles: systemIndexTotalFiles
     };
   });
 
@@ -4436,55 +4426,18 @@ function setupIpcHandlers() {
   let systemSearchGeneration = 0;
 
   // --- Búsqueda indexada global de sistema ---
-  handleMain('search-system-files', async (_event, query: unknown) => {
+  handleMain('search-system-files', async (_event, query: unknown, options?: unknown) => {
     // Bump before the empty-query return: an empty query is also the cancel signal.
     const gen = ++systemSearchGeneration;
     const normalizedQuery = normalizeSystemSearchQuery(query);
-    if (!normalizedQuery) return [];
-    const qLen = normalizedQuery.length;
-
-    // 1 letra ≈ miles de hits: solo prefijo + priorizar apps, y cortar pronto
-    const shortQuery = qLen <= 1;
-    const collectLimit = shortQuery ? 80 : 400;
-    const resultLimit = shortQuery ? 20 : 40;
-
-    type Ranked = { item: IndexedFileInternal; score: number; typeRank: number };
-    const ranked: Ranked[] = [];
-
-    for (const item of systemIndex) {
-      const nameLower = item.nameLower;
-      const baseLower = item.baseLower;
-
-      let score = 99;
-      if (baseLower === normalizedQuery || nameLower === normalizedQuery) score = 0;
-      else if (baseLower.startsWith(normalizedQuery) || nameLower.startsWith(normalizedQuery)) score = 1;
-      else if (!shortQuery && (baseLower.includes(normalizedQuery) || nameLower.includes(normalizedQuery))) score = 2;
-
-      if (score >= 99) continue;
-
-      // En consultas de 1 carácter priorizar programas/accesos; carpetas/archivos solo si sobra cupo
-      if (shortQuery && item.type !== 'app' && ranked.length >= 40) continue;
-
-      let typeRank = 4;
-      if (item.type === 'app') {
-        if (item.ext === '.lnk') typeRank = 0;
-        else if (item.ext === '.exe') typeRank = 1;
-        else typeRank = 2;
-      } else if (item.type === 'folder') typeRank = 3;
-
-      ranked.push({ item, score, typeRank });
-      if (ranked.length >= collectLimit) break;
+    if (!normalizedQuery || !systemSearchService) {
+      return emptySystemSearchResponse();
     }
-
-    if (gen !== systemSearchGeneration) return [];
-
-    ranked.sort((a, b) => {
-      if (a.score !== b.score) return a.score - b.score;
-      if (a.typeRank !== b.typeRank) return a.typeRank - b.typeRank;
-      return a.item.base.localeCompare(b.item.base, undefined, { numeric: true, sensitivity: 'base' });
-    });
-
-    const topMatches = ranked.slice(0, resultLimit).map((entry) => entry.item);
+    const searchOptions = normalizeSystemSearchOptions(options);
+    const page = await systemSearchService.search(normalizedQuery, searchOptions);
+    if (gen !== systemSearchGeneration) return emptySystemSearchResponse();
+    const topMatches = page.results;
+    const shortQuery = normalizedQuery.length <= 1;
 
     // Iconos: nunca confiar en getFileIcon(.lnk) (suelen ser blancos genéricos).
     // Preferir target del acceso; .ico custom; fallback ExtractAssociatedIcon.
@@ -4553,7 +4506,7 @@ function setupIpcHandlers() {
       }
     };
 
-    const resolveIcon = async (item: IndexedFile): Promise<string> => {
+    const resolveIcon = async (item: IndexedSystemFile): Promise<string> => {
       if (item.type === 'folder') return '';
       const cached = systemFileIconCache.get(item.path);
       if (cached) return cached;
@@ -4590,21 +4543,21 @@ function setupIpcHandlers() {
       return '';
     };
 
-    const results: Array<IndexedFile & { icon: string }> = [];
+    const results: SystemSearchResponse['results'] = [];
     const ICON_BATCH = 6;
     for (let i = 0; i < topMatches.length; i += ICON_BATCH) {
-      if (gen !== systemSearchGeneration) return [];
+      if (gen !== systemSearchGeneration) return emptySystemSearchResponse();
       const batch = topMatches.slice(i, i + ICON_BATCH);
-      const withIcons = await Promise.all(batch.map(async (item) => {
-        const { base, nameLower, baseLower, ...rest } = item;
-        return { ...rest, icon: await resolveIcon(rest) };
-      }));
+      const withIcons = await Promise.all(batch.map(async (item) => ({
+        ...item,
+        icon: await resolveIcon(item),
+      })));
       results.push(...withIcons);
       // Ceder el event loop entre lotes para no congelar la UI
       await new Promise<void>(resolve => setImmediate(resolve));
     }
 
-    return results;
+    return { ...page, results };
   });
 
   // --- Seleccionar archivo desde el explorador de Windows ---
@@ -4715,6 +4668,7 @@ function setupIpcHandlers() {
   handleMain('launch-app', (_event, appPath: string, isAdmin?: boolean, keepWindowOpen?: boolean) =>
     launchAppInternal(appPath, isAdmin, keepWindowOpen)
   );
+  handleMain('get-admin-launch-support', async (_event, targets: unknown) => resolveAdminLaunchSupport(targets));
 
   // --- Mostrar notificación nativa del sistema ---
   handleMain('show-notification', (_event, payload: { title: string; body: string }) => {
@@ -6563,6 +6517,8 @@ app.on('before-quit', () => {
   flushWindowStateSave();
   if (trayMenuPrewarmTimer) { clearTimeout(trayMenuPrewarmTimer); trayMenuPrewarmTimer = null; }
   if (trayPinTipTimer) { clearTimeout(trayPinTipTimer); trayPinTipTimer = null; }
+  systemSearchService?.dispose();
+  systemSearchService = null;
   desktopCyberBot?.dispose();
 });
 

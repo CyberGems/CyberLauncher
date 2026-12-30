@@ -9,6 +9,7 @@ export interface LaunchResult {
   code?: 'not-found' | 'launch-failed' | 'uwp-not-found';
   windowHidden?: boolean;
   pinned?: boolean;
+  adminUnsupported?: boolean;
 }
 
 export type LaunchSpeechChannel = 'inline' | 'floating' | 'none';

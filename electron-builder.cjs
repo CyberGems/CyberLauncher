@@ -14,6 +14,7 @@ const config = {
   ],
   "npmRebuild": false,
   "asarUnpack": [
+    "dist-electron/search-worker.cjs",
     "node_modules/node-pty/prebuilds/**",
     "node_modules/node-pty/build/Release/**"
   ],

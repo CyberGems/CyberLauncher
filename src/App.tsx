@@ -9,7 +9,16 @@ import { applyRefreshedIcons } from './iconRefresh';
 import { SETTINGS_TAB_IDS, SETTINGS_TABS, getVisibleSettingsTabs, nextSettingsTab, type SettingsTab } from './settingsTabs';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
-import { fileSearchBaseName, MAX_SYSTEM_SEARCH_QUERY_LENGTH, normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { MAX_SYSTEM_SEARCH_QUERY_LENGTH, normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { isAdminLaunchTargetSupported, isPackagedAppTarget } from '../shared/adminLaunch';
+import {
+  emptySystemSearchCounts,
+  matchesSystemSearchFilter,
+  SYSTEM_SEARCH_PAGE_SIZE,
+  type SystemSearchCounts,
+  type SystemSearchResponse,
+  type SystemSearchResultItem,
+} from '../shared/systemSearch';
 import { CyberLogo } from './components/CyberLogo';
 import { IndexerDriveButton } from './components/IndexerDriveButton';
 import {
@@ -526,11 +535,16 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchScope, setSearchScope] = useState<'cyber' | 'system'>('cyber');
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
-  const [systemSearchResults, setSystemSearchResults] = useState<Array<{ name: string; path: string; ext: string; type: 'app' | 'file' | 'folder'; icon?: string }>>([]);
+  const [systemSearchResults, setSystemSearchResults] = useState<SystemSearchResultItem[]>([]);
+  const [systemSearchCounts, setSystemSearchCounts] = useState<SystemSearchCounts>(() => emptySystemSearchCounts());
+  const [systemSearchTotal, setSystemSearchTotal] = useState(0);
+  const [systemSearchHasMore, setSystemSearchHasMore] = useState(false);
+  const [isLoadingMoreSystem, setIsLoadingMoreSystem] = useState(false);
   const [isSearchingSystem, setIsSearchingSystem] = useState(false);
   const [systemSearchError, setSystemSearchError] = useState('');
   const [systemSearchRetry, setSystemSearchRetry] = useState(0);
   const systemSearchListRef = useRef<HTMLDivElement>(null);
+  const systemSearchKeyRef = useRef('');
   const systemSearchQuery = normalizeSystemSearchQuery(searchQuery);
 
   const [searchTypeFilter, setSearchTypeFilter] = useState<'all' | 'apps' | 'folders' | 'files'>(() => {
@@ -552,68 +566,21 @@ export default function App() {
   }, [searchSortOrder]);
 
   const SEARCH_TYPE_FILTERS = ['all', 'apps', 'folders', 'files'] as const;
+  const displayedResults = systemSearchResults;
 
-  const searchTypeCounts = React.useMemo(() => {
-    const query = systemSearchQuery;
-    let all = 0, apps = 0, folders = 0, files = 0;
-    for (const item of systemSearchResults) {
-      const name = item.name.toLowerCase();
-      const base = fileSearchBaseName(name);
-      if (!name.includes(query) && !base.includes(query)) continue;
-      all++;
-      if (item.type === 'folder') folders++;
-      else if (item.type === 'app') apps++;
-      else files++;
-    }
-    return { all, apps, folders, files };
-  }, [systemSearchResults, systemSearchQuery]);
-
-  const displayedResults = React.useMemo(() => {
-    const query = systemSearchQuery;
-    const filtered = systemSearchResults.filter(item => {
-      if (searchTypeFilter === 'folders' && item.type !== 'folder') return false;
-      if (searchTypeFilter === 'apps' && item.type !== 'app') return false;
-      if (searchTypeFilter === 'files' && item.type !== 'file') return false;
-      const name = item.name.toLowerCase();
-      const base = fileSearchBaseName(name);
-      return name.includes(query) || base.includes(query);
-    });
-
-    const typeRank = (item: typeof filtered[0]) => {
-      if (item.type === 'app') {
-        if (item.ext === '.lnk') return 0;
-        if (item.ext === '.exe') return 1;
-        return 2;
-      }
-      if (item.type === 'folder') return 3;
-      return 4;
-    };
-
-    filtered.sort((a, b) => {
-      const aName = fileSearchBaseName(a.name);
-      const bName = fileSearchBaseName(b.name);
-      const cmp = aName.localeCompare(bName, intlLocale, { numeric: true, sensitivity: 'base' });
-      if (cmp !== 0) {
-        return searchSortOrder === 'asc' ? cmp : -cmp;
-      }
-      // Si el nombre base es idéntico, desempatar por tipo/extensión
-      const tr = typeRank(a) - typeRank(b);
-      if (tr !== 0) {
-        return searchSortOrder === 'asc' ? tr : -tr;
-      }
-      const pathCmp = a.path.localeCompare(b.path, intlLocale, { numeric: true, sensitivity: 'base' });
-      return searchSortOrder === 'asc' ? pathCmp : -pathCmp;
-    });
-
-    return filtered;
-  }, [systemSearchResults, systemSearchQuery, searchTypeFilter, searchSortOrder, intlLocale]);
+  const applySystemSearchResponse = useCallback((response: SystemSearchResponse) => {
+    setSystemSearchResults(Array.isArray(response?.results) ? response.results : []);
+    setSystemSearchCounts(response?.counts || emptySystemSearchCounts());
+    setSystemSearchTotal(Number.isFinite(response?.total) ? response.total : 0);
+    setSystemSearchHasMore(!!response?.hasMore);
+  }, []);
 
   useEffect(() => {
     if (searchScope === 'system' && systemSearchListRef.current) {
       systemSearchListRef.current.scrollTop = 0;
     }
     setSystemSearchSelectedIndex(0);
-  }, [systemSearchQuery, searchScope, searchTypeFilter, systemSearchResults, searchSortOrder, systemSearchRetry]);
+  }, [systemSearchQuery, searchScope, searchTypeFilter, searchSortOrder, systemSearchRetry]);
 
   useEffect(() => {
     if (searchScope !== 'system' || displayedResults.length === 0) return;
@@ -623,9 +590,14 @@ export default function App() {
 
   useEffect(() => {
     if (searchScope !== 'system' || !systemSearchQuery || isTerminalOpen) {
+      systemSearchKeyRef.current = '';
       setSystemSearchResults([]);
+      setSystemSearchCounts(emptySystemSearchCounts());
+      setSystemSearchTotal(0);
+      setSystemSearchHasMore(false);
       setSystemSearchError('');
       setIsSearchingSystem(false);
+      setIsLoadingMoreSystem(false);
       return;
     }
 
@@ -633,33 +605,60 @@ export default function App() {
     let requested = false;
     let settled = false;
     const query = systemSearchQuery;
+    const requestKey = `${query}|${searchTypeFilter}|${searchSortOrder}`;
+    systemSearchKeyRef.current = requestKey;
     // Queries de 1 carácter son caras: esperar un poco más por si el usuario sigue escribiendo
     const debounceMs = query.length <= 1 ? 280 : 120;
 
     const delayDebounce = setTimeout(async () => {
       setIsSearchingSystem(true);
+      setIsLoadingMoreSystem(false);
       setSystemSearchError('');
+      setSystemSearchResults([]);
+      setSystemSearchCounts(emptySystemSearchCounts());
+      setSystemSearchTotal(0);
+      setSystemSearchHasMore(false);
       requested = true;
       try {
         if (isElectron) {
-          const results = await window.electronAPI!.searchSystemFiles(query);
-          if (active) {
-            setSystemSearchResults(results || []);
+          const response = await window.electronAPI!.searchSystemFiles(query, {
+            typeFilter: searchTypeFilter,
+            sortOrder: searchSortOrder,
+            offset: 0,
+            limit: SYSTEM_SEARCH_PAGE_SIZE,
+            locale: intlLocale,
+          });
+          if (active && systemSearchKeyRef.current === requestKey) {
+            applySystemSearchResponse(response);
           }
         } else {
-          if (active) {
-            setSystemSearchResults([
-              { name: `Documento_${query}.pdf`, path: `C:\\Users\\Mock\\Documents\\Documento_${query}.pdf`, ext: '.pdf', type: 'file' },
-              { name: `Carpeta_${query}`, path: `C:\\Users\\Mock\\Downloads\\Carpeta_${query}`, ext: '', type: 'folder' },
-              { name: `Aplicacion_${query}.exe`, path: `C:\\Program Files\\Aplicacion_${query}.exe`, ext: '.exe', type: 'app' },
-              { name: `App_${query}.lnk`, path: `C:\\Users\\Mock\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\App_${query}.lnk`, ext: '.lnk', type: 'app' },
-            ]);
+          const allMock: SystemSearchResultItem[] = [
+            { name: `Documento_${query}.pdf`, path: `C:\\Users\\Mock\\Documents\\Documento_${query}.pdf`, ext: '.pdf', type: 'file' },
+            { name: `Carpeta_${query}`, path: `C:\\Users\\Mock\\Downloads\\Carpeta_${query}`, ext: '', type: 'folder' },
+            { name: `Aplicacion_${query}.exe`, path: `C:\\Program Files\\Aplicacion_${query}.exe`, ext: '.exe', type: 'app' },
+            { name: `App_${query}.lnk`, path: `C:\\Users\\Mock\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\App_${query}.lnk`, ext: '.lnk', type: 'app' },
+          ];
+          const counts: SystemSearchCounts = {
+            all: allMock.length,
+            apps: allMock.filter(item => item.type === 'app').length,
+            folders: allMock.filter(item => item.type === 'folder').length,
+            files: allMock.filter(item => item.type === 'file').length,
+          };
+          const filteredMock = allMock
+            .filter(item => matchesSystemSearchFilter(item.type, searchTypeFilter))
+            .sort((a, b) => a.name.localeCompare(b.name, intlLocale, { numeric: true, sensitivity: 'base' }) * (searchSortOrder === 'desc' ? -1 : 1));
+          const page = filteredMock.slice(0, SYSTEM_SEARCH_PAGE_SIZE);
+          if (active && systemSearchKeyRef.current === requestKey) {
+            applySystemSearchResponse({ results: page, counts, total: filteredMock.length, offset: 0, hasMore: page.length < filteredMock.length });
           }
         }
       } catch (err) {
         console.error('System search failed:', err);
         if (active) {
           setSystemSearchResults([]);
+          setSystemSearchCounts(emptySystemSearchCounts());
+          setSystemSearchTotal(0);
+          setSystemSearchHasMore(false);
           setSystemSearchError(t('search_system_failed'));
         }
       } finally {
@@ -678,7 +677,32 @@ export default function App() {
         void window.electronAPI!.searchSystemFiles('').catch(() => {});
       }
     };
-  }, [systemSearchQuery, searchScope, isTerminalOpen, t, systemSearchRetry]);
+  }, [systemSearchQuery, searchScope, isTerminalOpen, searchTypeFilter, searchSortOrder, intlLocale, t, systemSearchRetry, applySystemSearchResponse]);
+
+  const loadMoreSystemResults = useCallback(async () => {
+    if (!isElectron || searchScope !== 'system' || !systemSearchQuery || isSearchingSystem || isLoadingMoreSystem || !systemSearchHasMore) return;
+    const requestKey = systemSearchKeyRef.current;
+    setIsLoadingMoreSystem(true);
+    try {
+      const response = await window.electronAPI!.searchSystemFiles(systemSearchQuery, {
+        typeFilter: searchTypeFilter,
+        sortOrder: searchSortOrder,
+        offset: systemSearchResults.length,
+        limit: SYSTEM_SEARCH_PAGE_SIZE,
+        locale: intlLocale,
+      });
+      if (systemSearchKeyRef.current !== requestKey) return;
+      setSystemSearchResults(prev => [...prev, ...(Array.isArray(response?.results) ? response.results : [])]);
+      setSystemSearchCounts(response?.counts || emptySystemSearchCounts());
+      setSystemSearchTotal(Number.isFinite(response?.total) ? response.total : 0);
+      setSystemSearchHasMore(!!response?.hasMore);
+    } catch (err) {
+      console.error('System search load more failed:', err);
+      if (systemSearchKeyRef.current === requestKey) setSystemSearchError(t('search_system_failed'));
+    } finally {
+      setIsLoadingMoreSystem(false);
+    }
+  }, [searchScope, systemSearchQuery, isSearchingSystem, isLoadingMoreSystem, systemSearchHasMore, searchTypeFilter, searchSortOrder, systemSearchResults.length, intlLocale, t]);
 
 
 
@@ -867,7 +891,6 @@ export default function App() {
   const [systemContextMenu, setSystemContextMenu] = useState<{ x: number; y: number; item: any } | null>(null);
   const [systemContextMenuIndex, setSystemContextMenuIndex] = useState(0);
   const systemContextMenuIndexRef = React.useRef(0);
-  const SYSTEM_MENU_ACTION_COUNT = 6;
 
   React.useEffect(() => {
     systemContextMenuIndexRef.current = systemContextMenuIndex;
@@ -1185,8 +1208,57 @@ export default function App() {
   }, [isAddingApp]);
   useLayoutEffect(() => setIsEditingAppTarget(false), [isAddingApp, editingApp]);
   const [editForm, setEditForm] = useState(emptyEditForm);
+  const isWindowsPlatform = isElectron && window.electronAPI?.platform === 'win32';
   // Packaged apps use a package family name followed by the application ID.
-  const hasPackagedAppTarget = /^[\w.-]+_[a-z0-9]{13}![\w.-]+$/i.test(editForm.path.trim());
+  const hasPackagedAppTarget = isPackagedAppTarget(editForm.path);
+  const [adminSupportByPath, setAdminSupportByPath] = useState<Record<string, boolean>>({});
+  const packagedAdminTargets = useMemo(() => {
+    if (!isWindowsPlatform) return [];
+    const targets = new Set<string>();
+    for (const app of apps) {
+      const target = typeof (app as any).path === 'string' ? (app as any).path.trim() : '';
+      if (target && isPackagedAppTarget(target)) targets.add(target);
+    }
+    const formTarget = editForm.path.trim();
+    if (isPackagedAppTarget(formTarget)) targets.add(formTarget);
+    return [...targets].sort();
+  }, [apps, editForm.path, isWindowsPlatform]);
+  const packagedAdminTargetsKey = packagedAdminTargets.join('\n');
+  useEffect(() => {
+    if (!isWindowsPlatform || !packagedAdminTargetsKey || !window.electronAPI?.getAdminLaunchSupport) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      window.electronAPI!.getAdminLaunchSupport(packagedAdminTargetsKey.split('\n')).then((result) => {
+        if (cancelled || !result) return;
+        setAdminSupportByPath(prev => {
+          let changed = false;
+          const next = { ...prev };
+          for (const [target, supported] of Object.entries(result)) {
+            if (typeof supported === 'boolean' && next[target] !== supported) {
+              next[target] = supported;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }).catch((error) => {
+        console.error('[ADMIN] Could not resolve packaged app elevation support:', error);
+      });
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isWindowsPlatform, packagedAdminTargetsKey]);
+  const adminFormPath = editForm.path.trim();
+  const adminTargetChecking = isWindowsPlatform && isPackagedAppTarget(adminFormPath) && !(adminFormPath in adminSupportByPath);
+  const adminTargetSupported = isWindowsPlatform
+    && !adminTargetChecking
+    && isAdminLaunchTargetSupported(adminFormPath, adminSupportByPath);
+  const canAdminTarget = useCallback(
+    (target: unknown) => isWindowsPlatform && isAdminLaunchTargetSupported(target, adminSupportByPath),
+    [isWindowsPlatform, adminSupportByPath],
+  );
   const [isResolvingIcon, setIsResolvingIcon] = useState(false);
   const [browseDropdownOpen, setBrowseDropdownOpen] = useState(false);
   const [lastBrowseMode, setLastBrowseMode] = useState<'file' | 'folder'>(() => {
@@ -1649,6 +1721,7 @@ export default function App() {
   }, [categories, language]);
 
   const submitAppForm = useCallback(() => {
+    const savedIsAdmin = adminTargetSupported ? editForm.isAdmin : false;
     if (isAddingApp) {
       const name = editForm.name.trim();
       const path = editForm.path.trim();
@@ -1665,7 +1738,7 @@ export default function App() {
         color: 'text-cyan-400',
         isFav: false,
         usage: 0,
-        isAdmin: editForm.isAdmin,
+        isAdmin: savedIsAdmin,
         shortcut: editForm.shortcut
       };
       // @ts-ignore
@@ -1693,7 +1766,7 @@ export default function App() {
             // @ts-ignore
             iconPath: editForm.iconPath,
             category: resolveCategoryStorageValue(editForm.category || getUncategorizedStorageName(), categories, language),
-            isAdmin: editForm.isAdmin,
+            isAdmin: savedIsAdmin,
             shortcut: editForm.shortcut
           };
         }
@@ -1714,7 +1787,7 @@ export default function App() {
       setEditingApp(null);
       setBrowseDropdownOpen(false);
     }
-  }, [isAddingApp, editForm, editingApp, categories, language, getUncategorizedStorageName]);
+  }, [isAddingApp, editForm, editingApp, categories, language, getUncategorizedStorageName, adminTargetSupported]);
 
   const canSubmitAppForm = !isAddingApp || (editForm.name.trim().length > 0 && editForm.path.trim().length > 0);
 
@@ -2098,6 +2171,15 @@ export default function App() {
     });
   }, [t]);
 
+  const notifyAdminUnsupported = useCallback((name: string) => {
+    setNotification({
+      message: t('launch_admin_unsupported_title', { name }),
+      detail: t('launch_admin_unsupported_detail'),
+      type: 'warning',
+      essential: true,
+    });
+  }, [t]);
+
   // Abre la búsqueda de la Microsoft Store para el último paquete UWP fallido.
   const openStoreSearchAction = useCallback(() => {
     const query = storeSearchQueryRef.current.trim();
@@ -2235,6 +2317,7 @@ export default function App() {
 
   const executeScheduledTask = useCallback(async (task: ScheduledTask) => {
     if (task.type === 'app' && task.targetPath) {
+      let adminUnsupported = false;
       if (isElectron) {
         try {
           // A scheduled launch must not hide a launcher the user left open.
@@ -2243,6 +2326,7 @@ export default function App() {
             reportLaunchFailure(task.name, result.error || '', 'open-hud-clock', result.code);
             return;
           }
+          adminUnsupported = !!result.adminUnsupported;
         } catch (err: any) {
           reportLaunchFailure(task.name, err?.message || String(err), 'open-hud-clock');
           return;
@@ -2255,7 +2339,13 @@ export default function App() {
       }
       record24hLaunch();
       addToHistory(task.name, task.targetPath, 'app');
-      setNotification({
+      setNotification(adminUnsupported ? {
+        message: t('launch_admin_unsupported_title', { name: task.name }),
+        detail: t('launch_admin_unsupported_detail'),
+        type: 'warning',
+        essential: true,
+        action: 'open-hud-clock',
+      } : {
         message: t('notif_scheduled_app_launched'),
         detail: t('notif_scheduled_app_launched_detail', { name: task.name }),
         type: 'success',
@@ -2720,8 +2810,12 @@ export default function App() {
         return;
       }
       const targetApp = apps.find(a => (data.id && a.id === data.id) || (data.path && a.path === data.path) || (data.name && a.name === data.name));
+      const launchName = targetApp?.name || data.name || 'App';
+      if (data.adminUnsupported) notifyAdminUnsupported(launchName);
       if (targetApp) {
-        setApps(prevApps => prevApps.map(a => a.id === targetApp.id ? { ...a, usage: (a.usage || 0) + 1 } : a));
+        setApps(prevApps => prevApps.map(a => a.id === targetApp.id
+          ? { ...a, ...(data.adminUnsupported ? { isAdmin: false } : {}), usage: (a.usage || 0) + 1 }
+          : a));
         record24hLaunch();
         addToHistory(targetApp.name, targetApp.path || data.path, (targetApp as any).type || 'app', (targetApp as any).iconPath || (targetApp as any).icon || '');
       } else {
@@ -2729,11 +2823,11 @@ export default function App() {
         addToHistory(data.name || 'App', data.path, 'app', data.icon || '');
       }
       if (data.source !== 'desktop-cyberbot') {
-        announceSuccessfulLaunch(targetApp?.name || data.name || 'App', !!data.isAdmin, !!data.windowHidden, data.pinned ?? isAlwaysOnTop);
+        announceSuccessfulLaunch(launchName, !!data.isAdmin && !data.adminUnsupported, !!data.windowHidden, data.pinned ?? isAlwaysOnTop);
       }
     });
     return unsub;
-  }, [apps, addToHistory, record24hLaunch, announceSuccessfulLaunch, reportLaunchFailure, isAlwaysOnTop]);
+  }, [apps, addToHistory, record24hLaunch, announceSuccessfulLaunch, reportLaunchFailure, notifyAdminUnsupported, isAlwaysOnTop]);
 
   useEffect(() => {
     if (!isElectron || !window.electronAPI?.setTrayRecents) return;
@@ -4003,7 +4097,7 @@ export default function App() {
     return () => window.removeEventListener('click', handleGlobalClick);
   }, [contextMenu, systemContextMenu, categoryContextMenu, footerContextMenu]);
 
-  const handleLaunchApp = useCallback(async (app: LauncherApp, replacementPath?: string) => {
+  const handleLaunchApp = useCallback(async (app: LauncherApp, replacementPath?: string, runAsAdmin?: boolean) => {
     if (launchingAppsRef.current.has(app.id)) return;
     launchingAppsRef.current.add(app.id);
     const launchIndicatorTimer = window.setTimeout(() => {
@@ -4012,10 +4106,12 @@ export default function App() {
 
     const appPath = replacementPath ?? app.path ?? `mock://${app.name}`;
     const isRelink = replacementPath !== undefined;
+    const adminRequested = runAsAdmin ?? !!app.isAdmin;
     try {
       if (isAlwaysOnTop) lastPinnedLaunchAtRef.current = Date.now();
       let windowHidden = false;
       let pinned = isAlwaysOnTop;
+      let adminUnsupported = false;
       if (isElectron) {
         if (!app.path && !replacementPath) {
           reportLaunchFailure(app.name, t('launch_missing_path_detail'));
@@ -4023,7 +4119,7 @@ export default function App() {
         }
         let result: Awaited<ReturnType<NonNullable<typeof window.electronAPI>['launchApp']>>;
         try {
-          result = await window.electronAPI!.launchApp(appPath, !!app.isAdmin, isAlwaysOnTop);
+          result = await window.electronAPI!.launchApp(appPath, adminRequested, isAlwaysOnTop);
         } catch (err: any) {
           console.error(`Error al lanzar ${app.name}:`, err);
           reportLaunchFailure(app.name, err?.message || String(err));
@@ -4044,6 +4140,12 @@ export default function App() {
         }
         windowHidden = !!result.windowHidden;
         pinned = result.pinned ?? isAlwaysOnTop;
+        adminUnsupported = !!result.adminUnsupported;
+        if (adminUnsupported) {
+          notifyAdminUnsupported(app.name);
+          // A target Windows refuses to elevate should not keep requesting it on every launch.
+          if (app.isAdmin) setApps(prev => prev.map(a => a.id === app.id ? { ...a, isAdmin: false } : a));
+        }
         // Un lanzamiento exitoso limpia la marca de destino faltante (p. ej. se reinstaló o reubicó).
         if (brokenAppIds.has(app.id)) {
           setBrokenAppIds(prev => {
@@ -4061,7 +4163,7 @@ export default function App() {
       record24hLaunch();
       addToHistory(app.name, appPath, (app as any).type || 'app', (app as any).iconPath || '', isRelink);
 
-      announceSuccessfulLaunch(app.name, !!app.isAdmin, windowHidden, pinned);
+      announceSuccessfulLaunch(app.name, adminRequested && !adminUnsupported, windowHidden, pinned);
     } finally {
       window.clearTimeout(launchIndicatorTimer);
       setLaunchingAppIds(prev => {
@@ -4072,7 +4174,7 @@ export default function App() {
       });
       launchingAppsRef.current.delete(app.id);
     }
-  }, [isAlwaysOnTop, reportLaunchFailure, t, brokenAppIds, record24hLaunch, addToHistory, announceSuccessfulLaunch]);
+  }, [isAlwaysOnTop, reportLaunchFailure, t, brokenAppIds, record24hLaunch, addToHistory, announceSuccessfulLaunch, notifyAdminUnsupported]);
 
   const handleRelinkShortcut = async () => {
     const missing = missingShortcut;
@@ -4101,6 +4203,7 @@ export default function App() {
     if (isAlwaysOnTop) lastPinnedLaunchAtRef.current = Date.now();
     let windowHidden = false;
     let pinned = isAlwaysOnTop;
+    let adminUnsupported = false;
     if (isElectron) {
       try {
         const result = await window.electronAPI!.launchApp(item.path, isAdmin, isAlwaysOnTop);
@@ -4115,6 +4218,8 @@ export default function App() {
         }
         windowHidden = !!result.windowHidden;
         pinned = result.pinned ?? isAlwaysOnTop;
+        adminUnsupported = !!result.adminUnsupported;
+        if (adminUnsupported) notifyAdminUnsupported(item.name);
       } catch (err: any) {
         reportLaunchFailure(item.name, err?.message || String(err));
         return;
@@ -4123,11 +4228,13 @@ export default function App() {
 
     const matchedApp = apps.find(app => normalizeHistoryKey(app.path) === normalizeHistoryKey(item.path));
     if (matchedApp) {
-      setApps(prev => prev.map(app => app.id === matchedApp.id ? { ...app, usage: (app.usage || 0) + 1 } : app));
+      setApps(prev => prev.map(app => app.id === matchedApp.id
+        ? { ...app, ...(adminUnsupported ? { isAdmin: false } : {}), usage: (app.usage || 0) + 1 }
+        : app));
     }
     record24hLaunch();
     addToHistory(item.name, item.path, item.type, item.icon);
-    announceSuccessfulLaunch(item.name, isAdmin, windowHidden, pinned);
+    announceSuccessfulLaunch(item.name, isAdmin && !adminUnsupported, windowHidden, pinned);
   };
 
   const handleLaunchHistoryItem = async (item: HistoryItem) => {
@@ -6955,6 +7062,7 @@ export default function App() {
   const contextMenusScope = {
     appContextMenuRef,
     apps,
+    canAdminTarget,
     categories,
     categoryContextMenu,
     categoryContextMenuRef,
@@ -6966,6 +7074,7 @@ export default function App() {
     footerContextMenuRef,
     getCatDisplayName,
     getUncategorizedStorageName,
+    handleLaunchApp,
     handleLaunchExternalItem,
     handleRefreshSingleAppIcon,
     handleRemoveSingleRecent,
@@ -7111,6 +7220,8 @@ export default function App() {
   };
 
   const appDrawerScope = {
+    adminTargetChecking,
+    adminTargetSupported,
     advancedOptionsOpen,
     appDrawerPanelRef,
     browseDropdownMenuRef,
@@ -7159,6 +7270,8 @@ export default function App() {
     webFileInputRef,
     webFolderInputRef,
   };
+
+  const systemMenuActionCount = systemContextMenu && canAdminTarget(systemContextMenu.item?.path) ? 7 : 6;
 
   return (
     <SystemMetricsProvider systemHudOpen={isSystemHUDOpen} storageHudOpen={isStorageHUDOpen}>
@@ -7433,7 +7546,7 @@ export default function App() {
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     setSystemContextMenuIndex(prev => {
-                      const next = (prev + 1) % SYSTEM_MENU_ACTION_COUNT;
+                      const next = (prev + 1) % systemMenuActionCount;
                       systemContextMenuIndexRef.current = next;
                       return next;
                     });
@@ -7442,7 +7555,7 @@ export default function App() {
                   if (e.key === 'ArrowUp') {
                     e.preventDefault();
                     setSystemContextMenuIndex(prev => {
-                      const next = (prev - 1 + SYSTEM_MENU_ACTION_COUNT) % SYSTEM_MENU_ACTION_COUNT;
+                      const next = (prev - 1 + systemMenuActionCount) % systemMenuActionCount;
                       systemContextMenuIndexRef.current = next;
                       return next;
                     });
@@ -7629,7 +7742,7 @@ export default function App() {
                 <div className="text-[11px] text-slate-400 font-cyber">
                   {isSearchingSystem || (isSystemIndexBuilding && displayedResults.length === 0)
                     ? t('search_results_searching')
-                    : t('search_results_matches', { count: displayedResults.length.toString() })}
+                    : t('search_results_matches', { count: systemSearchTotal.toString() })}
                 </div>
               </div>
 
@@ -7647,7 +7760,7 @@ export default function App() {
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
-                    {t('search_filter_mixed')} <span className={searchTypeFilter === 'all' ? 'text-emerald-400/60' : 'text-slate-500'}>({searchTypeCounts.all})</span>
+                    {t('search_filter_mixed')} <span className={searchTypeFilter === 'all' ? 'text-emerald-400/60' : 'text-slate-500'}>({systemSearchCounts.all})</span>
                   </button>
                   <button
                     type="button"
@@ -7660,7 +7773,7 @@ export default function App() {
                     }`}
                   >
                     <Package className="w-3.5 h-3.5 text-violet-400/85" />
-                    {t('search_filter_apps')} <span className={searchTypeFilter === 'apps' ? 'text-emerald-400/60' : 'text-slate-500'}>({searchTypeCounts.apps})</span>
+                    {t('search_filter_apps')} <span className={searchTypeFilter === 'apps' ? 'text-emerald-400/60' : 'text-slate-500'}>({systemSearchCounts.apps})</span>
                   </button>
                   <button
                     type="button"
@@ -7673,7 +7786,7 @@ export default function App() {
                     }`}
                   >
                     <Folder className="w-3.5 h-3.5 text-amber-400/80" />
-                    {t('search_filter_folders')} <span className={searchTypeFilter === 'folders' ? 'text-emerald-400/60' : 'text-slate-500'}>({searchTypeCounts.folders})</span>
+                    {t('search_filter_folders')} <span className={searchTypeFilter === 'folders' ? 'text-emerald-400/60' : 'text-slate-500'}>({systemSearchCounts.folders})</span>
                   </button>
                   <button
                     type="button"
@@ -7686,7 +7799,7 @@ export default function App() {
                     }`}
                   >
                     <File className="w-3.5 h-3.5 text-cyan-400/85" />
-                    {t('search_filter_files')} <span className={searchTypeFilter === 'files' ? 'text-emerald-400/60' : 'text-slate-500'}>({searchTypeCounts.files})</span>
+                    {t('search_filter_files')} <span className={searchTypeFilter === 'files' ? 'text-emerald-400/60' : 'text-slate-500'}>({systemSearchCounts.files})</span>
                   </button>
                 </div>
 
@@ -7759,7 +7872,7 @@ export default function App() {
                     const isContextActive = systemContextMenu?.item?.path === item.path;
                     const isHighlighted = isSelected || isContextActive;
                     const displayName = item.name.replace(/\.lnk$/i, '');
-                    const isExecutable = item.type === 'app' || /\.(exe|bat|cmd|ps1|msi|lnk)$/i.test(item.name);
+                    const canRunAsAdmin = canAdminTarget(item.path);
                     return (
                     <motion.div
                       initial={{ opacity: 0, y: 5 }}
@@ -7826,7 +7939,7 @@ export default function App() {
                       <div className={`flex items-center gap-2 shrink-0 transition-opacity duration-300 ${
                         isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100'
                       }`}>
-                        {isExecutable && (
+                        {canRunAsAdmin && (
                           <Tooltip label={t('app_admin_title')} placement="top">
                             <button
                               type="button"
@@ -7889,6 +8002,18 @@ export default function App() {
                     </motion.div>
                     );
                   })}
+                  {systemSearchHasMore && (
+                    <div className="flex justify-center pt-1 pb-2">
+                      <button
+                        type="button"
+                        onClick={() => void loadMoreSystemResults()}
+                        disabled={isLoadingMoreSystem}
+                        className="px-3.5 py-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 text-[11px] font-cyber"
+                      >
+                        {isLoadingMoreSystem ? t('search_results_searching') : t('search_load_more')}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

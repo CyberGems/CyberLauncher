@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Copy, ExternalLink, EyeOff, FolderOpen, Minus, Pencil, PenBox, Play, Plus, RotateCcw,
-  Scissors, Settings, Star, Timer, Trash2, X,
+  Scissors, Settings, Shield, Star, Timer, Trash2, X,
 } from 'lucide-react';
 import { resolveCategoryStorageValue } from '../../shared/categories';
 import { buildShortcutFromSearchResult, findSearchResultShortcut } from '../searchResultApp';
@@ -10,6 +10,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
   const {
     appContextMenuRef,
     apps,
+    canAdminTarget,
     categoryContextMenu,
     categoryContextMenuRef,
     confirmBeforeDeletingApps,
@@ -20,6 +21,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
     footerContextMenuRef,
     getCatDisplayName,
     getUncategorizedStorageName,
+    handleLaunchApp,
     handleLaunchExternalItem,
     handleRefreshSingleAppIcon,
     handleRemoveSingleRecent,
@@ -89,10 +91,10 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[210px] text-sm select-none"
+            className="fixed z-[100] bg-menu-strong backdrop-blur-xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[210px] max-h-[calc(100vh-16px)] overflow-y-auto text-sm select-none"
             style={{ 
               left: Math.min(contextMenu.x, window.innerWidth - 230), 
-              top: Math.min(contextMenu.y, window.innerHeight - (contextMenu.app ? 360 : 130)) 
+              top: Math.min(contextMenu.y, Math.max(8, window.innerHeight - (contextMenu.app ? 480 : 170))) 
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -143,6 +145,19 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                 )}
 
                 <div className="h-px bg-white/10 my-1 mx-2" />
+
+                {canAdminTarget((contextMenu.app as any).path) && (
+                  <button role="menuitem" tabIndex={-1}
+                    onClick={() => {
+                      const targetApp = contextMenu.app!;
+                      setContextMenu(null);
+                      void handleLaunchApp(targetApp, undefined, true);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
+                  >
+                    {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                  </button>
+                )}
 
                 {(contextMenu.app as any).path && (
                   <button role="menuitem" tabIndex={-1}
@@ -263,6 +278,18 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
               </>
             ) : (
               <>
+                {contextMenu.recentItem && canAdminTarget(contextMenu.recentItem.path) && (
+                  <button role="menuitem" tabIndex={-1}
+                    onClick={() => {
+                      const recentItem = contextMenu.recentItem;
+                      setContextMenu(null);
+                      void handleLaunchExternalItem(recentItem, true);
+                    }}
+                    className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer"
+                  >
+                    {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                  </button>
+                )}
                 {contextMenu.recentItem && (
                   <button role="menuitem" tabIndex={-1}
                     onClick={() => {
@@ -314,7 +341,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
             className="fixed z-[100] bg-menu-soft backdrop-blur-2xl border border-white/10 shadow-2xl rounded-xl py-1.5 min-w-[220px] text-sm select-none"
             style={{ 
               left: Math.min(systemContextMenu.x, window.innerWidth - 240), 
-              top: Math.min(systemContextMenu.y, window.innerHeight - 250) 
+              top: Math.min(systemContextMenu.y, window.innerHeight - 290) 
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -423,6 +450,26 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
             >
               {t('ctx_pin_bar_short')} <Plus className="w-4 h-4 ml-2 text-cyan-400" />
             </button>
+
+            {canAdminTarget(systemContextMenu.item.path) && (
+              <>
+                <div className="h-px bg-white/10 my-1 mx-2" />
+                <button role="menuitem"
+                  data-system-menu-index={6}
+                  onMouseEnter={() => setSystemContextMenuIndex(6)}
+                  onClick={() => {
+                    const item = systemContextMenu.item;
+                    setSystemContextMenu(null);
+                    void handleLaunchExternalItem(item, true);
+                  }}
+                  className={`w-full text-left px-4 py-2 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer ${
+                    systemContextMenuIndex === 6 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
+                  }`}
+                >
+                  {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                </button>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
