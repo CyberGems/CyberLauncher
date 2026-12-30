@@ -429,6 +429,8 @@
   "search_results_searching": "RICERCA...",
   "search_results_empty": "NESSUN RISULTATO",
   "search_results_empty_hint": "Controlla l’ortografia o prova un altro termine / filtro",
+  "search_indexer_disabled_hint": "Attiva l'indicizzatore di file nelle impostazioni per cercare",
+  "search_retry": "Riprova",
   "search_indexing": "Ricerca nell’indice...",
   "search_nav_hint": "↑↓ naviga · ←→ menu · Ctrl+←/→ filtro · Enter apri · Esc chiudi menu",
   "search_action_open_folder": "Apri cartella in Esplora file",

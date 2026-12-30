@@ -429,6 +429,8 @@
   "search_results_searching": "BUSCANDO...",
   "search_results_empty": "NO SE ENCONTRARON COINCIDENCIAS",
   "search_results_empty_hint": "Comprueba la ortografía o intenta con otro término / filtro",
+  "search_indexer_disabled_hint": "Activa el indexador de archivos en Configuración para buscar",
+  "search_retry": "Reintentar",
   "search_indexing": "Buscando en el índice...",
   "search_nav_hint": "↑↓ navegar  ·  ←→ menú  ·  Ctrl+←/→ filtro  ·  Enter abrir  ·  Esc cierra menú",
   "search_action_open_folder": "Abrir carpeta en el Explorador",

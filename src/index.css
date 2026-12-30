@@ -727,6 +727,38 @@ body,
       color-mix(in srgb, var(--brand-bright, #5fd4e8) 55%, var(--brand-wordmark-base, #ffffff))
     );
   }
+
+  .brand-logo {
+    transform-origin: center;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand-bright, #5fd4e8) 30%, transparent));
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+    will-change: transform;
+  }
+
+  .brand-trigger:hover .brand-logo,
+  .brand-trigger:focus-visible .brand-logo {
+    transform: scale(1.055);
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand-bright, #5fd4e8) 52%, transparent));
+  }
+
+  .brand-trigger:active .brand-logo {
+    transform: scale(0.98);
+  }
+
+  .brand-trigger .brand-wordmark__prefix,
+  .brand-trigger .brand-wordmark__suffix {
+    transition: opacity 180ms ease, color 180ms ease;
+  }
+
+  .brand-trigger:hover .brand-wordmark__prefix,
+  .brand-trigger:focus-visible .brand-wordmark__prefix {
+    opacity: 1;
+  }
+
+  .brand-trigger:hover .brand-wordmark__suffix,
+  .brand-trigger:focus-visible .brand-wordmark__suffix {
+    color: color-mix(in srgb, var(--brand-bright, #5fd4e8) 78%, var(--brand-wordmark-base, #ffffff));
+  }
 }
 
 body {

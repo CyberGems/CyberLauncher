@@ -13,6 +13,7 @@ import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
+import { fileSearchBaseName, normalizeSearchPathKey, normalizeSystemSearchQuery } from '../shared/fileSearch';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
 import { formatDiagnosticReport } from '../shared/diagnostics';
 import { MAX_LOCAL_IMAGE_BYTES, imageMimeTypeForPath, localResourceCacheControl, resolveAllowedImagePath } from './local-assets';
@@ -3827,6 +3828,12 @@ interface IndexedFile {
   icon?: string;
 }
 
+interface IndexedFileInternal extends IndexedFile {
+  base: string;
+  nameLower: string;
+  baseLower: string;
+}
+
 interface IndexerSettingsRecord {
   enabled: boolean;
   maxDepth: number;
@@ -3836,7 +3843,7 @@ interface IndexerSettingsRecord {
   _migrateDotfolders2026?: boolean;
 }
 
-let systemIndex: IndexedFile[] = [];
+let systemIndex: IndexedFileInternal[] = [];
 let systemIndexStatus: 'ONLINE' | 'OFFLINE' | 'INDEXING' = 'OFFLINE';
 let systemIndexBuildGeneration = 0;
 const MAX_INDEX_ENTRIES = 200_000;
@@ -3911,13 +3918,6 @@ function isUserHomePath(p: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** Base name for ranking — path.parse treats ".codex" as ext-only with empty name. */
-function itemBaseName(fileName: string): string {
-  if (fileName.startsWith('.') && fileName.indexOf('.', 1) === -1) return fileName;
-  const parsed = path.parse(fileName).name;
-  return parsed || fileName;
 }
 
 function ensureStartMenuPaths(paths: string[]): string[] {
@@ -3999,43 +3999,64 @@ async function crawlDirectory(
   maxDepth: number,
   currentDepth: number,
   opts: { includeHiddenFolders?: boolean; indexHiddenContent?: boolean } | undefined,
-  output: IndexedFile[],
+  output: IndexedFileInternal[],
+  seenPaths: Set<string>,
+  seenDirs: Map<string, number>,
   isCancelled: () => boolean,
 ) {
   if (currentDepth > maxDepth || isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
+  const dirKey = normalizeSearchPathKey(dirPath);
+  const remainingDepth = maxDepth - currentDepth;
+  if (seenDirs.has(dirKey) && seenDirs.get(dirKey)! >= remainingDepth) return;
+  seenDirs.set(dirKey, Math.max(seenDirs.get(dirKey) ?? -1, remainingDepth));
   try {
     if (!fs.existsSync(dirPath)) return;
     const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+    const pushEntry = (entry: Omit<IndexedFileInternal, 'base' | 'nameLower' | 'baseLower'>): boolean => {
+      if (output.length >= MAX_INDEX_ENTRIES) return false;
+      const pathKey = normalizeSearchPathKey(entry.path);
+      if (seenPaths.has(pathKey)) return true;
+      seenPaths.add(pathKey);
+      const base = fileSearchBaseName(entry.name);
+      output.push({
+        ...entry,
+        base,
+        nameLower: entry.name.toLowerCase(),
+        baseLower: base.toLowerCase(),
+      });
+      return true;
+    };
+
     for (const entry of entries) {
       if (isCancelled() || output.length >= MAX_INDEX_ENTRIES) return;
       const fullPath = path.join(dirPath, entry.name);
       const ext = path.extname(entry.name).toLowerCase();
-      
+
       if (entry.isDirectory()) {
         const isHidden = entry.name.startsWith('.') || entry.name.startsWith('$');
         const isNodeModules = entry.name === 'node_modules';
         if (isNodeModules) continue;
         if (isHidden && !opts?.includeHiddenFolders) continue;
 
-        output.push({
+        if (!pushEntry({
           name: entry.name,
           path: fullPath,
           ext: '',
           type: 'folder'
-        });
+        })) return;
 
         const shouldRecurse = opts?.indexHiddenContent || !isHidden;
         if (shouldRecurse) {
-          await crawlDirectory(fullPath, maxDepth, currentDepth + 1, opts, output, isCancelled);
+          await crawlDirectory(fullPath, maxDepth, currentDepth + 1, opts, output, seenPaths, seenDirs, isCancelled);
         }
       } else {
         const type = (ext === '.exe' || ext === '.lnk' || ext === '.cmd' || ext === '.bat' || ext === '.ps1') ? 'app' : 'file';
-        output.push({
+        if (!pushEntry({
           name: entry.name,
           path: fullPath,
           ext,
           type
-        });
+        })) return;
       }
     }
   } catch (err) {
@@ -4060,7 +4081,11 @@ async function buildSystemIndex() {
     if (isCancelled()) return;
     systemIndexStatus = 'INDEXING';
     const start = Date.now();
-    const collected: IndexedFile[] = [];
+    const collected: IndexedFileInternal[] = [];
+    // Overlapping roots (home + Desktop, Start Menu + Programs) must not
+    // produce duplicate rows or repeatedly crawl the same folders.
+    const seenPaths = new Set<string>();
+    const seenDirs = new Map<string, number>();
 
     const targets = settings.paths || [];
     const maxDepth = settings.maxDepth !== undefined ? settings.maxDepth : 2;
@@ -4078,7 +4103,7 @@ async function buildSystemIndex() {
           : isUserHomePath(target)
             ? 1
             : maxDepth;
-        await crawlDirectory(target, targetDepth, 0, crawlOpts, collected, isCancelled);
+        await crawlDirectory(target, targetDepth, 0, crawlOpts, collected, seenPaths, seenDirs, isCancelled);
       }
     }
 
@@ -4391,35 +4416,44 @@ function setupIpcHandlers() {
   });
 
   const systemFileIconCache = new Map<string, string>();
+  const systemFileIconMisses = new Set<string>();
   const MAX_ICON_CACHE_ENTRIES = 1000;
   const cacheSystemFileIcon = (key: string, value: string) => {
+    systemFileIconMisses.delete(key);
     if (systemFileIconCache.size >= MAX_ICON_CACHE_ENTRIES) {
       const oldest = systemFileIconCache.keys().next().value;
       if (oldest !== undefined) systemFileIconCache.delete(oldest);
     }
     systemFileIconCache.set(key, value);
   };
+  const cacheSystemFileIconMiss = (key: string) => {
+    if (systemFileIconMisses.size >= MAX_ICON_CACHE_ENTRIES) {
+      const oldest = systemFileIconMisses.values().next().value;
+      if (oldest !== undefined) systemFileIconMisses.delete(oldest);
+    }
+    systemFileIconMisses.add(key);
+  };
   let systemSearchGeneration = 0;
 
   // --- Búsqueda indexada global de sistema ---
-  handleMain('search-system-files', async (_event, query: string) => {
-    if (!query || query.trim() === '') return [];
-    const normalizedQuery = query.toLowerCase().trim();
-    const qLen = normalizedQuery.length;
+  handleMain('search-system-files', async (_event, query: unknown) => {
+    // Bump before the empty-query return: an empty query is also the cancel signal.
     const gen = ++systemSearchGeneration;
+    const normalizedQuery = normalizeSystemSearchQuery(query);
+    if (!normalizedQuery) return [];
+    const qLen = normalizedQuery.length;
 
     // 1 letra ≈ miles de hits: solo prefijo + priorizar apps, y cortar pronto
     const shortQuery = qLen <= 1;
     const collectLimit = shortQuery ? 80 : 400;
     const resultLimit = shortQuery ? 20 : 40;
 
-    type Ranked = IndexedFile & { _score: number; _typeRank: number; _base: string };
+    type Ranked = { item: IndexedFileInternal; score: number; typeRank: number };
     const ranked: Ranked[] = [];
 
     for (const item of systemIndex) {
-      const base = itemBaseName(item.name);
-      const nameLower = item.name.toLowerCase();
-      const baseLower = base.toLowerCase();
+      const nameLower = item.nameLower;
+      const baseLower = item.baseLower;
 
       let score = 99;
       if (baseLower === normalizedQuery || nameLower === normalizedQuery) score = 0;
@@ -4438,19 +4472,19 @@ function setupIpcHandlers() {
         else typeRank = 2;
       } else if (item.type === 'folder') typeRank = 3;
 
-      ranked.push({ ...item, _score: score, _typeRank: typeRank, _base: base });
+      ranked.push({ item, score, typeRank });
       if (ranked.length >= collectLimit) break;
     }
 
     if (gen !== systemSearchGeneration) return [];
 
     ranked.sort((a, b) => {
-      if (a._score !== b._score) return a._score - b._score;
-      if (a._typeRank !== b._typeRank) return a._typeRank - b._typeRank;
-      return a._base.localeCompare(b._base, undefined, { numeric: true, sensitivity: 'base' });
+      if (a.score !== b.score) return a.score - b.score;
+      if (a.typeRank !== b.typeRank) return a.typeRank - b.typeRank;
+      return a.item.base.localeCompare(b.item.base, undefined, { numeric: true, sensitivity: 'base' });
     });
 
-    const topMatches = ranked.slice(0, resultLimit);
+    const topMatches = ranked.slice(0, resultLimit).map((entry) => entry.item);
 
     // Iconos: nunca confiar en getFileIcon(.lnk) (suelen ser blancos genéricos).
     // Preferir target del acceso; .ico custom; fallback ExtractAssociatedIcon.
@@ -4523,6 +4557,7 @@ function setupIpcHandlers() {
       if (item.type === 'folder') return '';
       const cached = systemFileIconCache.get(item.path);
       if (cached) return cached;
+      if (systemFileIconMisses.has(item.path)) return '';
 
       const candidates = item.ext === '.lnk'
         ? resolveLnkIconCandidates(item.path)
@@ -4549,6 +4584,9 @@ function setupIpcHandlers() {
         }
       }
 
+      // A short query skips the PowerShell fallback, so do not remember that
+      // miss: a later full query must still be allowed to extract the icon.
+      if (!(item.ext === '.lnk' && shortQuery)) cacheSystemFileIconMiss(item.path);
       return '';
     };
 
@@ -4558,7 +4596,7 @@ function setupIpcHandlers() {
       if (gen !== systemSearchGeneration) return [];
       const batch = topMatches.slice(i, i + ICON_BATCH);
       const withIcons = await Promise.all(batch.map(async (item) => {
-        const { _score, _typeRank, _base, ...rest } = item;
+        const { base, nameLower, baseLower, ...rest } = item;
         return { ...rest, icon: await resolveIcon(rest) };
       }));
       results.push(...withIcons);

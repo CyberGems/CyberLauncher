@@ -429,6 +429,8 @@
   "search_results_searching": "SEARCHING...",
   "search_results_empty": "NO MATCHES FOUND",
   "search_results_empty_hint": "Check spelling or try another term / filter",
+  "search_indexer_disabled_hint": "Enable the file indexer in Settings to search",
+  "search_retry": "Try again",
   "search_indexing": "Searching the index...",
   "search_nav_hint": "↑↓ navigate  ·  ←→ menu  ·  Ctrl+←/→ filter  ·  Enter open  ·  Esc closes menu",
   "search_action_open_folder": "Open folder in Explorer",

@@ -9,6 +9,7 @@ import { applyRefreshedIcons } from './iconRefresh';
 import { SETTINGS_TAB_IDS, SETTINGS_TABS, getVisibleSettingsTabs, nextSettingsTab, type SettingsTab } from './settingsTabs';
 import { createDefaultIndexerSettings, driveIndexCoverage, toggleIndexedDrive } from '../shared/indexerSettings';
 import { dropShortcutName } from '../shared/drop-target.ts';
+import { fileSearchBaseName, MAX_SYSTEM_SEARCH_QUERY_LENGTH, normalizeSystemSearchQuery } from '../shared/fileSearch';
 import { CyberLogo } from './components/CyberLogo';
 import { IndexerDriveButton } from './components/IndexerDriveButton';
 import {
@@ -53,6 +54,7 @@ import { AppIcon, preloadAppIcons } from './components/AppIcon';
 import { AppGrid } from './components/AppGrid';
 import { AppDrawer } from './components/AppDrawer';
 import { AppContextMenus } from './components/AppContextMenus';
+import { buildShortcutFromSearchResult, findSearchResultShortcut } from './searchResultApp';
 import { LeftSidebar } from './components/LeftSidebar';
 import { RightSidebar } from './components/RightSidebar';
 import { Taskbar } from './components/Taskbar';
@@ -527,6 +529,9 @@ export default function App() {
   const [systemSearchResults, setSystemSearchResults] = useState<Array<{ name: string; path: string; ext: string; type: 'app' | 'file' | 'folder'; icon?: string }>>([]);
   const [isSearchingSystem, setIsSearchingSystem] = useState(false);
   const [systemSearchError, setSystemSearchError] = useState('');
+  const [systemSearchRetry, setSystemSearchRetry] = useState(0);
+  const systemSearchListRef = useRef<HTMLDivElement>(null);
+  const systemSearchQuery = normalizeSystemSearchQuery(searchQuery);
 
   const [searchTypeFilter, setSearchTypeFilter] = useState<'all' | 'apps' | 'folders' | 'files'>(() => {
     const saved = localStorage.getItem('search_type_filter');
@@ -548,18 +553,12 @@ export default function App() {
 
   const SEARCH_TYPE_FILTERS = ['all', 'apps', 'folders', 'files'] as const;
 
-  const searchBaseName = (name: string) => {
-    // ".codex" / ".git" — no tratar el nombre completo como extensión
-    if (name.startsWith('.') && name.indexOf('.', 1) === -1) return name;
-    return name.replace(/\.[^.]+$/, '') || name;
-  };
-
   const searchTypeCounts = React.useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = systemSearchQuery;
     let all = 0, apps = 0, folders = 0, files = 0;
     for (const item of systemSearchResults) {
       const name = item.name.toLowerCase();
-      const base = searchBaseName(name);
+      const base = fileSearchBaseName(name);
       if (!name.includes(query) && !base.includes(query)) continue;
       all++;
       if (item.type === 'folder') folders++;
@@ -567,16 +566,16 @@ export default function App() {
       else files++;
     }
     return { all, apps, folders, files };
-  }, [systemSearchResults, searchQuery]);
+  }, [systemSearchResults, systemSearchQuery]);
 
   const displayedResults = React.useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = systemSearchQuery;
     const filtered = systemSearchResults.filter(item => {
       if (searchTypeFilter === 'folders' && item.type !== 'folder') return false;
       if (searchTypeFilter === 'apps' && item.type !== 'app') return false;
       if (searchTypeFilter === 'files' && item.type !== 'file') return false;
       const name = item.name.toLowerCase();
-      const base = searchBaseName(name);
+      const base = fileSearchBaseName(name);
       return name.includes(query) || base.includes(query);
     });
 
@@ -591,8 +590,8 @@ export default function App() {
     };
 
     filtered.sort((a, b) => {
-      const aName = searchBaseName(a.name);
-      const bName = searchBaseName(b.name);
+      const aName = fileSearchBaseName(a.name);
+      const bName = fileSearchBaseName(b.name);
       const cmp = aName.localeCompare(bName, intlLocale, { numeric: true, sensitivity: 'base' });
       if (cmp !== 0) {
         return searchSortOrder === 'asc' ? cmp : -cmp;
@@ -607,11 +606,14 @@ export default function App() {
     });
 
     return filtered;
-  }, [systemSearchResults, searchQuery, searchTypeFilter, searchSortOrder, intlLocale]);
+  }, [systemSearchResults, systemSearchQuery, searchTypeFilter, searchSortOrder, intlLocale]);
 
   useEffect(() => {
+    if (searchScope === 'system' && systemSearchListRef.current) {
+      systemSearchListRef.current.scrollTop = 0;
+    }
     setSystemSearchSelectedIndex(0);
-  }, [searchQuery, searchScope, searchTypeFilter, systemSearchResults, searchSortOrder]);
+  }, [systemSearchQuery, searchScope, searchTypeFilter, systemSearchResults, searchSortOrder, systemSearchRetry]);
 
   useEffect(() => {
     if (searchScope !== 'system' || displayedResults.length === 0) return;
@@ -620,33 +622,37 @@ export default function App() {
   }, [systemSearchSelectedIndex, displayedResults.length, searchScope]);
 
   useEffect(() => {
-    if (searchScope !== 'system' || !searchQuery.trim() || isTerminalOpen) {
+    if (searchScope !== 'system' || !systemSearchQuery || isTerminalOpen) {
       setSystemSearchResults([]);
       setSystemSearchError('');
+      setIsSearchingSystem(false);
       return;
     }
 
     let active = true;
-    const trimmed = searchQuery.trim();
+    let requested = false;
+    let settled = false;
+    const query = systemSearchQuery;
     // Queries de 1 carácter son caras: esperar un poco más por si el usuario sigue escribiendo
-    const debounceMs = trimmed.length <= 1 ? 280 : 120;
+    const debounceMs = query.length <= 1 ? 280 : 120;
 
     const delayDebounce = setTimeout(async () => {
       setIsSearchingSystem(true);
       setSystemSearchError('');
+      requested = true;
       try {
         if (isElectron) {
-          const results = await window.electronAPI!.searchSystemFiles(searchQuery);
+          const results = await window.electronAPI!.searchSystemFiles(query);
           if (active) {
             setSystemSearchResults(results || []);
           }
         } else {
           if (active) {
             setSystemSearchResults([
-              { name: `Documento_${searchQuery}.pdf`, path: `C:\\Users\\Mock\\Documents\\Documento_${searchQuery}.pdf`, ext: '.pdf', type: 'file' },
-              { name: `Carpeta_${searchQuery}`, path: `C:\\Users\\Mock\\Downloads\\Carpeta_${searchQuery}`, ext: '', type: 'folder' },
-              { name: `Aplicacion_${searchQuery}.exe`, path: `C:\\Program Files\\Aplicacion_${searchQuery}.exe`, ext: '.exe', type: 'app' },
-              { name: `App_${searchQuery}.lnk`, path: `C:\\Users\\Mock\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\App_${searchQuery}.lnk`, ext: '.lnk', type: 'app' },
+              { name: `Documento_${query}.pdf`, path: `C:\\Users\\Mock\\Documents\\Documento_${query}.pdf`, ext: '.pdf', type: 'file' },
+              { name: `Carpeta_${query}`, path: `C:\\Users\\Mock\\Downloads\\Carpeta_${query}`, ext: '', type: 'folder' },
+              { name: `Aplicacion_${query}.exe`, path: `C:\\Program Files\\Aplicacion_${query}.exe`, ext: '.exe', type: 'app' },
+              { name: `App_${query}.lnk`, path: `C:\\Users\\Mock\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\App_${query}.lnk`, ext: '.lnk', type: 'app' },
             ]);
           }
         }
@@ -657,6 +663,7 @@ export default function App() {
           setSystemSearchError(t('search_system_failed'));
         }
       } finally {
+        settled = true;
         if (active) {
           setIsSearchingSystem(false);
         }
@@ -666,8 +673,12 @@ export default function App() {
     return () => {
       active = false;
       clearTimeout(delayDebounce);
+      // An empty query cancels any in-flight main-process search/icon work.
+      if (isElectron && requested && !settled) {
+        void window.electronAPI!.searchSystemFiles('').catch(() => {});
+      }
     };
-  }, [searchQuery, searchScope, isTerminalOpen, t]);
+  }, [systemSearchQuery, searchScope, isTerminalOpen, t, systemSearchRetry]);
 
 
 
@@ -906,6 +917,7 @@ export default function App() {
     status: 'OFFLINE',
     totalFiles: 0
   });
+  const previousIndexerStatusRef = useRef(indexerStats.status);
   const [systemDrives, setSystemDrives] = useState<string[]>([]);
 
   // --- Scheduled Auto Backup State ---
@@ -1014,6 +1026,38 @@ export default function App() {
       if (v?.app) setSettingsAppVersion(v.app);
     }).catch(() => {});
   }, [isSettingsOpen]);
+
+  useEffect(() => {
+    if (!isElectron || searchScope !== 'system') return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const stats = await window.electronAPI!.getIndexerStats();
+        if (!cancelled && stats) {
+          setIndexerStats(prev => prev.status === stats.status && prev.totalFiles === stats.totalFiles ? prev : stats);
+        }
+      } catch (err) {
+        console.error('Error fetching indexer stats:', err);
+      }
+    };
+    void refresh();
+    if (indexerStats.status === 'ONLINE') {
+      return () => { cancelled = true; };
+    }
+    const interval = setInterval(refresh, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [searchScope, indexerStats.status]);
+
+  useEffect(() => {
+    const previous = previousIndexerStatusRef.current;
+    previousIndexerStatusRef.current = indexerStats.status;
+    if (searchScope === 'system' && previous !== 'ONLINE' && indexerStats.status === 'ONLINE') {
+      setSystemSearchRetry(value => value + 1);
+    }
+  }, [indexerStats.status, searchScope]);
 
   useEffect(() => {
     if (!isSettingsOpen) return;
@@ -5147,6 +5191,8 @@ export default function App() {
   );
 
   const isFavoritesVisible = !searchQuery && activeCategory === 'all' && favorites.length > 0 && !isFavoritesCollapsed;
+  const isSystemIndexBuilding = searchScope === 'system' && indexerStats.status === 'INDEXING';
+  const isSystemIndexerDisabled = searchScope === 'system' && indexerSettings.enabled === false;
   const isAnyModalOpen = isOnboardingOpen || isCyberBotPromptOpen || isCommandPaletteOpen || isSettingsOpen || isAboutOpen || isShortcutsOpen || !!editingApp || isAddingApp || !!missingShortcut || isRecordingShortcut || isRecordingCyberBotShortcut || isRecordingAppShortcut || isClockHUDOpen || isSystemHUDOpen || isStorageHUDOpen || !!editingCategory || isAddingCategory || !!categoryToDelete || !!appToDelete || !!confirmResetType || isMoreMenuOpen || isToolsMenuOpen || !!backupToRestore || !!backupToDelete || isFactoryResetModalOpen || isStoreImporterOpen || isPowerMenuOpen || !!powerConfirmAction;
 
   // While any modal or blocking overlay is open, block hide-on-blur (separate from native dialogs).
@@ -6908,6 +6954,7 @@ export default function App() {
 
   const contextMenusScope = {
     appContextMenuRef,
+    apps,
     categories,
     categoryContextMenu,
     categoryContextMenuRef,
@@ -6918,6 +6965,7 @@ export default function App() {
     footerContextMenu,
     footerContextMenuRef,
     getCatDisplayName,
+    getUncategorizedStorageName,
     handleLaunchExternalItem,
     handleRefreshSingleAppIcon,
     handleRemoveSingleRecent,
@@ -7272,6 +7320,7 @@ export default function App() {
                   placeholder={t('search_placeholder')}
                   aria-label={t(searchScope === 'system' ? 'search_guide_system' : 'search_guide_launcher')}
                   value={searchQuery}
+                  maxLength={searchScope === 'system' ? MAX_SYSTEM_SEARCH_QUERY_LENGTH : undefined}
               onFocus={() => {
                 setKeyboardNav(null);
                 if (isTerminalOpen) setIsTerminalOpen(false);
@@ -7421,7 +7470,7 @@ export default function App() {
 
                 const inSystemResults =
                   searchScope === 'system' &&
-                  searchQuery.trim() !== '' &&
+                  systemSearchQuery !== '' &&
                   displayedResults.length > 0;
 
                 if (inSystemResults) {
@@ -7559,7 +7608,7 @@ export default function App() {
           ref={scrollContainerRef} 
           data-cyberbot-obstacle={isTerminalOpen ? 'bounds' : undefined}
           className={`flex-1 ${isTerminalOpen ? 'px-4 pb-4' : 'launcher-content pb-8'} custom-scrollbar relative z-10 flex flex-col min-h-0 ${
-            (searchScope === 'system' && searchQuery.trim() !== '') || isTerminalOpen
+            (searchScope === 'system' && systemSearchQuery !== '') || isTerminalOpen
               ? 'overflow-hidden' 
               : 'overflow-y-auto'
           }`}
@@ -7570,7 +7619,7 @@ export default function App() {
               onCwdChange={setConsoleCwd}
               onClose={closeTerminal}
               t={t} />
-          ) : (searchScope === 'system' && searchQuery.trim() !== '') ? (
+          ) : (searchScope === 'system' && systemSearchQuery !== '') ? (
             <div className="flex-1 flex flex-col pt-4 select-none min-h-0 overflow-hidden">
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5 mb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -7578,7 +7627,7 @@ export default function App() {
                   <span className="text-xs font-cyber font-bold text-emerald-400 tracking-wider">{t('search_results_title')}</span>
                 </div>
                 <div className="text-[11px] text-slate-400 font-cyber">
-                  {isSearchingSystem
+                  {isSearchingSystem || (isSystemIndexBuilding && displayedResults.length === 0)
                     ? t('search_results_searching')
                     : t('search_results_matches', { count: displayedResults.length.toString() })}
                 </div>
@@ -7643,7 +7692,7 @@ export default function App() {
 
                 {/* Preloader & Botón de Ordenamiento Unificado (igual al panel principal) */}
                 <div className="flex items-center gap-2 shrink-0">
-                  {isSearchingSystem && (
+                  {(isSearchingSystem || isSystemIndexBuilding) && (
                     <div className="flex items-center gap-1.5 text-emerald-400/90 px-1" aria-live="polite">
                       <div className="w-3.5 h-3.5 border-2 border-emerald-500/25 border-t-emerald-400 rounded-full animate-spin shrink-0" />
                       <span className="text-[11px] font-cyber tracking-wider whitespace-nowrap animate-pulse hidden sm:inline">
@@ -7676,24 +7725,35 @@ export default function App() {
                 {t('search_nav_hint')}
               </div>
 
-              {isSearchingSystem && displayedResults.length === 0 ? (
+              {(isSearchingSystem || isSystemIndexBuilding) && displayedResults.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-500 space-y-3">
                   <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
-                  <span className="text-xs font-cyber animate-pulse">{t('search_indexing')}</span>
+                  <span className="text-xs font-cyber animate-pulse">
+                    {isSystemIndexBuilding && !isSearchingSystem ? t('idx_engine_indexing') : t('search_indexing')}
+                  </span>
                 </div>
               ) : systemSearchError ? (
                 <div role="alert" className="flex flex-1 flex-col items-center justify-center py-20 text-red-300 space-y-2">
                   <AlertTriangle className="w-7 h-7" aria-hidden="true" />
                   <span className="text-xs font-cyber text-center">{systemSearchError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSystemSearchRetry(value => value + 1)}
+                    className="px-3 py-1.5 rounded-lg border border-red-400/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 text-[11px] font-cyber"
+                  >
+                    {t('search_retry')}
+                  </button>
                 </div>
               ) : displayedResults.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-20 text-slate-500 space-y-2">
                   <Search className="w-8 h-8 text-slate-600 border border-dashed border-slate-700 p-1.5 rounded-lg" />
-                  <span className="text-xs font-cyber">{t('search_results_empty')}</span>
-                  <span className="text-[11px] font-sans text-slate-500">{t('search_results_empty_hint')}</span>
+                  <span className="text-xs font-cyber">{isSystemIndexerDisabled ? t('notif_indexer_disabled') : t('search_results_empty')}</span>
+                  <span className="text-[11px] font-sans text-slate-500">
+                    {isSystemIndexerDisabled ? t('search_indexer_disabled_hint') : t('search_results_empty_hint')}
+                  </span>
                 </div>
               ) : (
-                <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2.5">
+                <div ref={systemSearchListRef} className="flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-2.5">
                   {displayedResults.map((item, index) => {
                     const isSelected = index === systemSearchSelectedIndex;
                     const isContextActive = systemContextMenu?.item?.path === item.path;
@@ -7705,7 +7765,7 @@ export default function App() {
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.15, delay: Math.min(index * 0.02, 0.2) }}
-                      key={`${item.path}-${index}`}
+                      key={item.path}
                       data-search-result-index={index}
                       onClick={() => {
                         void handleLaunchExternalItem(item);
@@ -7741,7 +7801,7 @@ export default function App() {
                           isHighlighted ? 'border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.2)]' : 'border-white/10 group-hover:border-emerald-500/30'
                         }`}>
                           {item.icon ? (
-                            <img src={item.icon} alt={displayName} className="w-7 h-7 object-contain" />
+                            <img src={item.icon} alt="" className="w-7 h-7 object-contain" />
                           ) : item.type === 'folder' ? (
                             <Folder className="w-5 h-5 text-amber-400/80 group-hover:text-amber-400 group-hover:scale-105 transition-all duration-300" />
                           ) : item.type === 'app' ? (
@@ -7806,17 +7866,17 @@ export default function App() {
                             aria-label={t('search_action_add_launcher')}
                             onClick={(e) => {
                               e.stopPropagation();
-                              const newApp = {
-                                id: Date.now(),
-                                name: item.name.replace(/\.[^/.]+$/, ""),
-                                path: item.path,
-                                icon: item.icon || '',
-                                category: 'all',
-                                shortcut: '',
-                                isAdmin: false,
-                                isFavorite: false,
-                              };
-                              setApps(prev => [...prev, newApp]);
+                              const existing = findSearchResultShortcut(apps, item);
+                              const newId = existing?.id ?? Date.now();
+                              if (!existing) {
+                                const newApp = {
+                                  ...buildShortcutFromSearchResult(item, getUncategorizedStorageName(), newId),
+                                  icon: 'Package',
+                                };
+                                setApps(prev => [...prev, newApp]);
+                              }
+                              setActiveCategory(ALL_CATEGORY_ID);
+                              setNewlyAddedAppId(newId);
                               setSearchQuery('');
                               setSearchScope('cyber');
                             }}
