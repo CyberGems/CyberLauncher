@@ -1259,6 +1259,24 @@ export default function App() {
     (target: unknown) => isWindowsPlatform && isAdminLaunchTargetSupported(target, adminSupportByPath),
     [isWindowsPlatform, adminSupportByPath],
   );
+  // Drop stale elevation flags Windows cannot honor (folders, URI targets and
+  // packaged apps without allowElevation) once their capability is known.
+  useEffect(() => {
+    if (!isWindowsPlatform) return;
+    setApps(prev => {
+      let changed = false;
+      const next = prev.map(app => {
+        if (!app.isAdmin) return app;
+        const target = typeof app.path === 'string' ? app.path.trim() : '';
+        if (!target) return app;
+        if (isPackagedAppTarget(target) && !(target in adminSupportByPath)) return app;
+        if (isAdminLaunchTargetSupported(target, adminSupportByPath)) return app;
+        changed = true;
+        return { ...app, isAdmin: false };
+      });
+      return changed ? next : prev;
+    });
+  }, [apps, adminSupportByPath, isWindowsPlatform]);
   const [isResolvingIcon, setIsResolvingIcon] = useState(false);
   const [browseDropdownOpen, setBrowseDropdownOpen] = useState(false);
   const [lastBrowseMode, setLastBrowseMode] = useState<'file' | 'folder'>(() => {
@@ -5859,7 +5877,7 @@ export default function App() {
         label: app.name,
         description: app.category ? getAppCategoryLabel(app.category) : undefined,
         keywords: `${app.name} ${app.path || ''} ${app.arguments || ''}`,
-        icon: <AppIcon app={app} className="w-5 h-5 rounded object-contain shrink-0" />,
+        icon: <AppIcon app={app} adminLabel={t('app_admin_badge')} className="w-5 h-5 rounded object-contain shrink-0" />,
         onSelect: () => {
           handleLaunchApp(app);
         },
@@ -8145,7 +8163,7 @@ export default function App() {
                           } transition-[border-color,background-color,transform,opacity] duration-150 ease-out`}
                         >
                           <div className={`absolute inset-0 bg-current ${isFavContextActive ? 'opacity-[0.08]' : 'opacity-0 group-hover:opacity-[0.05]'} rounded-2xl transition-opacity duration-100 pointer-events-none`} />
-                          <AppIcon app={app} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
+                          <AppIcon app={app} adminLabel={t('app_admin_badge')} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
                           {isFavLaunching && (
                             <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/30 pointer-events-none">
                               <LoaderCircle className="w-4 h-4 animate-spin text-cyan-300" />
@@ -9070,7 +9088,7 @@ export default function App() {
             onLaunchApp={(app) => {
               void handleLaunchApp(app);
             }}
-            renderAppIcon={(app, className) => <AppIcon app={app} className={className} />}
+            renderAppIcon={(app, className) => <AppIcon app={app} adminLabel={t('app_admin_badge')} className={className} />}
             onOpenSystemHUD={() => setIsSystemHUDOpen(true)}
             onOpenStorageHUD={() => setIsStorageHUDOpen(true)}
             onOpenClockHUD={() => setIsClockHUDOpen(true)}

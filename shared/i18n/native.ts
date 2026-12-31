@@ -54,6 +54,7 @@ export function trayMenuLabels(language: LanguageCode) {
     native_menu_about: translate(language, 'native_menu_about'),
     native_menu_updates: translate(language, 'native_menu_updates'),
     native_menu_viewAllSuite: translate(language, 'native_menu_viewAllSuite'),
+    app_admin_title: translate(language, 'app_admin_title'),
   };
 }
 export function trayPinLabels(language: LanguageCode) {

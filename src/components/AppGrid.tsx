@@ -433,6 +433,7 @@ export function AppGrid({
                           </span>
                         ) : (
                           <AppIcon app={app}
+                            adminLabel={t('app_admin_badge')}
                             broken={brokenAppIds.has(app.id)}
                             brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
                             className={app.color}
@@ -465,6 +466,7 @@ export function AppGrid({
                           </span>
                         ) : (
                           <AppIcon app={app}
+                            adminLabel={t('app_admin_badge')}
                             broken={brokenAppIds.has(app.id)}
                             brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
                             className={`flex-shrink-0 ${app.color}`}

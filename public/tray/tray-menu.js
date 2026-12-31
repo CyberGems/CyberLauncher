@@ -2,6 +2,7 @@
 
 const ICONS = {
   star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
   bot: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4M10 4h4M8 13v2m8-2v2"/></svg>',
   window: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="10" y1="4" x2="10" y2="8"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="6" y1="4" x2="6" y2="8"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
@@ -275,6 +276,36 @@ function makeItem(def) {
   return btn;
 }
 
+function makeRecentAdminButton(recent) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('role', 'menuitem');
+  btn.className = 'item item-admin-action';
+  btn.setAttribute('aria-label', t('app_admin_title'));
+  btn.dataset.tooltip = t('app_admin_title');
+  const ico = document.createElement('span');
+  ico.className = 'item-admin-ico';
+  ico.innerHTML = ICONS.shield;
+  btn.appendChild(ico);
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelFlyoutTimers();
+    setActiveFlyout(null);
+    const api = getApi();
+    if (api && api.action) api.action('launch-recent-admin', recent);
+  });
+  return btn;
+}
+
+function makeRecentRow(recent, def) {
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.appendChild(makeItem(def));
+  if (recent && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));
+  return row;
+}
+
 function renderHead() {
   headEl.replaceChildren();
   headDividerEl.style.display = 'block';
@@ -414,7 +445,7 @@ function renderMainView() {
           iconSrc = `local-resource:///${iconSrc.replace(/\\/g, '/')}`;
         }
         items.push(
-          makeItem({
+          makeRecentRow(r, {
             action: 'launch-recent',
             payload: r,
             img: iconSrc || undefined,
@@ -573,7 +604,7 @@ function renderRecentsFlyout() {
       }
       const num = i + 1;
       const shortcutKey = num === 10 ? '0' : String(num);
-      return makeItem({
+      return makeRecentRow(r, {
         action: 'launch-recent',
         payload: r,
         img: iconSrc || undefined,
