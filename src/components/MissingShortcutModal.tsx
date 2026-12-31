@@ -4,6 +4,7 @@ import { AlertTriangle, FolderSearch, Store, Trash2, X } from 'lucide-react';
 import Tooltip from '../Tooltip';
 import type { TranslationKey } from '../locales';
 import { useDialogFocusTrap } from './useDialogFocusTrap';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 
 export interface MissingShortcutModalProps {
   isOpen: boolean;
@@ -60,7 +61,7 @@ export const MissingShortcutModal: React.FC<MissingShortcutModalProps> = ({
         >
           <div className="flex items-center justify-between border-b border-amber-500/20 bg-amber-500/[0.07] px-5 py-4">
             <h2 id="missing-shortcut-title" className="flex items-center gap-2.5 text-base font-semibold text-amber-300">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <AlertTriangle className={`h-5 w-5 shrink-0 ${BADGE_ICON_CLASSES.missing}`} strokeWidth={2} />
               {variant === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
             </h2>
             <Tooltip label={t('confirm_reset_btn_cancel')} placement="bottom">
