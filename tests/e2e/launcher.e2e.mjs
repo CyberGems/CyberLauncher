@@ -1415,6 +1415,42 @@ async function main() {
         assert.notEqual(sw.checkStroke, sw.thumbBackground, 'checked switch mark must contrast with its thumb');
       }
     }
+    await settings.getByRole('tab', { name: locale.tab_general, exact: true }).click();
+    const hotspotButtons = settings.locator('.cl-hotspot-corner');
+    await hotspotButtons.first().waitFor({ state: 'visible', timeout: 5000 });
+    const initialHotspots = await hotspotButtons.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-pressed')),
+    );
+    const activatedHotspot = !initialHotspots.includes('true');
+    if (activatedHotspot) {
+      await hotspotButtons.first().click();
+      await waitFor(
+        async () => (await hotspotButtons.first().getAttribute('aria-pressed')) === 'true',
+        'hotspot corner activated for the Light check',
+        5000,
+      );
+    }
+    const activeHotspots = await hotspotButtons.evaluateAll((buttons) =>
+      buttons
+        .filter((button) => button.getAttribute('aria-pressed') === 'true')
+        .map((button) => ({
+          button: getComputedStyle(button).boxShadow,
+          dot: button.firstElementChild ? getComputedStyle(button.firstElementChild).boxShadow : '',
+        })),
+    );
+    assert.ok(activeHotspots.length >= 1, 'expected an active hotspot corner');
+    for (const hotspot of activeHotspots) {
+      assert.equal(hasVisibleBoxShadow(hotspot.button), false, `Light hotspot corners must not draw a halo: ${hotspot.button}`);
+      assert.equal(hasVisibleBoxShadow(hotspot.dot), false, `Light hotspot dots must not glow: ${hotspot.dot}`);
+    }
+    if (activatedHotspot) {
+      await hotspotButtons.first().click();
+      await waitFor(
+        async () => (await hotspotButtons.first().getAttribute('aria-pressed')) === 'false',
+        'hotspot corner restored after the Light check',
+        5000,
+      );
+    }
     log('surface themes applied through the settings panel');
 
     await page.keyboard.press('Escape');
@@ -1474,18 +1510,77 @@ async function main() {
     const lightHalos = await page.evaluate(() => {
       const chips = [...document.querySelectorAll('[data-resource-badge="true"]')];
       const indicator = document.querySelector('[data-taskbar-indicator] > div');
+      const sidebar = document.querySelector('aside:not(.launcher-right-sidebar)');
+      const currentCategory = sidebar?.querySelector('button[aria-current="true"]');
+      const sidebarDots = [...(sidebar?.querySelectorAll('.cl-sidebar-dot') ?? [])];
+      const sidebarIndicator = sidebar?.querySelector('.cl-sidebar-indicator');
+      const rootStyle = getComputedStyle(document.documentElement);
       return {
         chipShadows: chips.map((chip) => getComputedStyle(chip).boxShadow),
+        chips: chips.map((chip) => ({
+          tone: chip.getAttribute('data-resource-tone'),
+          color: getComputedStyle(chip).color,
+          background: getComputedStyle(chip).backgroundColor,
+          border: getComputedStyle(chip).borderTopColor,
+        })),
         indicatorShadow: indicator ? getComputedStyle(indicator).boxShadow : null,
+        currentCategoryShadow: currentCategory ? getComputedStyle(currentCategory).boxShadow : null,
+        sidebarDotShadows: sidebarDots.map((dot) => getComputedStyle(dot).boxShadow),
+        sidebarIndicatorShadow: sidebarIndicator ? getComputedStyle(sidebarIndicator).boxShadow : null,
+        accentGlow: rootStyle.getPropertyValue('--cl-accent-glow').trim(),
+        amberGlow: rootStyle.getPropertyValue('--cl-check-amber-glow').trim(),
       };
     });
     assert.ok(lightHalos.chipShadows.length >= 2, 'expected system resource chips in the header');
     for (const shadow of lightHalos.chipShadows) {
       assert.equal(hasVisibleBoxShadow(shadow), false, `Light resource chips must not draw a halo: ${shadow}`);
     }
+    assert.equal(lightHalos.accentGlow, 'transparent', 'Light accent glow token must be disabled');
+    assert.equal(lightHalos.amberGlow, 'transparent', 'Light amber checkbox glow token must be disabled');
+    const normalChip = lightHalos.chips.find((chip) => chip.tone === 'normal') ?? lightHalos.chips[0];
+    assert.equal(normalChip.color, 'rgb(21, 94, 117)', 'Light normal resource chip ink must use accent-strong');
+    assert.notEqual(normalChip.background, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible tint');
+    assert.notEqual(normalChip.border, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible border');
+    const warningChip = lightHalos.chips.find((chip) => chip.tone === 'warning');
+    if (warningChip) {
+      assert.equal(warningChip.color, 'rgb(146, 64, 14)', 'Light warning resource chip ink must use amber-700');
+    }
     assert.ok(lightHalos.indicatorShadow !== null, 'the taskbar indicator must be rendered');
     assert.equal(hasVisibleBoxShadow(lightHalos.indicatorShadow), false,
       `Light taskbar indicator must not glow: ${lightHalos.indicatorShadow}`);
+    assert.ok(lightHalos.sidebarDotShadows.length >= 2, 'expected sidebar indicator dots');
+    for (const shadow of lightHalos.sidebarDotShadows) {
+      assert.equal(hasVisibleBoxShadow(shadow), false, `Light sidebar dots must not glow: ${shadow}`);
+    }
+    assert.ok(lightHalos.currentCategoryShadow !== null, 'expected an active sidebar category');
+    assert.equal(lightHalos.currentCategoryShadow.includes('0px 0px 8px'), false,
+      'Light active sidebar category must not keep its glow');
+    assert.equal(lightHalos.currentCategoryShadow.includes('0px 0px 12px'), false,
+      'Light active sidebar category context state must not keep its glow');
+    if (lightHalos.sidebarIndicatorShadow !== null) {
+      assert.equal(hasVisibleBoxShadow(lightHalos.sidebarIndicatorShadow), false,
+        `Light sidebar indicator bar must not glow: ${lightHalos.sidebarIndicatorShadow}`);
+    }
+    await page.keyboard.press('Control+t');
+    const clockHud = page.locator('[role="dialog"][aria-labelledby="clock-hud-title"]');
+    await clockHud.waitFor({ state: 'visible', timeout: 10000 });
+    const clockWatermark = await clockHud.evaluate((dialog) => {
+      const svg = [...dialog.querySelectorAll('svg')].find((node) => node.getAttribute('viewBox') === '0 0 1164 1164');
+      const fills = svg ? [...svg.querySelectorAll('path')].map((path) => getComputedStyle(path).fill) : [];
+      return {
+        hasVector: Boolean(svg),
+        hasRaster: Boolean(dialog.querySelector('image')),
+        fills,
+        hasBaseTile: fills.includes('rgb(26, 36, 48)'),
+      };
+    });
+    assert.equal(clockWatermark.hasVector, true, 'analog clock watermark must use the inline SVG BrandIcon');
+    assert.equal(clockWatermark.hasRaster, false, 'analog clock watermark must not use the raster icon');
+    assert.equal(clockWatermark.hasBaseTile, false, 'analog clock watermark must omit the dark icon base tile');
+    assert.ok(clockWatermark.fills.includes('rgb(25, 147, 173)'),
+      'analog clock watermark must inherit the Light brand accent from theme tokens');
+    await page.keyboard.press('Escape');
+    await clockHud.waitFor({ state: 'hidden', timeout: 5000 });
     const lightMenu = page.getByRole('menu', { name: locale.ctx_menu_label });
     const favoriteCard = page.locator('[data-fav-card="true"]').first();
     await favoriteCard.click({ button: 'right' });
@@ -1556,6 +1651,9 @@ async function main() {
       'true',
       'a fresh profile must start the terminal in PowerShell',
     );
+    const terminalShadow = await terminal.evaluate((element) => getComputedStyle(element).boxShadow);
+    assert.ok(terminalShadow.includes('10px 22px'), 'Light terminal frame must use the reduced shadow');
+    assert.equal(terminalShadow.includes('50px'), false, 'Light terminal frame must not use shadow-2xl');
     // Wait for the shell to be ready and for its prompt before typing, or the
     // keystrokes are lost. Fail fast if the shell exits instead of starting.
     const shellState = await page.waitForFunction(

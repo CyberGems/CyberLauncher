@@ -273,7 +273,7 @@ function ResourceBadge({ icon: Icon, label, usage, value, tone, shortcut, onClic
     <>
       <Tooltip label={<><span>{label}</span><span className="text-slate-300">{usage}</span><kbd className="tooltip-shortcut">{shortcut}</kbd></>}
         placement="bottom" showOnFocus>
-        <button type="button" data-resource-badge="true" aria-label={label} aria-describedby={usageId} aria-keyshortcuts={shortcut.replace('Ctrl', 'Control')}
+        <button type="button" data-resource-badge="true" data-resource-tone={tone} aria-label={label} aria-describedby={usageId} aria-keyshortcuts={shortcut.replace('Ctrl', 'Control')}
           onClick={onClick}
           className={`group flex items-center gap-1 shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 text-slate-900 rounded-lg border border-transparent cursor-pointer transition-[background-color,box-shadow,border-color,transform] duration-300 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${resourceBadgeTone[tone]}`}>
           <Icon aria-hidden="true" className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:scale-115 group-hover:rotate-12" />
@@ -356,7 +356,7 @@ const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasks
           ))}
         </span>
         {activeTasksCount > 0 && (
-          <span className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.4)] animate-pulse ml-0.5">
+          <span data-active-tasks-badge="true" className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.4)] animate-pulse ml-0.5">
             <Timer aria-hidden="true" className="w-3 h-3 text-cyan-400" />
             <span>{activeTasksCount}</span>
           </span>
@@ -386,7 +386,7 @@ const FooterDateTime = React.memo(({ locale, title, onClick, activeTasksCount = 
           {timeStr}
         </span>
         {activeTasksCount > 0 && (
-          <span className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.3)] animate-pulse">
+          <span data-active-tasks-badge="true" className="flex items-center gap-1 text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.3)] animate-pulse">
             <Timer className="w-2.5 h-2.5 text-cyan-400" />
             <span>{activeTasksCount}</span>
           </span>
