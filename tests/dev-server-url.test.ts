@@ -36,3 +36,62 @@ test('the development watcher keeps source files but excludes Windows installer 
   assert.ok(watched().some(p => p.endsWith('/src')), 'Application source must still be watched');
   assert.equal(watched().some(p => p.includes('/release')), false, 'Packaging executables must never be watched');
 });
+
+test('every tsx test runner loads the tsconfig real-path preload before tsx', async () => {
+  const fs = await import('node:fs');
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  const tsxScripts = Object.entries<string>(pkg.scripts).filter(([, command]) => command.includes('--import tsx'));
+  assert.ok(tsxScripts.length >= 10, `expected tsx test scripts, found ${tsxScripts.length}`);
+  for (const [name, command] of tsxScripts) {
+    const preloadIndex = command.indexOf('./scripts/tsx-tsconfig.mjs');
+    assert.ok(preloadIndex >= 0, `${name} must preload scripts/tsx-tsconfig.mjs`);
+    assert.ok(preloadIndex < command.indexOf('--import tsx'), `${name} must load tsx-tsconfig before tsx`);
+  }
+  const smoke = fs.readFileSync('scripts/smoke.mjs', 'utf8');
+  const invocations = smoke.split('\n').filter(line => line.includes("'--import', 'tsx'"));
+  assert.ok(invocations.length >= 3, 'smoke tsx invocations not found');
+  for (const line of invocations) {
+    const preloadIndex = line.indexOf("'./scripts/tsx-tsconfig.mjs'");
+    assert.ok(preloadIndex >= 0, 'smoke tsx invocation must preload scripts/tsx-tsconfig.mjs');
+    assert.ok(preloadIndex < line.indexOf("'tsx'"), 'smoke must load tsx-tsconfig before tsx');
+  }
+});
+
+test('the tsx preload keeps JSX working when tests run through a directory junction', async t => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const repoRoot = fs.realpathSync(path.resolve('.'));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cyberlauncher-tsx-junction-'));
+  const link = path.join(temp, 'repo');
+  fs.symlinkSync(repoRoot, link, process.platform === 'win32' ? 'junction' : 'dir');
+  t.after(() => {
+    try {
+      if (process.platform === 'win32') fs.rmdirSync(link);
+      else fs.unlinkSync(link);
+    } catch { /* already removed */ }
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+  const env = { ...process.env };
+  delete env.TSX_TSCONFIG_PATH;
+  const probe = spawnSync(process.execPath, ['--import', './scripts/tsx-tsconfig.mjs', '-e', 'console.log(process.env.TSX_TSCONFIG_PATH)'], {
+    cwd: link,
+    env,
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.equal(probe.stdout.trim(), fs.realpathSync(path.join(repoRoot, 'tsconfig.json')));
+  const child = spawnSync(process.execPath, [
+    '--import', './scripts/tsx-tsconfig.mjs',
+    '--import', 'tsx',
+    '--test', 'tests/accessible-names.test.ts',
+  ], {
+    cwd: link,
+    env,
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  assert.equal(child.status, 0, child.stderr || child.stdout);
+});
