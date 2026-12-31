@@ -9,6 +9,33 @@ function getApi() {
 }
 
 const rootEl = document.getElementById('root');
+const stageEl = document.querySelector('.tray-pin-anim-stage');
+
+/** Hold the choreography until the app icon is decoded, then let it start
+    from the top so the first run never shows an empty source cell. */
+function warmAnimationIcon() {
+  if (!stageEl) return;
+  let settled = false;
+  const markReady = () => {
+    if (settled) return;
+    settled = true;
+    stageEl.classList.add('is-ready');
+  };
+  if (typeof Image === 'undefined') {
+    markReady();
+    return;
+  }
+  const probe = new Image();
+  probe.onload = markReady;
+  probe.onerror = markReady;
+  probe.src = '../icon.png';
+  if (typeof probe.decode === 'function') {
+    probe.decode().then(markReady).catch(markReady);
+  }
+  setTimeout(markReady, 1500);
+}
+
+warmAnimationIcon();
 const cardWrapEl = document.getElementById('cardWrap');
 const tailSvgEl = document.getElementById('tailSvg');
 const titleEl = document.getElementById('title');
