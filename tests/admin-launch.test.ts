@@ -16,6 +16,8 @@ import {
   resolvePackagedAppInfos,
 } from '../electron/packaged-app';
 import { AppIcon } from '../src/components/AppIcon';
+import { AppBadgeStack, appBadgeTooltipRows, buildAppBadges } from '../src/components/AppBadges';
+import { normalizeTrayRecentItems } from '../shared/trayRecents';
 import { LANGUAGES } from '../shared/i18n/languages';
 import { trayMenuLabels } from '../shared/i18n/native';
 
@@ -203,18 +205,77 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
   assert.ok(unlabeled.includes('aria-hidden="true"'));
 });
 
-test('every AppIcon call site passes the localized admin badge label', () => {
-  let total = 0;
-  for (const file of ['src/App.tsx', 'src/components/AppGrid.tsx', 'src/components/Taskbar.tsx', 'src/components/RightSidebar.tsx']) {
-    const source = readFileSync(file, 'utf8');
-    const tags = source.match(/<AppIcon\b[\s\S]*?\/>/g) ?? [];
-    assert.ok(tags.length > 0, `${file} has no AppIcon call sites`);
-    for (const tag of tags) {
-      total += 1;
-      assert.ok(tag.includes("adminLabel={t('app_admin_badge')}"), `${file} has an AppIcon without adminLabel`);
-    }
+test('cards stack badges vertically with icons and details, and compact icons keep the admin label', () => {
+  const labels = {
+    favorite: 'In favorites',
+    admin: 'Runs as administrator',
+    missing: 'Destination not found',
+    missingUwp: 'Microsoft Store app not found',
+  };
+  assert.deepEqual(
+    buildAppBadges({ isFavorite: true, isAdmin: true, missing: null }, labels).map((badge) => badge.id),
+    ['favorite', 'admin'],
+  );
+  assert.deepEqual(
+    buildAppBadges({ isAdmin: true }, labels).map((badge) => badge.id),
+    ['admin'],
+  );
+  assert.deepEqual(
+    buildAppBadges({ isFavorite: true, missing: 'normal' }, labels).map((badge) => badge.id),
+    ['favorite', 'missing'],
+  );
+  assert.deepEqual(buildAppBadges({}, labels), []);
+
+  const twoBadges = renderToStaticMarkup(
+    React.createElement(AppBadgeStack, {
+      badges: buildAppBadges({ isFavorite: true, isAdmin: true }, labels),
+    }),
+  );
+  assert.ok(twoBadges.includes('data-app-badge-stack="true"'));
+  assert.ok(twoBadges.includes('flex-col'));
+  assert.ok(twoBadges.includes('top-[8px]'));
+  assert.ok(twoBadges.indexOf('data-app-badge="favorite"') < twoBadges.indexOf('data-app-badge="admin"'));
+  assert.ok(twoBadges.includes('aria-label="In favorites"'));
+  assert.ok(twoBadges.includes('aria-label="Runs as administrator"'));
+
+  const singleAdmin = renderToStaticMarkup(
+    React.createElement(AppBadgeStack, { badges: buildAppBadges({ isAdmin: true }, labels) }),
+  );
+  assert.ok(singleAdmin.includes('data-app-badge="admin"'));
+  assert.equal(singleAdmin.includes('data-app-badge="favorite"'), false);
+
+  const gridSource = readFileSync('src/components/AppGrid.tsx', 'utf8');
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.ok(gridSource.includes('buildAppBadges({'));
+  assert.ok(gridSource.includes('<AppBadgeStack'));
+  assert.ok(gridSource.includes('rows={badgeRows}'));
+  assert.ok(gridSource.includes('showAdminBadge={false}'));
+  assert.ok(gridSource.includes('showBrokenBadge={false}'));
+  assert.ok(appSource.includes('<AppBadgeStack badges={favBadges}'));
+
+  const compact = ['src/App.tsx', 'src/components/Taskbar.tsx', 'src/components/RightSidebar.tsx']
+    .flatMap((file) => (readFileSync(file, 'utf8').match(/<AppIcon\b[\s\S]*?\/>/g) ?? []));
+  assert.ok(compact.length >= 5, `expected compact icon call sites, found ${compact.length}`);
+  for (const tag of compact) {
+    if (tag.includes('showAdminBadge={false}')) continue;
+    assert.ok(tag.includes("adminLabel={t('app_admin_badge')}"), `compact AppIcon missing adminLabel: ${tag}`);
   }
-  assert.ok(total >= 8, `expected at least 8 AppIcon call sites, found ${total}`);
+});
+
+test('tray recent normalization drops stale admin capabilities on load and save', () => {
+  const normalized = normalizeTrayRecentItems([
+    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', isAdmin: true, adminSupported: true },
+    { name: 'Plain Folder', path: 'C:\Windows', adminSupported: true },
+    { name: 'Bad', path: '' },
+  ]);
+  assert.deepEqual(normalized, [
+    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', isAdmin: true },
+    { name: 'Plain Folder', path: 'C:\Windows', isAdmin: false },
+  ]);
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  assert.ok(mainSource.includes("from '../shared/trayRecents'"));
+  assert.ok(mainSource.includes('return normalizeTrayRecentItems(data);'));
+  assert.ok(mainSource.includes('const next = normalizeTrayRecentItems(items);'));
 });
 
 test('tray recents resolve elevation support and expose an admin action only for supported rows', async () => {
@@ -333,4 +394,25 @@ test('admin launch strings exist in all six shipped locales as real translations
       if (code !== 'en') assert.notEqual(catalog[key], english[key], `${code} still uses English for ${key}`);
     }
   }
+});
+
+test('AppBadges ids and labels are valid markup, and tooltip rows mirror the stack', () => {
+  const labels = {
+    favorite: 'In favorites',
+    admin: 'Runs as administrator',
+    missing: 'Destination not found',
+    missingUwp: 'Microsoft Store app not found',
+  };
+  const badges = buildAppBadges({ isFavorite: true, isAdmin: true, missing: 'uwp' }, labels);
+  assert.deepEqual(badges, [
+    { id: 'favorite', label: 'In favorites' },
+    { id: 'admin', label: 'Runs as administrator' },
+    { id: 'missing-uwp', label: 'Microsoft Store app not found' },
+  ]);
+  const markup = renderToStaticMarkup(
+    React.createElement('div', null, ...appBadgeTooltipRows(badges).map((row, index) => React.createElement('span', { key: index }, row.text))),
+  );
+  assert.ok(markup.includes('In favorites'));
+  assert.ok(markup.includes('Runs as administrator'));
+  assert.ok(markup.includes('Microsoft Store app not found'));
 });

@@ -66,7 +66,7 @@ export function preloadAppIcons(apps: ReadonlyArray<{ iconPath?: unknown }>): vo
   }
 }
 
-export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge, adminLabel }: {
+export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge, adminLabel, showAdminBadge = true, showBrokenBadge = true }: {
   app: any;
   className?: string;
   style?: React.CSSProperties;
@@ -75,6 +75,8 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
   brokenLabel?: string;
   miniBadge?: boolean;
   adminLabel?: string;
+  showAdminBadge?: boolean;
+  showBrokenBadge?: boolean;
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -110,11 +112,12 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
     }
   }
 
-  const runAsAdmin = !!app?.isAdmin;
+  const runAsAdmin = !!app?.isAdmin && showAdminBadge;
+  const drawBrokenBadge = !!broken && showBrokenBadge;
   if (!broken && !runAsAdmin) return content;
   // Keep the markers inside the icon bounds so compact lists do not clip them.
-  // The shield mirrors Windows' desktop elevation overlay in the bottom-right
-  // corner, while favorites keep their star in the top-right corner.
+  // Cards place favorites, admin and missing markers in one shared vertical
+  // stack; compact contexts reuse the icon overlay to avoid extra chrome.
   const markedIcon = (
     <span className="relative inline-flex shrink-0">
       <span className={`inline-flex ${broken ? 'opacity-60' : ''}`}>{content}</span>
@@ -128,7 +131,7 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
           strokeWidth={2.2}
         />
       )}
-      {broken && (
+      {drawBrokenBadge && (
         <span
           className={`absolute top-0 right-0 rounded-full bg-amber-400 border border-slate-800 ${
             miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
@@ -140,5 +143,5 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
     </span>
   );
 
-  return broken ? <Tooltip label={brokenLabel}>{markedIcon}</Tooltip> : markedIcon;
+  return drawBrokenBadge ? <Tooltip label={brokenLabel}>{markedIcon}</Tooltip> : markedIcon;
 };

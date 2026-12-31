@@ -348,7 +348,36 @@ async function checkAdminShortcutUi(page, locale) {
   await seededCard.waitFor({ state: 'visible', timeout: 15000 });
   await folderCard.waitFor({ state: 'visible', timeout: 15000 });
 
-  await seededCard.getByRole('img', { name: locale.app_admin_badge }).waitFor({ state: 'visible', timeout: 10000 });
+  const stack = seededCard.locator('[data-app-badge-stack="true"]');
+  await stack.waitFor({ state: 'visible', timeout: 10000 });
+  await stack.getByRole('img', { name: locale.tooltip_in_favorites }).waitFor({ state: 'visible', timeout: 5000 });
+  await stack.getByRole('img', { name: locale.app_admin_badge }).waitFor({ state: 'visible', timeout: 5000 });
+  const stackOrder = await stack.evaluate((element) => {
+    const badges = [...element.querySelectorAll('[data-app-badge]')];
+    const rects = badges.map((badge) => badge.getBoundingClientRect());
+    return {
+      ids: badges.map((badge) => badge.getAttribute('data-app-badge')),
+      lefts: rects.map((rect) => Math.round(rect.left)),
+      tops: rects.map((rect) => Math.round(rect.top)),
+    };
+  });
+  assert.deepEqual(stackOrder.ids, ['favorite', 'admin'], 'favorite and admin badges must stack in order');
+  assert.equal(stackOrder.lefts[0], stackOrder.lefts[1], 'stacked badges must share one vertical column');
+  assert.ok(stackOrder.tops[1] > stackOrder.tops[0], 'the second badge must sit below the first');
+
+  await seededCard.hover();
+  const tooltipRows = page.locator('[data-tooltip-row="true"]');
+  await waitFor(
+    async () => (await tooltipRows.count()) === 2,
+    'the card hover to list both badge details',
+    5000,
+  );
+  const rowTexts = await tooltipRows.allTextContents();
+  assert.deepEqual(rowTexts.map((text) => text.trim()), [locale.tooltip_in_favorites, locale.app_admin_badge]);
+  assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'each badge detail row must include its icon');
+  await page.mouse.move(0, 0);
+  await waitFor(async () => (await tooltipRows.count()) === 0, 'the card tooltip to close', 5000);
+
   await waitFor(
     async () => (await folderCard.getByRole('img', { name: locale.app_admin_badge }).count()) === 0,
     'unsupported folder admin badge to be cleared',
@@ -1084,7 +1113,7 @@ async function main() {
           path: SEEDED_APP.path,
           category: categoryName,
           color: SEEDED_APP.color,
-          isFav: false,
+          isFav: true,
           usage: 0,
           isAdmin: SEEDED_APP.isAdmin,
         },
@@ -1099,6 +1128,7 @@ async function main() {
           isAdmin: true,
         },
       ],
+      favoriteIds: [1700000000001],
     };
     fs.writeFileSync(configPath, JSON.stringify(seededConfig, null, 2), 'utf8');
     const searchProbeRoot = createSearchProbe(path.join(dataDir, 'search-probe'));

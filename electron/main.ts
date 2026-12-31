@@ -14,6 +14,7 @@ import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
 import { normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { normalizeTrayRecentItems, type TrayRecentItem } from '../shared/trayRecents';
 import { emptySystemSearchResponse, normalizeSystemSearchOptions, type IndexedSystemFile, type SystemSearchResponse } from '../shared/systemSearch';
 import { SystemSearchService } from './system-search-service';
 import { resolvePackagedAppInfos, type PackagedAppInfo } from './packaged-app';
@@ -1376,7 +1377,6 @@ let trayRightClickSeq = 0;
 type TrayPendingAction = 'show' | 'hide' | 'new-app' | 'settings' | 'about' | 'check-updates' | 'quit' | 'launch-recent';
 let pendingTrayAction: TrayPendingAction | null = null;
 
-type TrayRecentItem = { name: string; path: string; isAdmin?: boolean; adminSupported?: boolean; iconPath?: string };
 let trayRecents: TrayRecentItem[] = [];
 let pendingRecentLaunch: TrayRecentItem | null = null;
 let lastTrayRecentsKey = '';
@@ -1390,7 +1390,7 @@ function loadPersistedTrayRecents(): TrayRecentItem[] {
     const f = getTrayRecentsFile();
     if (fs.existsSync(f)) {
       const data = JSON.parse(fs.readFileSync(f, 'utf-8'));
-      if (Array.isArray(data)) return data;
+      return normalizeTrayRecentItems(data);
     }
   } catch { /* ignore */ }
   return [];
@@ -1407,22 +1407,7 @@ let trayRecentsRevision = 0;
 let lastTrayRecentsRequestKey = '';
 
 async function setTrayRecents(items: unknown[]): Promise<void> {
-  const next: TrayRecentItem[] = [];
-  for (const raw of items) {
-    if (!raw || typeof raw !== 'object') continue;
-    const item = raw as Record<string, unknown>;
-    const path = typeof item.path === 'string' ? item.path.trim() : '';
-    const name = typeof item.name === 'string' ? item.name.trim() : '';
-    const iconPath = typeof item.iconPath === 'string' ? item.iconPath.trim() : '';
-    if (!path || !name) continue;
-    next.push({
-      name: name.slice(0, 80),
-      path,
-      isAdmin: !!item.isAdmin,
-      ...(iconPath ? { iconPath } : {}),
-    });
-    if (next.length >= 10) break;
-  }
+  const next = normalizeTrayRecentItems(items);
   const requestKey = JSON.stringify(next);
   if (requestKey === lastTrayRecentsRequestKey) return;
   lastTrayRecentsRequestKey = requestKey;

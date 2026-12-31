@@ -175,6 +175,7 @@
   --cl-tooltip-bg: rgba(10, 15, 24, 0.98);
   --cl-tooltip-border: rgba(34, 211, 238, 0.18);
   --cl-tooltip-text: rgba(255, 255, 255, 0.95);
+  --cl-tooltip-muted: rgba(148, 163, 184, 0.95);
   --cl-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px rgba(34, 211, 238, 0.08);
   --cl-switch-off: #5e6672;
   --cl-switch-off-hover: #6a7380;
@@ -317,6 +318,8 @@ body,
   --color-menu-deeper: #101012;
   --cl-tooltip-bg: rgba(17, 17, 19, 0.98);
   --cl-tooltip-border: rgba(34, 211, 238, 0.2);
+  --cl-tooltip-text: rgba(255, 255, 255, 0.95);
+  --cl-tooltip-muted: #a1a1aa;
   --cl-tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 4px rgba(34, 211, 238, 0.08);
   --cl-switch-off: #52525b;
   --cl-switch-off-hover: #63636d;
@@ -365,6 +368,7 @@ body,
   --cl-tooltip-bg: rgba(247, 249, 252, 0.98);
   --cl-tooltip-border: rgb(14 116 144 / 0.28);
   --cl-tooltip-text: #1f2733;
+  --cl-tooltip-muted: #475569;
   --cl-tooltip-shadow: 0 8px 24px rgb(31 41 51 / 0.18), 0 0 4px rgb(14 116 144 / 0.08);
   --cl-switch-off: #7c8ba1;
   --cl-switch-off-hover: #6b7b91;

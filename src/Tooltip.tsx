@@ -4,8 +4,14 @@ import { createPortal } from 'react-dom';
 
 type Placement = 'top' | 'bottom' | 'left' | 'right';
 
+export interface TooltipRow {
+  icon?: ReactNode;
+  text: ReactNode;
+}
+
 interface TooltipProps {
-  label: ReactNode;
+  label?: ReactNode;
+  rows?: TooltipRow[];
   placement?: Placement;
   children: ReactElement;
   delay?: number;
@@ -37,7 +43,7 @@ function labelText(node: ReactNode): string {
 }
 
 /** CyberGems-style tooltip (ported from CyberNotes). Clones the child without wrapping layout. */
-const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAULT_DELAY, showOnFocus = true, children }) => {
+const Tooltip: FC<TooltipProps> = ({ label, rows, placement = 'bottom', delay = DEFAULT_DELAY, showOnFocus = true, children }) => {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,17 +110,20 @@ const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAUL
     };
   }, []);
 
+  const rowList = Array.isArray(rows) ? rows.filter(row => row && row.text) : [];
+  const hasContent = Boolean(label) || rowList.length > 0;
+
   useEffect(() => {
-    if (!label) {
+    if (!hasContent) {
       clearTimer();
       setAnchor(null);
     }
-  }, [label]);
+  }, [hasContent]);
 
   if (!isValidElement(children)) return children;
   const child = children as ReactElement<any>;
 
-  const canShow = () => !!label && document.body.getAttribute('data-tooltips-enabled') !== 'false'
+  const canShow = () => hasContent && document.body.getAttribute('data-tooltips-enabled') !== 'false'
     && document.body.getAttribute('data-context-menu-active') !== 'true';
 
   const schedule = (target: HTMLElement) => {
@@ -181,7 +190,8 @@ const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAUL
   const isButtonControl = child.type === 'button' || childProps.role === 'button';
   const isIconOnlyButton = isButtonControl && !childProps['aria-label'] && !childProps['aria-labelledby']
     && !childProps.title && !labelText(childProps.children);
-  const accessibleName = isIconOnlyButton ? labelText(label).trim() : '';
+  const accessibleLabel = label ?? rowList.map(row => row.text);
+  const accessibleName = isIconOnlyButton ? labelText(accessibleLabel).trim() : '';
 
   const cloned = cloneElement(child, {
     ...(accessibleName ? { 'aria-label': accessibleName } : {}),
@@ -220,7 +230,7 @@ const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAUL
   return (
     <>
       {cloned}
-      {anchor && label && createPortal(
+      {anchor && hasContent && createPortal(
         <div style={{
           position: 'fixed',
           left: pos ? pos.left : -9999,
@@ -243,15 +253,47 @@ const Tooltip: FC<TooltipProps> = ({ label, placement = 'bottom', delay = DEFAUL
               fontSize: 11,
               fontWeight: 600,
               fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-              whiteSpace: 'nowrap',
+              whiteSpace: rowList.length > 0 ? 'normal' : 'nowrap',
               display: 'flex',
               flexDirection: 'column',
-              alignItems: 'center',
-              gap: 3,
+              alignItems: rowList.length > 0 ? 'flex-start' : 'center',
+              gap: rowList.length > 0 ? 4 : 3,
+              maxWidth: rowList.length > 0 ? 300 : undefined,
+              textAlign: rowList.length > 0 ? 'left' : undefined,
               animation: 'tooltipPop 0.14s cubic-bezier(0.4, 0, 0.2, 1)',
             }}
           >
-            {label}
+            {rowList.length > 0 ? (
+              <>
+                {label && <span style={{ alignSelf: 'center' }}>{label}</span>}
+                {rowList.map((row, index) => (
+                  <span
+                    key={index}
+                    data-tooltip-row="true"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 11,
+                      fontWeight: 600,
+                      whiteSpace: 'normal',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {row.icon && (
+                      <span
+                        aria-hidden="true"
+                        style={{ width: 14, height: 14, flex: '0 0 14px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        {row.icon}
+                      </span>
+                    )}
+                    <span style={{ minWidth: 0 }}>{row.text}</span>
+                  </span>
+                ))}
+              </>
+            ) : label}
+
             <div style={{
               position: 'absolute',
               width: 8,
