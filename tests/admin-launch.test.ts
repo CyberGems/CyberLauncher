@@ -302,6 +302,24 @@ test('cards stack badges vertically with icons and details, and compact icons ke
     assert.equal(/fill-|text-(?:yellow|slate|blue|amber)/.test(star), false,
       `context-menu star must stay neutral and outline-only: ${star}`);
   }
+  for (const file of ['src/components/AppDrawer.tsx', 'src/components/UwpImportConfirmModal.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    const stars = source.match(/<Star\b[\s\S]*?\/>/g) ?? [];
+    assert.equal(stars.length, 1, `${file} should keep one favorite star`);
+    assert.ok(stars[0].includes('BADGE_ICON_CLASSES.favorite'), `${file} star must reuse the shared favorite style`);
+    assert.equal(/fill-|text-(?:yellow|slate|blue|amber)/.test(stars[0]), false,
+      `${file} star must stay neutral and outline-only`);
+  }
+  const appStars = appSource.match(/<Star\b[\s\S]*?\/>/g) ?? [];
+  assert.equal(appStars.length, 2, 'expected the favorites header and command palette stars');
+  for (const star of appStars) {
+    assert.equal(/fill-|text-(?:yellow|blue|amber)/.test(star), false,
+      `favorite stars in App.tsx must stay neutral and outline-only: ${star}`);
+  }
+  const viewFavStart = appSource.indexOf("id: 'view-favorites'");
+  assert.ok(viewFavStart >= 0, 'command palette favorites entry not found');
+  assert.ok(appSource.slice(viewFavStart, appSource.indexOf('},', viewFavStart)).includes('BADGE_ICON_CLASSES.favorite'),
+    'command palette favorites star must reuse the shared favorite style');
   for (const file of [
     'src/components/MissingShortcutModal.tsx',
     'src/components/AppConfirmModals.tsx',

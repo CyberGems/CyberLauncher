@@ -6,6 +6,7 @@ import { CustomSelect, type CustomSelectOption } from './CustomSelect';
 import { EnterKeyBadge, EscKeyBadge } from '../KeyBadge';
 import { MODAL_SHADOW_CYAN } from './modalTheme';
 import { ToggleSwitch } from './ToggleSwitch';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 import { useDialogFocusTrap } from './useDialogFocusTrap';
 
 export interface UwpImportAppPreview {
@@ -117,7 +118,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
           </summary>
           <div className="divide-y divide-white/5 border-t border-white/5 px-3">
             <div className="flex items-center gap-2 py-2">
-              <Star className="size-3.5 shrink-0 text-blue-400" aria-hidden="true" />
+              <Star className={`size-3.5 shrink-0 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} aria-hidden="true" />
               <span id="store-import-pin-favorites" className="min-w-0 flex-1 text-xs text-slate-200">{t('app_pin_fav_title')}</span>
               <ToggleSwitch
                 checked={pins.pinToFavorites}

@@ -180,6 +180,7 @@
   --cl-switch-off: #5e6672;
   --cl-switch-off-hover: #6a7380;
   --cl-switch-thumb: #12161e;
+  --cl-switch-thumb-on: #ffffff;
   --cl-switch-check: #12161e;
   --cl-control-bg: #090e1a;
   --cl-check-on-amber: #140d02;
@@ -370,9 +371,10 @@ body,
   --cl-tooltip-text: #1f2733;
   --cl-tooltip-muted: #475569;
   --cl-tooltip-shadow: 0 8px 24px rgb(31 41 51 / 0.18), 0 0 4px rgb(14 116 144 / 0.08);
-  --cl-switch-off: #7c8ba1;
-  --cl-switch-off-hover: #6b7b91;
-  --cl-switch-thumb: #f8fafc;
+  --cl-switch-off: #64748b;
+  --cl-switch-off-hover: #475569;
+  --cl-switch-thumb: #ffffff;
+  --cl-switch-thumb-on: #ffffff;
   --cl-switch-check: #0e7490;
   --cl-control-bg: #ffffff;
   --cl-check-on-amber: #451a03;
@@ -607,10 +609,20 @@ body,
 /* Light keeps icon artwork crisp: no drop shadow or glow behind icons. */
 [data-surface="light"] .cl-icon-shadow { filter: none !important; }
 [data-cyberbot-floor] { backdrop-filter: blur(64px); }
-/* Light favorites cards rest on a softer shadow; active and dragged states keep their halos. */
-[data-surface="light"] [data-fav-card="true"]:not([data-fav-active="true"]):not([data-fav-dragging="true"]) {
+/* Light favorites cards keep their soft shadow without active/drag halos. */
+[data-surface="light"] [data-fav-card="true"] {
   box-shadow: 0 3px 8px rgb(31 41 51 / 0.1);
 }
+/* Light switches keep a white thumb and a crisp focus ring, with no accent glow. */
+[data-surface="light"] .cl-toggle-switch[aria-checked="true"] { --tw-shadow: 0 0 #0000; }
+[data-surface="light"] .cl-toggle-switch-thumb { box-shadow: 0 1px 2px rgb(31 41 51 / 0.22); }
+/* Light taskbar states keep their accent tint and indicator without halos. */
+[data-surface="light"] [data-taskbar-btn][data-context-active="true"],
+[data-surface="light"] [data-taskbar-btn][data-taskbar-dragging="true"] { box-shadow: none; }
+[data-surface="light"] [data-taskbar-indicator] > div { box-shadow: none; }
+/* Light resource chips stay solid without colored glow halos. */
+[data-surface="light"] [data-resource-badge="true"],
+[data-surface="light"] [data-resource-badge="true"]:hover { box-shadow: none; }
 /* Light taskbar/footer is a solid, softly bordered pale bar with readable ink. */
 [data-surface="light"] [data-cyberbot-floor] {
   background-color: #f4f7fb;

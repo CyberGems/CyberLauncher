@@ -273,7 +273,7 @@ function ResourceBadge({ icon: Icon, label, usage, value, tone, shortcut, onClic
     <>
       <Tooltip label={<><span>{label}</span><span className="text-slate-300">{usage}</span><kbd className="tooltip-shortcut">{shortcut}</kbd></>}
         placement="bottom" showOnFocus>
-        <button type="button" aria-label={label} aria-describedby={usageId} aria-keyshortcuts={shortcut.replace('Ctrl', 'Control')}
+        <button type="button" data-resource-badge="true" aria-label={label} aria-describedby={usageId} aria-keyshortcuts={shortcut.replace('Ctrl', 'Control')}
           onClick={onClick}
           className={`group flex items-center gap-1 shrink-0 px-2 py-1 sm:px-2.5 sm:py-1.5 text-slate-900 rounded-lg border border-transparent cursor-pointer transition-[background-color,box-shadow,border-color,transform] duration-300 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${resourceBadgeTone[tone]}`}>
           <Icon aria-hidden="true" className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:scale-115 group-hover:rotate-12" />
@@ -5608,7 +5608,7 @@ export default function App() {
         group: t('cmd_palette_group_views'),
         label: t('cmd_palette_view_favs'),
         keywords: 'favorites favoritos stars estrellas pinned fijados',
-        icon: <Star className="w-4 h-4 text-amber-400" />,
+        icon: <Star className={`w-4 h-4 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />,
         onSelect: () => {
           setActiveCategory('all');
           setSearchQuery('');

@@ -8,6 +8,7 @@ import { resolveCategoryStorageValue } from '../../shared/categories';
 import { shortcutFromKeyEvent } from '../../shared/shortcuts';
 import Tooltip from '../Tooltip';
 import { ToggleSwitch } from './ToggleSwitch';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 import { CustomSelect } from './CustomSelect';
 import { StoreImporterCard } from './StoreImporterCard';
 import { ShortcutActionButton } from './ShortcutActionButton';
@@ -122,7 +123,7 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
                   <div className="bg-black/20 p-3.5 rounded-xl border border-white/5 hover:border-white/10 transition-colors">
                     <div className="flex items-start gap-2.5">
                       <div className="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20 shrink-0">
-                        <Star className="w-4 h-4 text-blue-400" />
+                        <Star className={`w-4 h-4 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h4 className="text-sm font-medium text-slate-200 leading-tight mb-1">{t('app_pin_fav_title')}</h4>
