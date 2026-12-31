@@ -37,7 +37,9 @@ html, body {
 }
 
 .shell {
-  padding: 20px;
+  /* Transparent bleed around the card so the drop shadow fades out instead of
+     being clipped by the window edge. */
+  padding: 44px;
   background: transparent;
   display: inline-block;
 }
@@ -73,8 +75,8 @@ html, body {
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
   border: 1px solid var(--border);
   box-shadow:
-    0 10px 24px -2px rgba(0, 0, 0, 0.65),
-    0 3px 8px -1px rgba(0, 0, 0, 0.45),
+    0 10px 32px rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(0, 0, 0, 0.16),
     0 0 16px rgba(var(--accent-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 14px 16px 14px;
@@ -462,6 +464,16 @@ html, body {
   color: var(--text-muted);
 }
 
+/* Hold the choreography until the app icon is decoded, then start it from the
+   top so the first run never shows an empty source cell. */
+.tray-pin-anim-stage:not(.is-ready) {
+  visibility: hidden;
+}
+
+.tray-pin-anim-stage:not(.is-ready) * {
+  animation-play-state: paused;
+}
+
 .tray-pin-anim-flyout {
   position: absolute;
   right: 48px;
@@ -702,8 +714,8 @@ html[data-surface="light"] {
 
 html[data-surface="light"] .card {
   box-shadow:
-    0 10px 24px -2px rgba(31, 41, 51, 0.25),
-    0 3px 8px -1px rgba(31, 41, 51, 0.18),
+    0 10px 32px rgba(30, 34, 48, 0.22),
+    0 0 12px rgba(30, 34, 48, 0.08),
     0 0 16px rgba(var(--accent-rgb), 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
