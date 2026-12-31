@@ -23,6 +23,8 @@ test('Vite pins root to the real project path so junction builds emit relative H
   for (const input of inputs) {
     assert.equal(path.resolve(input as string).toLowerCase(), path.resolve(realRoot, path.basename(input as string)).toLowerCase());
   }
+  const serveConfig = await resolveConfig({ logLevel: 'silent' }, 'serve');
+  assert.equal(path.resolve(serveConfig.root!).toLowerCase(), path.resolve(process.cwd()).toLowerCase());
 });
 
 test('the development watcher keeps source files but excludes Windows installer output', async t => {

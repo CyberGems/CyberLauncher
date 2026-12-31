@@ -14,19 +14,21 @@ const { version: appVersion } = JSON.parse(
 // Vite resolves modules through the real path while the dev server root can keep the
 // junction path, so both spellings must stay in the fs allowlist or index.html is denied
 // and the renderer loads a blank window.
+const launchRoot = path.resolve(process.cwd());
 const projectRoot = realpathSync(process.cwd());
 const workspaceRoots = [...new Set([
-  path.resolve(process.cwd()),
+  launchRoot,
   projectRoot,
   __dirname,
   realpathSync(__dirname),
 ].map((dir) => path.resolve(dir)))];
 
-export default defineConfig({
-  // During a junction launch Rollup resolves modules to the real path. Pin the
-  // root there too, or path.relative(root, entry) returns an absolute drive path
-  // and the HTML build fails before emitting index.html.
-  root: projectRoot,
+export default defineConfig(({ command }) => ({
+  // Rollup resolves build modules to the real path, so pin the build root there:
+  // otherwise path.relative(root, entry) returns an absolute drive path and HTML
+  // emission fails. Development keeps the launch root so Vite's dep optimizer
+  // resolves the same junction paths the renderer requests.
+  root: command === 'build' ? projectRoot : launchRoot,
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
@@ -153,4 +155,4 @@ export default defineConfig({
     // Do not modify—file watching is disabled to prevent flickering during agent edits.
     hmr: process.env.DISABLE_HMR !== 'true',
   },
-});
+}));
