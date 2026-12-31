@@ -293,11 +293,12 @@ test('Light taskbar/footer uses a solid pale surface with readable ink', () => {
   assert.ok(contrastRatio('#5b6b7f', '#f4f7fb') >= 4.5);
 });
 
-test('Light softens resting favorite cards and leaves more room for their icons', () => {
+test('Light softens favorite cards and leaves more room for their icons', () => {
   const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
-  const rule = css.match(/\[data-surface="light"\] \[data-fav-card="true"\]:not\(\[data-fav-active="true"\]\):not\(\[data-fav-dragging="true"\]\)\s*\{([^}]*)\}/s);
+  const rule = css.match(/\[data-surface="light"\] \[data-fav-card="true"\]\s*\{([^}]*)\}/s);
   assert.ok(rule, 'Light favorites card shadow override must exist');
   assert.match(rule[1], /box-shadow:\s*0 3px 8px rgb\(31 41 51 \/ 0\.1\);/);
+  assert.equal(rule[0].includes(':not('), false, 'Light removes favorite halos in every state');
   const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const favStart = appSource.indexOf('data-fav-card="true"');
   assert.ok(favStart >= 0, 'favorites card marker not found');
@@ -307,6 +308,26 @@ test('Light softens resting favorite cards and leaves more room for their icons'
   assert.ok(favBlock.includes('shadow-lg'), 'Default and Gray keep the original favorites card shadow');
   assert.ok(favBlock.includes('w-7 h-7 z-10 transition-transform duration-100'), 'favorite icons must use 28px');
   assert.equal(favBlock.includes('w-6 h-6 z-10 transition-transform duration-100'), false);
+});
+
+test('Light removes taskbar, indicator and resource chip halos while keeping state cues', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const taskbarRule = css.match(/\[data-surface="light"\] \[data-taskbar-btn\]\[data-context-active="true"\],\s*\[data-surface="light"\] \[data-taskbar-btn\]\[data-taskbar-dragging="true"\]\s*\{([^}]*)\}/s);
+  assert.ok(taskbarRule, 'Light taskbar halo removal rule must exist');
+  assert.match(taskbarRule[1], /box-shadow:\s*none;/);
+  const indicatorRule = css.match(/\[data-surface="light"\] \[data-taskbar-indicator\]\s*>\s*div\s*\{([^}]*)\}/s);
+  assert.ok(indicatorRule, 'Light taskbar indicator shadow removal rule must exist');
+  assert.match(indicatorRule[1], /box-shadow:\s*none;/);
+  const chipRule = css.match(/\[data-surface="light"\] \[data-resource-badge="true"\],\s*\[data-surface="light"\] \[data-resource-badge="true"\]:hover\s*\{([^}]*)\}/s);
+  assert.ok(chipRule, 'Light resource chip halo removal rule must exist');
+  assert.match(chipRule[1], /box-shadow:\s*none;/);
+  const taskbarSource = fs.readFileSync(new URL('../src/components/Taskbar.tsx', import.meta.url), 'utf8');
+  assert.ok(taskbarSource.includes('data-taskbar-dragging={isBeingDragged ? "true" : "false"}'));
+  assert.ok(taskbarSource.includes('shadow-[0_0_14px_rgba(34,211,238,0.7)]'), 'Default and Gray keep the taskbar halo');
+  assert.ok(taskbarSource.includes('shadow-[0_0_10px_#22d3ee]'), 'Default and Gray keep the indicator glow');
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.ok(appSource.includes('data-resource-badge="true"'));
+  assert.ok(appSource.includes('shadow-[0_0_18px_rgba(34,211,238,0.5)]'), 'Default and Gray keep the favorites halo');
 });
 
 test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {

@@ -107,6 +107,19 @@ const HELP_TRAY_CARD_BG = {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (message) => console.log(`[e2e] ${message}`);
 
+function hasVisibleBoxShadow(value) {
+  if (!value || value === 'none') return false;
+  return value.split(/,(?![^(]*\))/).some((part) => {
+    const color = part.match(/rgba?\(([^)]+)\)/);
+    if (!color) return true;
+    const channels = color[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+    const alpha = channels.length >= 4 ? channels[3] : 1;
+    const lengths = [...part.matchAll(/(-?[\d.]+)px/g)].map((match) => Number(match[1]));
+    if (lengths.length < 3) return true;
+    return alpha > 0 && lengths.some((length) => length !== 0);
+  });
+}
+
 function readConfig(configPath) {
   try {
     return JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -1380,6 +1393,28 @@ async function main() {
         `the ${theme} active category highlight must keep a visible tint`,
       );
     }
+    const lightSwitches = await settings.locator('[role="switch"]').evaluateAll((switches) =>
+      switches.map((element) => {
+        const thumb = element.querySelector('.cl-toggle-switch-thumb');
+        const check = element.querySelector('svg path');
+        const style = getComputedStyle(element);
+        const thumbStyle = thumb ? getComputedStyle(thumb) : null;
+        return {
+          checked: element.getAttribute('aria-checked') === 'true',
+          shadow: style.boxShadow,
+          thumbBackground: thumbStyle?.backgroundColor ?? '',
+          checkStroke: check ? getComputedStyle(check).stroke : '',
+        };
+      }),
+    );
+    assert.ok(lightSwitches.length >= 4, 'expected the visible-items switches in settings');
+    for (const sw of lightSwitches) {
+      assert.equal(hasVisibleBoxShadow(sw.shadow), false, `Light switches must not draw an accent halo: ${JSON.stringify(sw)}`);
+      if (sw.checked) {
+        assert.equal(sw.thumbBackground, 'rgb(255, 255, 255)', 'checked switch thumb must stay white in Light');
+        assert.notEqual(sw.checkStroke, sw.thumbBackground, 'checked switch mark must contrast with its thumb');
+      }
+    }
     log('surface themes applied through the settings panel');
 
     await page.keyboard.press('Escape');
@@ -1436,6 +1471,45 @@ async function main() {
     assert.ok(lightChrome.iconWidth >= 27 && lightChrome.iconHeight >= 27, 'favorite icons must use more of the card');
     assert.ok(lightChrome.iconWidth / lightChrome.favoriteWidth > 0.5, 'favorite icon must fill more than half the card width');
     assert.ok(lightChrome.iconHeight / lightChrome.favoriteHeight > 0.5, 'favorite icon must fill more than half the card height');
+    const lightHalos = await page.evaluate(() => {
+      const chips = [...document.querySelectorAll('[data-resource-badge="true"]')];
+      const indicator = document.querySelector('[data-taskbar-indicator] > div');
+      return {
+        chipShadows: chips.map((chip) => getComputedStyle(chip).boxShadow),
+        indicatorShadow: indicator ? getComputedStyle(indicator).boxShadow : null,
+      };
+    });
+    assert.ok(lightHalos.chipShadows.length >= 2, 'expected system resource chips in the header');
+    for (const shadow of lightHalos.chipShadows) {
+      assert.equal(hasVisibleBoxShadow(shadow), false, `Light resource chips must not draw a halo: ${shadow}`);
+    }
+    assert.ok(lightHalos.indicatorShadow !== null, 'the taskbar indicator must be rendered');
+    assert.equal(hasVisibleBoxShadow(lightHalos.indicatorShadow), false,
+      `Light taskbar indicator must not glow: ${lightHalos.indicatorShadow}`);
+    const lightMenu = page.getByRole('menu', { name: locale.ctx_menu_label });
+    const favoriteCard = page.locator('[data-fav-card="true"]').first();
+    await favoriteCard.click({ button: 'right' });
+    await lightMenu.waitFor({ state: 'visible', timeout: 5000 });
+    const activeFavorite = await favoriteCard.evaluate((element) => ({
+      active: element.getAttribute('data-fav-active'),
+      shadow: getComputedStyle(element).boxShadow,
+    }));
+    assert.equal(activeFavorite.active, 'true', 'the favorite card must enter its active state');
+    assert.equal(activeFavorite.shadow, lightChrome.favoriteShadow, 'Light active favorite cards must keep only the soft card shadow');
+    await page.keyboard.press('Escape');
+    await lightMenu.waitFor({ state: 'hidden', timeout: 5000 });
+    const taskbarButton = page.locator('[data-taskbar-btn]').first();
+    await taskbarButton.click({ button: 'right' });
+    await lightMenu.waitFor({ state: 'visible', timeout: 5000 });
+    const activeTaskbar = await taskbarButton.evaluate((element) => ({
+      active: element.getAttribute('data-context-active'),
+      shadow: getComputedStyle(element).boxShadow,
+    }));
+    assert.equal(activeTaskbar.active, 'true', 'the taskbar button must enter its active state');
+    assert.equal(hasVisibleBoxShadow(activeTaskbar.shadow), false,
+      `Light active taskbar buttons must not draw a halo: ${activeTaskbar.shadow}`);
+    await page.keyboard.press('Escape');
+    await lightMenu.waitFor({ state: 'hidden', timeout: 5000 });
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
     await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
     log('settings changed, applied and persisted');

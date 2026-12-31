@@ -1106,7 +1106,7 @@ test('Tooltip, terminal, controls and clock use surface-aware component tokens',
   const css = readFileSync('src/index.css', 'utf8');
   for (const token of [
     '--cl-tooltip-bg', '--cl-tooltip-border', '--cl-tooltip-text', '--cl-tooltip-shadow',
-    '--cl-switch-off', '--cl-switch-thumb', '--cl-control-bg', '--cl-term-bg', '--cl-term-fg', '--cl-term-cursor-accent',
+    '--cl-switch-off', '--cl-switch-thumb', '--cl-switch-thumb-on', '--cl-control-bg', '--cl-term-bg', '--cl-term-fg', '--cl-term-cursor-accent',
   ]) {
     assert.ok(css.includes(`${token}:`), `missing ${token}`);
   }

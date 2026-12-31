@@ -139,6 +139,7 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                       aria-busy={isTaskbarLaunching}
                       aria-disabled={isTaskbarLaunching}
                       data-context-active={isTaskbarContextActive ? "true" : "false"}
+                      data-taskbar-dragging={isBeingDragged ? "true" : "false"}
                       onContextMenu={(e) => handleContextMenu(e, app, 'taskbar')}
                       onClick={() => {
                         if (isTaskbarDraggingRef.current || isTaskbarLaunching) return;

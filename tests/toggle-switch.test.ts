@@ -15,6 +15,7 @@ test('ToggleSwitch renders CyberGems suite-standard geometry and states', () => 
     })
   );
 
+  assert.ok(offMarkup.includes('cl-toggle-switch'));
   assert.ok(offMarkup.includes('role="switch"'));
   assert.ok(offMarkup.includes('aria-checked="false"'));
   assert.ok(offMarkup.includes('w-11 h-6'));
@@ -33,8 +34,24 @@ test('ToggleSwitch renders CyberGems suite-standard geometry and states', () => 
   assert.ok(onMarkup.includes('aria-checked="true"'));
   assert.ok(onMarkup.includes('bg-accent-strong'));
   assert.ok(onMarkup.includes('shadow-[0_0_12px_var(--cl-accent-glow)]'));
-  assert.ok(onMarkup.includes('translate-x-[20px] bg-white'));
+  assert.ok(onMarkup.includes('translate-x-[20px] bg-[var(--cl-switch-thumb-on)]'));
+  assert.ok(onMarkup.includes('cl-toggle-switch-thumb'));
+  assert.equal(onMarkup.includes('bg-white'), false, 'checked thumb must not use the remapped white utility');
   assert.ok(onMarkup.includes('M3.2 8.35 6.45 11.45 12.8 4.7'));
+});
+
+test('Light switch tokens keep white thumbs, readable off tracks and no glow', () => {
+  const css = readFileSync('src/index.css', 'utf8');
+  const lightStart = css.indexOf('[data-surface="light"] {');
+  assert.ok(lightStart > 0, 'Light surface token block not found');
+  const lightBlock = css.slice(lightStart, css.indexOf('}', lightStart));
+  assert.match(lightBlock, /--cl-switch-off:\s*#64748b;/);
+  assert.match(lightBlock, /--cl-switch-off-hover:\s*#475569;/);
+  assert.match(lightBlock, /--cl-switch-thumb:\s*#ffffff;/);
+  assert.match(lightBlock, /--cl-switch-thumb-on:\s*#ffffff;/);
+  assert.match(lightBlock, /--cl-switch-check:\s*#0e7490;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-toggle-switch\[aria-checked="true"\]\s*\{[^}]*--tw-shadow:\s*0 0 #0000;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-toggle-switch-thumb\s*\{[^}]*box-shadow:\s*0 1px 2px rgb\(31 41 51 \/ 0\.22\);/);
 });
 
 test('Settings and onboarding share ToggleSwitch, and update notifications are configured in Settings', () => {
