@@ -273,6 +273,24 @@ test('Light surface removes icon drop shadows while Default and Gray keep them',
     const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.ok(source.includes('cl-icon-shadow'), `${file} must let Light suppress its icon shadow`);
   }
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const headerClockStart = appSource.indexOf('const HeaderClock = React.memo');
+  const headerClockEnd = appSource.indexOf('const FooterDateTime', headerClockStart);
+  assert.ok(headerClockStart >= 0 && headerClockEnd > headerClockStart, 'HeaderClock component not found');
+  assert.ok(appSource.slice(headerClockStart, headerClockEnd).includes('cl-icon-shadow'),
+    'header digital clock glow must be suppressed in Light');
+});
+
+test('Light taskbar/footer uses a solid pale surface with readable ink', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const rule = css.match(/\[data-surface="light"\] \[data-cyberbot-floor\]\s*\{([^}]*)\}/s);
+  assert.ok(rule, 'Light taskbar/footer override must exist');
+  assert.match(rule[1], /background-color:\s*#f4f7fb;/);
+  assert.match(rule[1], /backdrop-filter:\s*none;/);
+  assert.equal(/rgba\(|transparent/.test(rule[1].match(/background-color:[^;]+;/)?.[0] ?? ''), false,
+    'Light footer background must be opaque');
+  assert.ok(contrastRatio('#475569', '#f4f7fb') >= 4.5);
+  assert.ok(contrastRatio('#5b6b7f', '#f4f7fb') >= 4.5);
 });
 
 test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {

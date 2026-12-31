@@ -135,7 +135,7 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
       )}
       {drawBrokenBadge && (
         <span
-          className={`absolute top-0 right-0 rounded-full bg-blue-500/30 border border-blue-400 ${
+          className={`absolute top-0 right-0 rounded-full bg-transparent border border-slate-400 ${
             miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
           }`}
           role="img"

@@ -56,7 +56,7 @@ import {
   updateCategoryName,
 } from '../shared/categories';
 import Tooltip from './Tooltip';
-import { AppBadgeStack, BADGE_ICON_CLASSES, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
+import { BADGE_ICON_CLASSES, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
 import type { CustomSelectOption } from './components/CustomSelect';
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterModal } from './components/StoreImporterModal';
@@ -344,7 +344,7 @@ const HeaderClock = React.memo(({ locale, onClick, title, ariaLabel, activeTasks
         type="button"
         aria-label={ariaLabel}
         aria-keyshortcuts="Control+T"
-        className="focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 rounded-md flex items-center gap-1.5 text-cyan-400 font-digits font-bold text-[13px] sm:text-[14px] xl:text-[16px] tracking-wider drop-shadow-[0_0_8px_rgba(34,211,238,0.4)] hover:drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer tabular-nums shrink-0 justify-start pl-0.5 pr-1 group"
+        className="focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 rounded-md flex items-center gap-1.5 text-cyan-400 font-digits font-bold text-[13px] sm:text-[14px] xl:text-[16px] tracking-wider drop-shadow-[0_0_8px_rgba(34,211,238,0.4)] hover:drop-shadow-[0_0_12px_rgba(34,211,238,0.8)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer tabular-nums shrink-0 justify-start pl-0.5 pr-1 group cl-icon-shadow"
       >
         <Clock aria-hidden="true" className="w-3.5 h-3.5 mb-0.5 shrink-0 transition-transform duration-300 group-hover:scale-115 group-hover:rotate-12" />
         <span className="inline-flex shrink-0" aria-label={time.toLocaleTimeString(locale, { hour12: false })}>
@@ -7967,7 +7967,7 @@ export default function App() {
                                 e.stopPropagation();
                                 void handleLaunchExternalItem(item, true);
                               }}
-                              className="p-1.5 rounded-lg border border-blue-500/20 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 hover:border-blue-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
+                              className="p-1.5 rounded-lg border border-slate-500/20 bg-slate-500/10 hover:bg-slate-500/20 text-slate-400 hover:text-slate-300 hover:border-slate-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
                             >
                               <Shield className={`w-3.5 h-3.5 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                             </button>
@@ -8057,7 +8057,7 @@ export default function App() {
                     aria-expanded={!isFavoritesCollapsed}
                     className="group/favhdr inline-flex items-center gap-2 text-[11px] font-cyber font-bold text-slate-400 hover:text-slate-200 tracking-widest drop-shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 focus-visible:text-cyan-300 cl-icon-shadow"
                   >
-                    <Star className="w-4 h-4 fill-slate-500/30 group-hover/favhdr:fill-slate-400/30 transition-colors" />
+                    <Star className="w-4 h-4 text-slate-400 group-hover/favhdr:text-slate-200 transition-colors" />
                     <span>{t('title_favorites')}</span>
                     {isFavoritesCollapsed && (
                       <span className="text-[11px] font-mono text-slate-400 bg-white/[0.04] border border-white/10 px-1.5 py-0.5 rounded-full leading-none">
@@ -8176,7 +8176,6 @@ export default function App() {
                         >
                           <div className={`absolute inset-0 bg-current ${isFavContextActive ? 'opacity-[0.08]' : 'opacity-0 group-hover:opacity-[0.05]'} rounded-2xl transition-opacity duration-100 pointer-events-none`} />
                           <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
-                          <AppBadgeStack badges={favBadges} size={12} className="absolute top-[5px] right-[5px]" />
                           {isFavLaunching && (
                             <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/30 pointer-events-none">
                               <LoaderCircle className="w-4 h-4 animate-spin text-cyan-300" />

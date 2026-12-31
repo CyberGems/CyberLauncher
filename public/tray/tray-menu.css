@@ -18,8 +18,8 @@
   --text-dim: #64748b;
   --bg-hover: rgba(var(--accent-rgb), 0.09);
   --bg-card: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(10, 15, 26, 0.98) 60%, rgba(6, 10, 19, 0.99) 100%);
-  --admin-shield-fill: rgba(59, 130, 246, 0.3);
-  --admin-shield-stroke: #60a5fa;
+  --admin-shield-fill: none;
+  --admin-shield-stroke: #94a3b8;
 }
 
 * {
@@ -815,8 +815,8 @@ html[data-surface="gray"] .item-toggle.on .item-toggle-knob { color: var(--accen
 
 html[data-surface="light"] {
   color-scheme: light;
-  --admin-shield-fill: rgba(29, 78, 216, 0.3);
-  --admin-shield-stroke: #1d4ed8;
+  --admin-shield-fill: none;
+  --admin-shield-stroke: #475569;
   --accent: #0e7490;
   --accent-strong: #155e75;
   --accent-rgb: 14, 116, 144;

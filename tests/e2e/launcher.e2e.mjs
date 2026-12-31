@@ -379,9 +379,10 @@ async function checkAdminShortcutUi(page, locale) {
       }];
     }));
   });
-  assert.ok(badgePaint.favorite.color && badgePaint.favorite.fill && badgePaint.favorite.fill !== 'none');
-  assert.equal(badgePaint.admin.color, badgePaint.favorite.color, 'favorite and admin badges must share the blue stroke');
-  assert.equal(badgePaint.admin.fill, badgePaint.favorite.fill, 'favorite and admin badges must share the blue fill');
+  assert.ok(badgePaint.favorite.color);
+  assert.equal(badgePaint.favorite.fill, 'none', 'card badges must be outline-only');
+  assert.equal(badgePaint.admin.color, badgePaint.favorite.color, 'favorite and admin badges must share the neutral stroke');
+  assert.equal(badgePaint.admin.fill, 'none', 'admin badge must be outline-only');
   assert.notEqual(badgePaint.admin.filter, 'none', 'Default theme keeps the badge drop shadow');
 
   await seededCard.hover();
@@ -396,6 +397,25 @@ async function checkAdminShortcutUi(page, locale) {
   assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'each badge detail row must include its icon');
   await page.mouse.move(0, 0);
   await waitFor(async () => (await tooltipRows.count()) === 0, 'the card tooltip to close', 5000);
+
+  const favoritesArea = page.locator('[data-cl-drop="favorites"]');
+  await favoritesArea.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(
+    await favoritesArea.locator('[data-app-badge-stack="true"]').count(),
+    0,
+    'favorites cards must omit badge icons',
+  );
+  const favoriteCard = favoritesArea.getByRole('button', { name: SEEDED_APP.name, exact: true });
+  await favoriteCard.hover();
+  await waitFor(
+    async () => (await tooltipRows.count()) === 1,
+    'the favorite card tooltip to list its badge detail',
+    5000,
+  );
+  assert.deepEqual((await tooltipRows.allTextContents()).map((text) => text.trim()), [locale.app_admin_badge]);
+  assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'favorite tooltip badge detail must include its icon');
+  await page.mouse.move(0, 0);
+  await waitFor(async () => (await tooltipRows.count()) === 0, 'the favorite tooltip to close', 5000);
 
   await waitFor(
     async () => (await folderCard.getByRole('img', { name: locale.app_admin_badge }).count()) === 0,
@@ -648,8 +668,8 @@ async function checkTrayRecentAdminAction(app, locale) {
     assert.equal(report.seeded.ariaLabel, locale.app_admin_title);
     assert.equal(report.seeded.tooltip, locale.app_admin_title);
     assert.equal(report.seeded.hasShield, true, 'the tray admin action must show the shield icon');
-    assert.equal(report.shieldStroke, 'rgb(96, 165, 250)', 'the tray shield must share the badge blue stroke');
-    assert.equal(report.shieldFill, 'rgba(59, 130, 246, 0.3)', 'the tray shield must share the badge blue fill');
+    assert.equal(report.shieldStroke, 'rgb(148, 163, 184)', 'the tray shield must use the neutral badge stroke');
+    assert.equal(report.shieldFill, 'none', 'the tray shield must be outline-only');
     assert.ok(report.tooltipBox, 'the tray admin tooltip must be rendered');
     assert.ok(
       report.tooltipBox.width > report.tooltipBox.height,
@@ -1368,6 +1388,20 @@ async function main() {
     for (const entry of lightIconFilters) {
       assert.equal(entry.filter, 'none', `${entry.tag} icon must render without shadow in Light`);
     }
+    const lightFooter = await page.evaluate(() => {
+      const floor = document.querySelector('[data-cyberbot-floor]');
+      if (!floor) return null;
+      const style = getComputedStyle(floor);
+      return {
+        backgroundColor: style.backgroundColor,
+        backdropFilter: style.backdropFilter,
+        borderTopColor: style.borderTopColor,
+      };
+    });
+    assert.ok(lightFooter, 'the taskbar/footer must be rendered');
+    assert.equal(lightFooter.backgroundColor, 'rgb(244, 247, 251)', 'Light footer must be a solid pale bar');
+    assert.equal(lightFooter.backdropFilter, 'none', 'Light footer must not rely on a blurred scrim');
+    assert.notEqual(lightFooter.borderTopColor, 'rgba(0, 0, 0, 0)', 'Light footer must keep a visible top edge');
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
     await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
     log('settings changed, applied and persisted');

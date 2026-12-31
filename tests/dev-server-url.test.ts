@@ -27,6 +27,30 @@ test('Vite pins root to the real project path so junction builds emit relative H
   assert.equal(path.resolve(serveConfig.root!).toLowerCase(), path.resolve(process.cwd()).toLowerCase());
 });
 
+test('capture-shots detects direct execution through a directory junction', async t => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const { isCaptureShotsDirectRun } = await import('../scripts/capture-shots.mjs');
+  const repoRoot = fs.realpathSync(path.resolve('.'));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cyberlauncher-capture-junction-'));
+  const link = path.join(temp, 'repo');
+  fs.symlinkSync(repoRoot, link, process.platform === 'win32' ? 'junction' : 'dir');
+  t.after(() => {
+    try {
+      if (process.platform === 'win32') fs.rmdirSync(link);
+      else fs.unlinkSync(link);
+    } catch { /* already removed */ }
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+  const realScript = path.join(repoRoot, 'scripts', 'capture-shots.mjs');
+  const moduleUrl = pathToFileURL(realScript).href;
+  assert.equal(isCaptureShotsDirectRun(path.join(link, 'scripts', 'capture-shots.mjs'), moduleUrl), true);
+  assert.equal(isCaptureShotsDirectRun(path.join(repoRoot, 'scripts', 'check-i18n.mjs'), moduleUrl), false);
+  assert.equal(isCaptureShotsDirectRun(undefined, moduleUrl), false);
+});
+
 test('the development watcher keeps source files but excludes Windows installer output', async t => {
   const fs = await import('node:fs');
   const os = await import('node:os');
