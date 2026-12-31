@@ -2233,6 +2233,40 @@ function getTrayPinTipHtmlPath(): string {
   return path.join(__dirname, '../public/tray/tray-pin-tip.html');
 }
 
+// The 44 px transparent bleed only carries the card shadow. Electron hit-tests
+// the whole window, so the bleed would block the tray icons below the card.
+// Watch the cursor while the tip is visible: inside the card the tip takes the
+// mouse, outside clicks pass through to the windows below.
+const PIN_TIP_BLEED = 44;
+let pinTipHoverTimer: ReturnType<typeof setInterval> | null = null;
+let pinTipInteractive = false;
+
+function stopPinTipHoverWatch(): void {
+  if (pinTipHoverTimer) { clearInterval(pinTipHoverTimer); pinTipHoverTimer = null; }
+  pinTipInteractive = false;
+}
+
+function updatePinTipHover(): void {
+  const win = trayPinTipWin;
+  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  const b = win.getBounds();
+  const p = screen.getCursorScreenPoint();
+  const inside =
+    p.x >= b.x + PIN_TIP_BLEED && p.x <= b.x + b.width - PIN_TIP_BLEED &&
+    p.y >= b.y + PIN_TIP_BLEED && p.y <= b.y + b.height - PIN_TIP_BLEED;
+  if (inside === pinTipInteractive) return;
+  pinTipInteractive = inside;
+  win.setIgnoreMouseEvents(!inside, { forward: true });
+}
+
+function startPinTipHoverWatch(win: BrowserWindow | null): void {
+  const target = win || trayPinTipWin;
+  if (!target || target.isDestroyed()) return;
+  pinTipInteractive = false;
+  target.setIgnoreMouseEvents(true, { forward: true });
+  if (!pinTipHoverTimer) pinTipHoverTimer = setInterval(updatePinTipHover, 60);
+}
+
 function ensureTrayPinTipWin(): BrowserWindow {
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) return trayPinTipWin;
 
@@ -2264,12 +2298,14 @@ function ensureTrayPinTipWin(): BrowserWindow {
   });
 
   trayPinTipWin.setAlwaysOnTop(true, 'pop-up-menu');
+  trayPinTipWin.setIgnoreMouseEvents(true, { forward: true });
   lockNavigation(trayPinTipWin);
   trayPinTipWin.loadFile(htmlPath).catch((error) => {
     console.error('[PIN-TIP] the tray pin tip failed to load:', error);
   });
 
   trayPinTipWin.on('closed', () => {
+    stopPinTipHoverWatch();
     trayPinTipWin = null;
   });
 
@@ -2370,6 +2406,7 @@ function showTrayPinTip(customAnchor?: any, automatic = false) {
 }
 
 function hideTrayPinTip() {
+  stopPinTipHoverWatch();
   if (trayPinTipWin && !trayPinTipWin.isDestroyed()) {
     trayPinTipWin.destroy();
   }
@@ -2901,7 +2938,10 @@ ipcMain.handle('tray:update-settings', (event, settings) => {
 
 ipcMain.on('tray-pin-tip-ready', (_event, size) => {
   if (trayPinTipWin && !trayPinTipWin.isDestroyed() && _event.sender === trayPinTipWin.webContents && size && size.height) {
-    if (!trayPinTipWin.isVisible()) trayPinTipWin.showInactive();
+    if (!trayPinTipWin.isVisible()) {
+      startPinTipHoverWatch(trayPinTipWin);
+      trayPinTipWin.showInactive();
+    }
     const cur = trayPinTipWin.getBounds();
     const h = Math.min(Math.max(size.height, 180), 528);
     const w = Math.min(Math.max(size.width, 340), 500);
