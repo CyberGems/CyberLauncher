@@ -14,23 +14,28 @@ const { version: appVersion } = JSON.parse(
 // Vite resolves modules through the real path while the dev server root can keep the
 // junction path, so both spellings must stay in the fs allowlist or index.html is denied
 // and the renderer loads a blank window.
+const projectRoot = realpathSync(process.cwd());
 const workspaceRoots = [...new Set([
-  process.cwd(),
-  realpathSync(process.cwd()),
+  path.resolve(process.cwd()),
+  projectRoot,
   __dirname,
   realpathSync(__dirname),
 ].map((dir) => path.resolve(dir)))];
 
 export default defineConfig({
+  // During a junction launch Rollup resolves modules to the real path. Pin the
+  // root there too, or path.relative(root, entry) returns an absolute drive path
+  // and the HTML build fails before emitting index.html.
+  root: projectRoot,
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
   build: {
     rollupOptions: {
       input: {
-        launcher: path.resolve(__dirname, 'index.html'),
-        toast: path.resolve(__dirname, 'cyberbot-toast.html'),
-        desktopCyberBot: path.resolve(__dirname, 'cyberbot-desktop.html'),
+        launcher: path.resolve(projectRoot, 'index.html'),
+        toast: path.resolve(projectRoot, 'cyberbot-toast.html'),
+        desktopCyberBot: path.resolve(projectRoot, 'cyberbot-desktop.html'),
       },
       output: {
         manualChunks(id) {

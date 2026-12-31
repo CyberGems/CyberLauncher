@@ -230,7 +230,7 @@ export default function AboutModal({
           style={edgeMaskStyle(mainFade.fades)}
         >
           <div className="relative w-[72px] h-[72px] mx-auto mb-3.5 flex items-center justify-center">
-            <BrandIcon className="w-[72px] h-[72px] shrink-0 select-none [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />
+            <BrandIcon className="cl-icon-shadow w-[72px] h-[72px] shrink-0 select-none [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />
           </div>
 
           <h1 id="about-title" className="mb-1 leading-none">
@@ -303,7 +303,7 @@ export default function AboutModal({
                       <img
                         src={`./suite/${app.slug}.png`}
                         alt={app.name}
-                        className="w-8 h-8 rounded-lg drop-shadow-sm transition-transform group-hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]"
+                        className="cl-icon-shadow w-8 h-8 rounded-lg drop-shadow-sm transition-transform group-hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.3)]"
                       />
                     </button>
                   </Tooltip>

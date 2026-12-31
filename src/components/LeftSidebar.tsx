@@ -56,7 +56,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
           className="brand-trigger group relative flex items-center gap-2.5 min-w-0 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
         >
           <span className="relative flex-shrink-0">
-            <CyberLogo className="brand-logo w-[26.6px] h-[26.6px]" />
+            <CyberLogo className="brand-logo cl-icon-shadow w-[26.6px] h-[26.6px]" />
             {updateNotice.pending && (
               <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
             )}
@@ -82,7 +82,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
           onClick={() => setIsAboutOpen(true)}
           className="brand-trigger group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
         >
-          <CyberLogo className="brand-logo w-[22.8px] h-[22.8px]" />
+          <CyberLogo className="brand-logo cl-icon-shadow w-[22.8px] h-[22.8px]" />
           {updateNotice.pending && (
             <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
           )}

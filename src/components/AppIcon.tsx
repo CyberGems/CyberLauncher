@@ -41,7 +41,7 @@ const LUCIDE_ICONS: Record<string, React.FC<any>> = {
 
 const CyberIcon = ({ className, style }: { className?: string; style?: React.CSSProperties }) => (
   <div className={`relative ${className} flex items-center justify-center p-0.5`} style={style}>
-    <Hexagon className="absolute inset-0 w-full h-full text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]" strokeWidth={1.5} />
+    <Hexagon className="cl-icon-shadow absolute inset-0 w-full h-full text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]" strokeWidth={1.5} />
     <div className="relative z-10 flex items-center justify-center">
       <span className="text-cyan-400 font-cyber font-bold text-[14px] leading-none -mt-0.5">&gt;_</span>
     </div>
@@ -85,6 +85,7 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
     setImgFailed(false);
   }, [app.iconPath]);
 
+  const iconClassName = `${className ? `${className} ` : ''}cl-icon-shadow`;
   let content: React.ReactNode;
   if (app.iconPath && !imgFailed) {
     content = (
@@ -92,24 +93,24 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
         src={app.iconPath}
         alt=""
         onError={() => setImgFailed(true)}
-        className={`${className} object-contain`}
+        className={`${iconClassName} object-contain`}
         style={style}
         draggable="false"
       />
     );
   } else if (typeof app.icon === 'function') {
     const IconComponent = app.icon;
-    content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
+    content = <IconComponent className={iconClassName} style={style} strokeWidth={strokeWidth} />;
   } else if (typeof app.icon === 'string' && LUCIDE_ICONS[app.icon]) {
     const IconComponent = LUCIDE_ICONS[app.icon];
-    content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
+    content = <IconComponent className={iconClassName} style={style} strokeWidth={strokeWidth} />;
   } else {
     const builtInIconName = typeof app?.id === 'number' ? DEFAULT_APP_ICON_BY_ID[app.id] : undefined;
     if (builtInIconName && LUCIDE_ICONS[builtInIconName]) {
       const IconComponent = LUCIDE_ICONS[builtInIconName];
-      content = <IconComponent className={className} style={style} strokeWidth={strokeWidth} />;
+      content = <IconComponent className={iconClassName} style={style} strokeWidth={strokeWidth} />;
     } else {
-      content = <CyberIcon className={className} style={style} />;
+      content = <CyberIcon className={iconClassName} style={style} />;
     }
   }
 
@@ -128,13 +129,13 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
           aria-label={adminLabel}
           aria-hidden={adminLabel ? undefined : true}
           data-admin-badge="true"
-          className={`pointer-events-none absolute -bottom-[4%] -right-[4%] z-20 aspect-square h-[44%] max-h-[13px] max-w-[13px] min-h-[7px] min-w-[7px] w-[44%] ${BADGE_ICON_CLASSES.admin} drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]`}
+          className={`cl-icon-shadow pointer-events-none absolute -bottom-[4%] -right-[4%] z-20 aspect-square h-[44%] max-h-[13px] max-w-[13px] min-h-[7px] min-w-[7px] w-[44%] ${BADGE_ICON_CLASSES.admin} drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]`}
           strokeWidth={2}
         />
       )}
       {drawBrokenBadge && (
         <span
-          className={`absolute top-0 right-0 rounded-full bg-amber-500/30 border border-amber-400 ${
+          className={`absolute top-0 right-0 rounded-full bg-blue-500/30 border border-blue-400 ${
             miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
           }`}
           role="img"

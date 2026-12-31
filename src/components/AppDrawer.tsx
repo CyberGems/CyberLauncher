@@ -600,7 +600,7 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
                          {isResolvingIcon ? (
                            <div className="w-5 h-5 border-2 border-cyan-500/25 border-t-cyan-400 rounded-full animate-spin" />
                          ) : (
-                           <img src={editForm.iconPath} alt={t('icon_preview_alt')} className="w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]" />
+                           <img src={editForm.iconPath} alt={t('icon_preview_alt')} className="cl-icon-shadow w-8 h-8 object-contain drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]" />
                          )}
                       </div>
                       <div className="flex-1 flex gap-2 min-w-0">

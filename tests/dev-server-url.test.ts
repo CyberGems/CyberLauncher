@@ -11,6 +11,20 @@ test('Electron uses the IPv4 Vite listener even when localhost resolves to anoth
   assert.throws(() => electronDevServerUrl('invalid URL'));
 });
 
+test('Vite pins root to the real project path so junction builds emit relative HTML entries', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { resolveConfig } = await import('vite');
+  const config = await resolveConfig({ logLevel: 'silent' }, 'build');
+  const realRoot = fs.realpathSync(process.cwd());
+  assert.equal(path.resolve(config.root!).toLowerCase(), realRoot.toLowerCase());
+  const inputs = Object.values(config.build.rollupOptions.input ?? {});
+  assert.equal(inputs.length, 3);
+  for (const input of inputs) {
+    assert.equal(path.resolve(input as string).toLowerCase(), path.resolve(realRoot, path.basename(input as string)).toLowerCase());
+  }
+});
+
 test('the development watcher keeps source files but excludes Windows installer output', async t => {
   const fs = await import('node:fs');
   const os = await import('node:os');

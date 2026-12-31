@@ -255,6 +255,26 @@ test('Appearance tab places Accent Tint right after Surface Theme, keeps it enab
   assert.ok(!grayVarsBlock.includes('--color-cyan-500'), 'Gray surface rule must not hardcode --color-cyan-500');
 });
 
+test('Light surface removes icon drop shadows while Default and Gray keep them', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-surface="light"\] \.cl-icon-shadow\s*\{[^}]*filter:\s*none\s*!important;/);
+  assert.equal(/^\s*\.cl-icon-shadow\s*\{[^}]*filter:\s*none/m.test(css), false, 'only Light may suppress icon shadows');
+  assert.match(css, /\[data-surface="light"\] \.animate-caret-breathe\s*\{[^}]*filter:\s*none;/);
+  const sources = [
+    'src/components/AppBadges.tsx',
+    'src/components/AppIcon.tsx',
+    'src/components/RightSidebar.tsx',
+    'src/components/AppDrawer.tsx',
+    'src/AboutModal.tsx',
+    'src/App.tsx',
+    'src/components/LeftSidebar.tsx',
+  ];
+  for (const file of sources) {
+    const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.ok(source.includes('cl-icon-shadow'), `${file} must let Light suppress its icon shadow`);
+  }
+});
+
 test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {
   const hexColor = /^#[0-9a-f]{6}$/;
   for (const surface of SURFACE_THEMES) {
