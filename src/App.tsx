@@ -56,6 +56,7 @@ import {
   updateCategoryName,
 } from '../shared/categories';
 import Tooltip from './Tooltip';
+import { AppBadgeStack, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
 import type { CustomSelectOption } from './components/CustomSelect';
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterModal } from './components/StoreImporterModal';
@@ -8083,6 +8084,16 @@ export default function App() {
                   const isFavActive = isFavSelected || isFavContextActive;
                   const isBeingDragged = draggedFavId === app.id;
                   const isFavLaunching = launchingAppIds.has(app.id);
+                  const favBadges = buildAppBadges({
+                    isAdmin: !!app.isAdmin,
+                    missing: brokenAppIds.get(app.id) ?? null,
+                  }, {
+                    favorite: t('tooltip_in_favorites'),
+                    admin: t('app_admin_badge'),
+                    missing: t('missing_shortcut_title'),
+                    missingUwp: t('missing_uwp_title'),
+                  });
+                  const favBadgeRows = appBadgeTooltipRows(favBadges);
                   return (
                     <motion.div
                       key={`fav-${app.id}`}
@@ -8127,11 +8138,12 @@ export default function App() {
                         label={
                           <span className="flex flex-col items-center gap-0.5">
                             <span>{app.name}</span>
-                            <span style={{ fontSize: 11, fontWeight: 500, color: 'rgba(148,163,184,0.95)' }}>
+                            <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
                               {getAppCategoryLabel(app.category)}
                             </span>
                           </span>
                         }
+                        rows={favBadgeRows}
                       >
                         <div
                           role="button"
@@ -8163,7 +8175,8 @@ export default function App() {
                           } transition-[border-color,background-color,transform,opacity] duration-150 ease-out`}
                         >
                           <div className={`absolute inset-0 bg-current ${isFavContextActive ? 'opacity-[0.08]' : 'opacity-0 group-hover:opacity-[0.05]'} rounded-2xl transition-opacity duration-100 pointer-events-none`} />
-                          <AppIcon app={app} adminLabel={t('app_admin_badge')} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
+                          <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
+                          <AppBadgeStack badges={favBadges} size={12} className="absolute top-[5px] right-[5px]" />
                           {isFavLaunching && (
                             <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/30 pointer-events-none">
                               <LoaderCircle className="w-4 h-4 animate-spin text-cyan-300" />

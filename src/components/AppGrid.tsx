@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { LoaderCircle, Star } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import type { LauncherApp } from '../../shared/defaultApps';
 import type { TranslationKey } from '../locales';
 import { computeVirtualWindow } from '../virtualWindow';
 import { AppIcon } from './AppIcon';
+import { AppBadgeStack, buildAppBadges, appBadgeTooltipRows } from './AppBadges';
+import Tooltip from '../Tooltip';
 import { OverflowMarquee } from './OverflowMarquee';
 
 export const APP_GRID_ANIMATION_LIMIT = 48;
@@ -352,6 +354,17 @@ export function AppGrid({
               const isAppContextActive = contextMenuAppId === app.id;
               const isAppHighlighted = isAppSelected || isAppContextActive || app.id === newlyAddedAppId;
               const isAppLaunching = launchingAppIds.has(app.id);
+              const cardBadges = buildAppBadges({
+                isFavorite: favoriteIds.includes(app.id),
+                isAdmin: !!app.isAdmin,
+                missing: brokenAppIds.get(app.id) ?? null,
+              }, {
+                favorite: t('tooltip_in_favorites'),
+                admin: t('app_admin_badge'),
+                missing: t('missing_shortcut_title'),
+                missingUwp: t('missing_uwp_title'),
+              });
+              const badgeRows = appBadgeTooltipRows(cardBadges);
               const CardShell: any = animateAppCards ? motion.div : 'div';
               const motionProps = animateAppCards
                 ? {
@@ -361,10 +374,10 @@ export function AppGrid({
                   }
                 : {};
 
-              return (
+              const cardNode = (
                 <CardShell
-                  {...motionProps}
                   key={`app-${viewMode}-${scopeKey}-${app.id}`}
+                  {...motionProps}
                   data-app-card="true"
                   data-app-id={app.id}
                   data-no-hide="true"
@@ -415,14 +428,11 @@ export function AppGrid({
                 >
                   {viewMode === 'grid' ? (
                     <>
-                      {favoriteIds.includes(app.id) && (
-                        <Star
-                          role="img"
-                          aria-label={t('tooltip_in_favorites')}
-                          className="absolute top-[8px] right-[8px] text-blue-400 fill-blue-500/30 drop-shadow-md pointer-events-auto"
-                          style={{ width: `${12 * (cardScale / 100)}px`, height: `${12 * (cardScale / 100)}px` }}
-                        />
-                      )}
+                      <AppBadgeStack
+                        badges={cardBadges}
+                        size={13 * (cardScale / 100)}
+                        className="absolute top-[8px] right-[8px]"
+                      />
                       <div
                         className="flex flex-col items-center justify-center text-center h-full relative z-10"
                         style={{ gap: `${8 * (cardScale / 100)}px` }}
@@ -433,7 +443,8 @@ export function AppGrid({
                           </span>
                         ) : (
                           <AppIcon app={app}
-                            adminLabel={t('app_admin_badge')}
+                            showAdminBadge={false}
+                            showBrokenBadge={false}
                             broken={brokenAppIds.has(app.id)}
                             brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
                             className={app.color}
@@ -466,7 +477,8 @@ export function AppGrid({
                           </span>
                         ) : (
                           <AppIcon app={app}
-                            adminLabel={t('app_admin_badge')}
+                            showAdminBadge={false}
+                            showBrokenBadge={false}
                             broken={brokenAppIds.has(app.id)}
                             brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')}
                             className={`flex-shrink-0 ${app.color}`}
@@ -489,17 +501,20 @@ export function AppGrid({
                           </p>
                         </div>
                       </div>
-                      {favoriteIds.includes(app.id) && (
-                        <Star
-                          role="img"
-                          aria-label={t('tooltip_in_favorites')}
-                          className="text-blue-400 fill-blue-500/30 group-hover:text-blue-300 flex-shrink-0"
-                          style={{ width: `${16 * (cardScale / 100)}px`, height: `${16 * (cardScale / 100)}px` }}
-                        />
-                      )}
+                      <AppBadgeStack
+                        badges={cardBadges}
+                        size={14 * (cardScale / 100)}
+                        className="ml-2 shrink-0 self-start"
+                      />
                     </>
                   )}
                 </CardShell>
+              );
+              if (badgeRows.length === 0) return cardNode;
+              return (
+                <Tooltip key={`app-tooltip-${viewMode}-${scopeKey}-${app.id}`} rows={badgeRows} placement="bottom" delay={350}>
+                  {cardNode}
+                </Tooltip>
               );
             })}
           </div>

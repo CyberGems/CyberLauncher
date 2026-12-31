@@ -157,29 +157,28 @@ async function captureDesktopCompanion(app, outDir, filename, lang, manifest, ca
       fs.rmSync(alphaPath, { force: true });
       throw new Error(`Capture assertion failed: CyberBot window ${meta.width}x${meta.height} does not match its bounds ${bounds.width}x${bounds.height}.`);
     }
-    captures.push({ alphaPath, bounds, scale });
+    captures.push({ alphaPath, bounds, scale, width: meta.width, height: meta.height });
   }
   const scale = captures[0].scale;
   if (captures.some((entry) => Math.abs(entry.scale - scale) > 0.02)) {
     for (const entry of captures) fs.rmSync(entry.alphaPath, { force: true });
     throw new Error('Capture assertion failed: CyberBot windows were captured at different scales.');
   }
-  const toPixels = (bounds) => ({
-    x: Math.round(bounds.x * scale),
-    y: Math.round(bounds.y * scale),
-    width: Math.round(bounds.width * scale),
-    height: Math.round(bounds.height * scale),
-  });
-  const pixelBounds = captures.map((entry) => toPixels(entry.bounds));
-  const left = Math.min(...pixelBounds.map((bounds) => bounds.x));
-  const top = Math.min(...pixelBounds.map((bounds) => bounds.y));
-  const width = Math.max(...pixelBounds.map((bounds) => bounds.x + bounds.width)) - left;
-  const height = Math.max(...pixelBounds.map((bounds) => bounds.y + bounds.height)) - top;
+  const minX = Math.min(...captures.map((entry) => entry.bounds.x));
+  const minY = Math.min(...captures.map((entry) => entry.bounds.y));
+  const pixelOffsets = captures.map((entry) => ({
+    left: Math.round((entry.bounds.x - minX) * scale),
+    top: Math.round((entry.bounds.y - minY) * scale),
+  }));
+  // Use the real PNG dimensions for the canvas so a one-pixel rounding
+  // difference between DIP scaling and the captured bitmap never crops a layer.
+  const width = Math.max(...captures.map((entry, index) => pixelOffsets[index].left + entry.width));
+  const height = Math.max(...captures.map((entry, index) => pixelOffsets[index].top + entry.height));
 
   const layers = captures.map((entry, index) => ({
     input: entry.alphaPath,
-    left: pixelBounds[index].x - left,
-    top: pixelBounds[index].y - top,
+    left: pixelOffsets[index].left,
+    top: pixelOffsets[index].top,
   }));
   const finalPath = path.join(outDir, filename);
   await sharp({ create: { width, height, channels: 4, background: canvas } })
@@ -333,7 +332,7 @@ function seedWorkspaceFor(lang) {
     { id: 'office', name: L('Office', 'Oficina'), color: '#a78bfa' },
     { id: 'utils', name: L('Utilities', 'Utilidades'), color: '#60a5fa' },
   ];
-  // [name, target, category id, icon, color, usage, favorite]
+  // [name, target, category id, icon, color, usage, favorite, admin]
   const rows = [
     [L('Calculator', 'Calculadora'), 'calc.exe', 'utils', 'Calculator', 'text-amber-400', 9, true],
     [L('Settings', 'Configuración'), 'ms-settings:', 'utils', 'Settings', 'text-indigo-400', 6, true],
@@ -344,15 +343,15 @@ function seedWorkspaceFor(lang) {
     [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'utils', 'Wifi', 'text-teal-400', 5, true],
     [L('Installed Apps', 'Aplicaciones instaladas'), 'ms-settings:appsfeatures', 'utils', 'Package', 'text-fuchsia-400', 4, false],
     [L('Windows Update', 'Windows Update'), 'ms-settings:windowsupdate', 'utils', 'Settings', 'text-sky-400', 3, false],
-    [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true],
-    [L('Command Prompt', 'Símbolo del sistema'), 'cmd.exe', 'dev', 'TerminalSquare', 'text-sky-400', 5, false],
+    [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true, true],
+    [L('Command Prompt', 'Símbolo del sistema'), 'cmd.exe', 'dev', 'TerminalSquare', 'text-sky-400', 5, false, true],
     [L('Resource Monitor', 'Monitor de recursos'), 'resmon.exe', 'dev', 'Activity', 'text-rose-400', 2, false],
     [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, true],
     [L('Character Map', 'Mapa de caracteres'), 'charmap.exe', 'design', 'Palette', 'text-violet-400', 1, false],
     [L('Magnifier', 'Lupa'), 'magnify.exe', 'design', 'Package', 'text-orange-400', 1, false],
     [L('Notepad', 'Bloc de notas'), 'notepad.exe', 'office', 'FileText', 'text-blue-400', 8, true],
   ];
-  const apps = rows.map(([name, path, categoryId, icon, color, usage, isFav], index) => ({
+  const apps = rows.map(([name, path, categoryId, icon, color, usage, isFav, isAdmin], index) => ({
     id: 2001 + index,
     name,
     path,
@@ -361,6 +360,7 @@ function seedWorkspaceFor(lang) {
     color,
     usage,
     isFav,
+    ...(isAdmin ? { isAdmin: true } : {}),
   }));
   return { categories, apps };
 }

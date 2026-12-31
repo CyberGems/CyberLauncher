@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'path';
 import { build as viteBuild, defineConfig } from 'vite';
 import electron from 'vite-plugin-electron/simple';
@@ -9,6 +9,17 @@ import { electronDevServerUrl } from './scripts/dev-server-url.mjs';
 const { version: appVersion } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string };
+
+// The repository can be opened through a directory junction (C:\CyberGems -> E:\CyberGems).
+// Vite resolves modules through the real path while the dev server root can keep the
+// junction path, so both spellings must stay in the fs allowlist or index.html is denied
+// and the renderer loads a blank window.
+const workspaceRoots = [...new Set([
+  process.cwd(),
+  realpathSync(process.cwd()),
+  __dirname,
+  realpathSync(__dirname),
+].map((dir) => path.resolve(dir)))];
 
 export default defineConfig({
   define: {
@@ -128,6 +139,9 @@ export default defineConfig({
     },
   },
   server: {
+    fs: {
+      allow: workspaceRoots,
+    },
     // Installer output contains executables that Windows can lock while packaging.
     watch: { ignored: ['**/release/**'] },
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
