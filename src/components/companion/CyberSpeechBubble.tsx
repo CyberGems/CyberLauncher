@@ -6,6 +6,7 @@ import { useCyberBotTyping } from './useCyberBotTyping';
 import { CyberBotTypingText } from './CyberBotTypingText';
 import type { CyberBotMessage } from './companionTypes';
 import Tooltip from '../../Tooltip';
+import { BADGE_ICON_CLASSES } from '../AppBadges';
 import { CYBERBOT_NAME_MAX_LENGTH, normalizeCyberBotName } from './cyberBotName';
 import {
   CYBERBOT_BUBBLE_SURFACE,
@@ -54,7 +55,7 @@ export const CyberSpeechBubble: React.FC<CyberSpeechBubbleProps> = ({
     : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
 
   const statusIcon = isAlert
-    ? <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+    ? <AlertTriangle className={`w-3.5 h-3.5 ${BADGE_ICON_CLASSES.missing}`} strokeWidth={2} />
     : isSuccess
     ? <CircleCheck className="w-3.5 h-3.5 text-emerald-400" />
     : null;

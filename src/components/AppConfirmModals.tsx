@@ -5,6 +5,7 @@ import type { TranslationKey } from '../locales';
 import type { CategoryRecord } from '../../shared/categories';
 import Tooltip from '../Tooltip';
 import { Checkbox } from './Checkbox';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 import { EnterKeyBadge, EscKeyBadge } from '../KeyBadge';
 import {
   MODAL_SHADOW_AMBER,
@@ -302,7 +303,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
             shadowClass={MODAL_SHADOW_NEUTRAL}
             headerBgClass="bg-red-500/10"
             titleColorClass="text-red-300"
-            icon={<AlertTriangle className="w-5 h-5 text-red-400" />}
+            icon={<AlertTriangle className="w-5 h-5 fill-red-500/30 text-red-400" strokeWidth={2} />}
             title={t('confirm_delete_app_title')}
             closeLabel={t('confirm_reset_btn_cancel')}
             cancelLabel={t('confirm_reset_btn_cancel')}
@@ -454,7 +455,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
             shadowClass={MODAL_SHADOW_AMBER}
             headerBgClass="bg-amber-500/10"
             titleColorClass="text-amber-300"
-            icon={<AlertTriangle className="w-5 h-5 text-amber-400" />}
+            icon={<AlertTriangle className={`w-5 h-5 ${BADGE_ICON_CLASSES.missing}`} strokeWidth={2} />}
             title={t('factory_reset_modal_title')}
             closeLabel={t('confirm_reset_btn_cancel')}
             cancelLabel={t('factory_reset_btn_cancel')}

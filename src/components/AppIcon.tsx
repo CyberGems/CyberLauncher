@@ -15,6 +15,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import Tooltip from '../Tooltip';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 import { DEFAULT_LANGUAGE } from '../../shared/i18n/languages';
 import { getDefaultWindowsApps, type LauncherApp } from '../../shared/defaultApps';
 
@@ -127,13 +128,13 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
           aria-label={adminLabel}
           aria-hidden={adminLabel ? undefined : true}
           data-admin-badge="true"
-          className="pointer-events-none absolute -bottom-[4%] -right-[4%] z-20 aspect-square h-[44%] max-h-[13px] max-w-[13px] min-h-[7px] min-w-[7px] w-[44%] fill-amber-400 text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
-          strokeWidth={2.2}
+          className={`pointer-events-none absolute -bottom-[4%] -right-[4%] z-20 aspect-square h-[44%] max-h-[13px] max-w-[13px] min-h-[7px] min-w-[7px] w-[44%] ${BADGE_ICON_CLASSES.admin} drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]`}
+          strokeWidth={2}
         />
       )}
       {drawBrokenBadge && (
         <span
-          className={`absolute top-0 right-0 rounded-full bg-amber-400 border border-slate-800 ${
+          className={`absolute top-0 right-0 rounded-full bg-amber-500/30 border border-amber-400 ${
             miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
           }`}
           role="img"
