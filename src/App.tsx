@@ -8160,6 +8160,9 @@ export default function App() {
                           }}
                           data-no-hide
                           data-nav-fav-index={favIdx}
+                          data-fav-card="true"
+                          data-fav-active={isFavActive ? 'true' : undefined}
+                          data-fav-dragging={isBeingDragged ? 'true' : undefined}
                           onContextMenu={(e: any) => handleContextMenu(e, app, 'favorites')}
                           onClick={() => {
                             if (isDraggingFavRef.current || isFavLaunching) return;
@@ -8175,7 +8178,7 @@ export default function App() {
                           } transition-[border-color,background-color,transform,opacity] duration-150 ease-out`}
                         >
                           <div className={`absolute inset-0 bg-current ${isFavContextActive ? 'opacity-[0.08]' : 'opacity-0 group-hover:opacity-[0.05]'} rounded-2xl transition-opacity duration-100 pointer-events-none`} />
-                          <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-6 h-6 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
+                          <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-7 h-7 z-10 transition-transform duration-100 ${isFavLaunching ? 'opacity-40' : ''} ${isFavContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_12px_currentColor]' : ''}`} />
                           {isFavLaunching && (
                             <span role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/30 pointer-events-none">
                               <LoaderCircle className="w-4 h-4 animate-spin text-cyan-300" />

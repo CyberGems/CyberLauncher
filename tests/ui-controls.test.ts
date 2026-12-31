@@ -1210,6 +1210,10 @@ test('Right sidebar minimum width keeps titlebar controls on a single row', () =
   assert.equal(restoreRightSidebarWidth(420), 420);
 
   assert.ok(sidebarSource.includes("const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';"));
+  const rightAsideStart = sidebarSource.indexOf('<aside');
+  const rightAsideTag = sidebarSource.slice(rightAsideStart, sidebarSource.indexOf('>', rightAsideStart));
+  assert.equal(rightAsideTag.includes('shadow-'), false, 'right sidebar must stay border-only like the left sidebar');
+  assert.ok(sidebarSource.includes('launcher-right-sidebar'));
   assert.ok(sidebarSource.includes('px-1 items-center justify-end'));
   assert.ok(sidebarSource.includes('minWidth: isRightSidebarRailCollapsed ? undefined : RIGHT_SIDEBAR_MIN_WIDTH'));
   assert.ok(sidebarSource.includes("flex-nowrap justify-end items-center gap-x-0.5"));

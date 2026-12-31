@@ -295,6 +295,13 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(appSource.includes('BADGE_ICON_CLASSES.admin'));
   const contextSource = readFileSync('src/components/AppContextMenus.tsx', 'utf8');
   assert.equal((contextSource.match(/BADGE_ICON_CLASSES\.admin/g) ?? []).length, 3);
+  const contextStars = contextSource.match(/<Star\b[\s\S]*?\/>/g) ?? [];
+  assert.equal(contextStars.length, 3, 'expected three favorite stars in context menus');
+  for (const star of contextStars) {
+    assert.ok(star.includes('BADGE_ICON_CLASSES.favorite'), `context-menu star must reuse the shared favorite style: ${star}`);
+    assert.equal(/fill-|text-(?:yellow|slate|blue|amber)/.test(star), false,
+      `context-menu star must stay neutral and outline-only: ${star}`);
+  }
   for (const file of [
     'src/components/MissingShortcutModal.tsx',
     'src/components/AppConfirmModals.tsx',
