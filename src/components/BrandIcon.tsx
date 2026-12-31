@@ -1,6 +1,22 @@
 import { useId } from 'react';
 
-export function BrandIcon({ className, animated = false }: { className?: string; animated?: boolean }) {
+export function BrandIcon({
+  className,
+  animated = false,
+  showBase = true,
+  x,
+  y,
+  width,
+  height,
+}: {
+  className?: string;
+  animated?: boolean;
+  showBase?: boolean;
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  height?: number | string;
+}) {
   const clipId = `cyberlauncher-clip-${useId().replace(/:/g, '')}`;
   return (
     <svg
@@ -12,16 +28,22 @@ export function BrandIcon({ className, animated = false }: { className?: string;
       focusable="false"
       className={className}
       style={animated ? { animation: 'spin 10s linear infinite' } : undefined}
+      x={x}
+      y={y}
+      width={width}
+      height={height}
     >
       <defs>
         <clipPath id={clipId}>
           <path d="M255 22l655 0c127,0 232,105 232,233l0 655c0,127 -105,232 -232,232l-655 0c-128,0 -233,-105 -233,-232l0 -655c0,-128 105,-233 233,-233z" />
         </clipPath>
       </defs>
-      <path
-        fill="var(--brand-base, #11161f)"
-        d="M255 22l655 0c127,0 232,105 232,233l0 655c0,127 -105,232 -232,232l-655 0c-128,0 -233,-105 -233,-232l0 -655c0,-128 105,-233 233,-233z"
-      />
+      {showBase && (
+        <path
+          fill="var(--brand-base, #11161f)"
+          d="M255 22l655 0c127,0 232,105 232,233l0 655c0,127 -105,232 -232,232l-655 0c-128,0 -233,-105 -233,-232l0 -655c0,-128 105,-233 233,-233z"
+        />
+      )}
       <g clipPath={`url(#${clipId})`}>
         <path
           fill="var(--brand-bright, #5fd4e8)"

@@ -2,6 +2,7 @@ import { DEFAULT_LANGUAGE, languageInfo } from '../../shared/i18n/languages';
 import React, { useMemo } from 'react';
 import { useDocumentVisible } from '../useDocumentVisible';
 import { useNow } from '../useNow';
+import { BrandIcon } from './BrandIcon';
 
 export interface CyberAnalogClockProps {
   locale?: string;
@@ -21,8 +22,8 @@ interface ClockTick {
 }
 
 /**
- * Sober CyberLauncher-themed analog clock featuring the app icon etched subtly
- * into the dark dial behind clean, non-neon geometric hands and digital readout.
+ * Sober CyberLauncher-themed analog clock featuring the vector app icon etched
+ * subtly into the dial behind clean, non-neon geometric hands and digital readout.
  */
 export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
   locale = languageInfo(DEFAULT_LANGUAGE).intlLocale,
@@ -113,17 +114,10 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
             strokeOpacity="0.16"
           />
 
-          {/* Subtle CyberLauncher Icon Watermark */}
-          <image
-            href="./icon-256.png"
-            x="36"
-            y="36"
-            width="108"
-            height="108"
-            opacity="0.22"
-            preserveAspectRatio="xMidYMid slice"
-            clipPath="url(#cyber-clock-logo-clip)"
-          />
+          {/* Theme-aware vector CyberLauncher watermark (uses the shared BrandIcon artwork). */}
+          <g clipPath="url(#cyber-clock-logo-clip)" opacity="0.32">
+            <BrandIcon x={36} y={36} width={108} height={108} showBase={false} />
+          </g>
           <circle cx="90" cy="90" r="43" fill="url(#cyber-clock-logo-fade)" />
 
           {/* Fine Etched Chapter Ring */}

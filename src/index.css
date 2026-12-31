@@ -184,6 +184,8 @@
   --cl-switch-check: #12161e;
   --cl-control-bg: #090e1a;
   --cl-check-on-amber: #140d02;
+  --cl-check-amber-glow: rgba(245, 158, 11, 0.4);
+  --cl-terminal-shadow: 0 16px 34px rgba(0, 0, 0, 0.34);
   --cl-term-bg: #080b12;
   --cl-term-fg: #d8e5ec;
   --cl-term-cursor: #3be0c0;
@@ -378,6 +380,9 @@ body,
   --cl-switch-check: #0e7490;
   --cl-control-bg: #ffffff;
   --cl-check-on-amber: #451a03;
+  --cl-check-amber-glow: transparent;
+  --cl-accent-glow: transparent;
+  --cl-terminal-shadow: 0 10px 22px rgb(31 41 51 / 0.12), 0 2px 5px rgb(31 41 51 / 0.06);
   --cl-term-bg: #f7f9fc;
   --cl-term-fg: #1f2733;
   --cl-term-cursor: #0e7490;
@@ -608,6 +613,7 @@ body,
 [data-surface="light"] .update-notice-version { color: var(--color-accent-strong); }
 /* Light keeps icon artwork crisp: no drop shadow or glow behind icons. */
 [data-surface="light"] .cl-icon-shadow { filter: none !important; }
+.cl-terminal-frame { box-shadow: var(--cl-terminal-shadow); }
 [data-cyberbot-floor] { backdrop-filter: blur(64px); }
 /* Light favorites cards keep their soft shadow without active/drag halos. */
 [data-surface="light"] [data-fav-card="true"] {
@@ -620,9 +626,42 @@ body,
 [data-surface="light"] [data-taskbar-btn][data-context-active="true"],
 [data-surface="light"] [data-taskbar-btn][data-taskbar-dragging="true"] { box-shadow: none; }
 [data-surface="light"] [data-taskbar-indicator] > div { box-shadow: none; }
-/* Light resource chips stay solid without colored glow halos. */
+/* Light resource chips stay soft and tinted, without colored glow halos. */
 [data-surface="light"] [data-resource-badge="true"],
 [data-surface="light"] [data-resource-badge="true"]:hover { box-shadow: none; }
+[data-surface="light"] [data-resource-badge="true"] {
+  color: var(--color-accent-strong);
+  border-color: rgb(var(--color-accent-rgb) / 0.24);
+  background-color: rgb(var(--color-accent-rgb) / 0.11);
+}
+[data-surface="light"] [data-resource-badge="true"]:hover {
+  border-color: rgb(var(--color-accent-rgb) / 0.4);
+  background-color: rgb(var(--color-accent-rgb) / 0.17);
+}
+[data-surface="light"] [data-resource-badge="true"][data-resource-tone="warning"] {
+  color: var(--color-amber-700);
+  border-color: color-mix(in srgb, var(--color-amber-500) 32%, transparent);
+  background-color: color-mix(in srgb, var(--color-amber-500) 14%, transparent);
+}
+[data-surface="light"] [data-resource-badge="true"][data-resource-tone="warning"]:hover {
+  border-color: color-mix(in srgb, var(--color-amber-500) 46%, transparent);
+  background-color: color-mix(in srgb, var(--color-amber-500) 20%, transparent);
+}
+[data-surface="light"] [data-resource-badge="true"][data-resource-tone="critical"] {
+  color: var(--color-rose-700);
+  border-color: color-mix(in srgb, var(--color-rose-500) 32%, transparent);
+  background-color: color-mix(in srgb, var(--color-rose-500) 13%, transparent);
+}
+[data-surface="light"] [data-resource-badge="true"][data-resource-tone="critical"]:hover {
+  border-color: color-mix(in srgb, var(--color-rose-500) 46%, transparent);
+  background-color: color-mix(in srgb, var(--color-rose-500) 19%, transparent);
+}
+/* Light drops remaining accent glows while keeping crisp borders and state tints. */
+[data-surface="light"] .cl-sidebar-dot { box-shadow: none !important; }
+[data-surface="light"] .cl-sidebar-indicator { box-shadow: none; }
+[data-surface="light"] [data-active-tasks-badge="true"] { box-shadow: none; }
+[data-surface="light"] .cl-hotspot-corner[aria-pressed="true"],
+[data-surface="light"] .cl-hotspot-corner[aria-pressed="true"] > div { box-shadow: none; }
 /* Light taskbar/footer is a solid, softly bordered pale bar with readable ink. */
 [data-surface="light"] [data-cyberbot-floor] {
   background-color: #f4f7fb;

@@ -265,7 +265,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
   };
 
   return (
-    <div data-cyber-terminal onKeyDownCapture={handleHotkey} className="flex-1 flex flex-col font-mono text-left bg-surface-3/95 border border-cyan-500/20 rounded-2xl p-4 shadow-2xl overflow-hidden relative min-h-[400px]">
+    <div data-cyber-terminal onKeyDownCapture={handleHotkey} className="cl-terminal-frame flex-1 flex flex-col font-mono text-left bg-surface-3/95 border border-cyan-500/20 rounded-2xl p-4 overflow-hidden relative min-h-[400px]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-500/20 pb-3 mb-3 shrink-0 select-none">
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="flex items-center gap-2">

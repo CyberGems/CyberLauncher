@@ -612,31 +612,35 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                         <Monitor className="absolute text-slate-700 w-16 h-16 opacity-50" />
                         
                         {/* Corners */}
-                        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => (
-                          <button
-                            key={corner}
-                            aria-label={t(HOTSPOT_CORNER_LABEL_KEYS[corner])}
-                            onClick={() => {
-                              if (hotspotCorners.includes(corner)) {
-                                setHotspotCorners(hotspotCorners.filter(c => c !== corner));
-                              } else {
-                                setHotspotCorners([...hotspotCorners, corner]);
-                              }
-                            }}
-                            className={`absolute w-10 h-10 flex items-center justify-center transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
-                              hotspotCorners.includes(corner) 
-                                ? 'bg-cyan-500/30 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] z-10' 
-                                : 'bg-white/5 border-white/20 hover:bg-white/10'
-                            } ${
-                              corner === 'top-left' ? 'top-0 left-0 rounded-br-2xl border-b border-r' :
-                              corner === 'top-right' ? 'top-0 right-0 rounded-bl-2xl border-b border-l' :
-                              corner === 'bottom-left' ? 'bottom-0 left-0 rounded-tr-2xl border-t border-r' :
-                              'bottom-0 right-0 rounded-tl-2xl border-t border-l'
-                            }`}
-                          >
-                            <div className={`w-2.5 h-2.5 rounded-full ${hotspotCorners.includes(corner) ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'bg-slate-500'}`} />
-                          </button>
-                        ))}
+                        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => {
+                          const isActive = hotspotCorners.includes(corner);
+                          return (
+                            <button
+                              key={corner}
+                              aria-label={t(HOTSPOT_CORNER_LABEL_KEYS[corner])}
+                              aria-pressed={isActive}
+                              onClick={() => {
+                                if (isActive) {
+                                  setHotspotCorners(hotspotCorners.filter(c => c !== corner));
+                                } else {
+                                  setHotspotCorners([...hotspotCorners, corner]);
+                                }
+                              }}
+                              className={`cl-hotspot-corner absolute w-10 h-10 flex items-center justify-center transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${
+                                isActive
+                                  ? 'bg-cyan-500/30 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] z-10'
+                                  : 'bg-white/5 border-white/20 hover:bg-white/10'
+                              } ${
+                                corner === 'top-left' ? 'top-0 left-0 rounded-br-2xl border-b border-r' :
+                                corner === 'top-right' ? 'top-0 right-0 rounded-bl-2xl border-b border-l' :
+                                corner === 'bottom-left' ? 'bottom-0 left-0 rounded-tr-2xl border-t border-r' :
+                                'bottom-0 right-0 rounded-tl-2xl border-t border-l'
+                              }`}
+                            >
+                              <div className={`w-2.5 h-2.5 rounded-full ${isActive ? 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]' : 'bg-slate-500'}`} />
+                            </button>
+                          );
+                        })}
                       </div>
 
                       <div className="flex-1 space-y-4 w-full">

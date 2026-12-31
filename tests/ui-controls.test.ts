@@ -267,7 +267,7 @@ test('All Items / Todo headings and shortcut terminology stay aligned in English
   assert.ok(appSource.includes("<LayoutGrid className=\"w-4 h-4 text-slate-400 shrink-0\" />"));
 });
 
-test('CyberAnalogClock renders sober dial with etched CyberLauncher icon watermark and no loud neon filters', () => {
+test('CyberAnalogClock renders sober dial with theme-aware vector icon watermark and no loud neon filters', () => {
   const fixedDate = new Date(2026, 10, 14, 15, 34, 23);
   const markup = renderToStaticMarkup(
     React.createElement(CyberAnalogClock, {
@@ -276,9 +276,16 @@ test('CyberAnalogClock renders sober dial with etched CyberLauncher icon waterma
     })
   );
 
-  assert.ok(markup.includes('./icon-256.png'));
+  assert.equal(markup.includes('./icon-256.png'), false, 'analog clock must not load the raster icon');
+  assert.equal(markup.includes('<image'), false, 'analog clock watermark must be inline SVG');
   assert.ok(markup.includes('cyber-clock-logo-clip'));
   assert.ok(markup.includes('cyber-clock-logo-fade'));
+  assert.ok(markup.includes('viewBox="0 0 1164 1164"'));
+  assert.ok(markup.includes('x="36"'));
+  assert.ok(markup.includes('y="36"'));
+  assert.ok(markup.includes('width="108"'));
+  assert.ok(markup.includes('height="108"'));
+  assert.equal(markup.includes('--brand-base'), false, 'clock watermark must omit the dark icon base tile');
   assert.ok(markup.includes('width="82"'));
   assert.ok(markup.includes('font-size="11"'));
   assert.ok(markup.includes('15:34:23'));
@@ -287,6 +294,9 @@ test('CyberAnalogClock renders sober dial with etched CyberLauncher icon waterma
   assert.equal(markup.includes('feGaussianBlur'), false);
   assert.ok(markup.includes('shadow-[0_10px_24px_rgba(0,0,0,0.36)'));
   assert.equal(markup.includes('0_12px_28px_rgba(0,0,0,0.45)'), false, 'analog clock shadow must stay subtle');
+  const clockSource = readFileSync('src/components/CyberAnalogClock.tsx', 'utf8');
+  assert.ok(clockSource.includes('<BrandIcon'));
+  assert.ok(clockSource.includes('showBase={false}'));
 });
 
 test('Collapsible favorites, scheduler inline shortcut search, and tray pin popup wrapping are localized and intact', () => {
@@ -1106,7 +1116,7 @@ test('Tooltip, terminal, controls and clock use surface-aware component tokens',
   const css = readFileSync('src/index.css', 'utf8');
   for (const token of [
     '--cl-tooltip-bg', '--cl-tooltip-border', '--cl-tooltip-text', '--cl-tooltip-shadow',
-    '--cl-switch-off', '--cl-switch-thumb', '--cl-switch-thumb-on', '--cl-control-bg', '--cl-term-bg', '--cl-term-fg', '--cl-term-cursor-accent',
+    '--cl-switch-off', '--cl-switch-thumb', '--cl-switch-thumb-on', '--cl-control-bg', '--cl-check-amber-glow', '--cl-terminal-shadow', '--cl-term-bg', '--cl-term-fg', '--cl-term-cursor-accent',
   ]) {
     assert.ok(css.includes(`${token}:`), `missing ${token}`);
   }
@@ -1130,6 +1140,8 @@ test('Tooltip, terminal, controls and clock use surface-aware component tokens',
   assert.ok(terminalSource.includes('readTerminalTheme'));
   assert.ok(terminalSource.includes('--cl-term-bg'));
   assert.ok(terminalSource.includes("attributeFilter: ['data-surface', 'style']"));
+  assert.ok(terminalSource.includes('cl-terminal-frame'));
+  assert.equal(terminalSource.includes('shadow-2xl'), false, 'terminal frame must use the shared reduced shadow token');
 
   const checkboxSource = readFileSync('src/components/Checkbox.tsx', 'utf8');
   assert.equal(checkboxSource.includes('#140d02'), false);

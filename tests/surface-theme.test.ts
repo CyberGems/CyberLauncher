@@ -321,13 +321,54 @@ test('Light removes taskbar, indicator and resource chip halos while keeping sta
   const chipRule = css.match(/\[data-surface="light"\] \[data-resource-badge="true"\],\s*\[data-surface="light"\] \[data-resource-badge="true"\]:hover\s*\{([^}]*)\}/s);
   assert.ok(chipRule, 'Light resource chip halo removal rule must exist');
   assert.match(chipRule[1], /box-shadow:\s*none;/);
+  const chipBaseRule = css.match(/\[data-surface="light"\] \[data-resource-badge="true"\]\s*\{([^}]*)\}/s);
+  assert.ok(chipBaseRule, 'Light resource chip base style must exist');
+  assert.match(chipBaseRule[1], /color:\s*var\(--color-accent-strong\);/);
+  assert.match(chipBaseRule[1], /background-color:\s*rgb\(var\(--color-accent-rgb\) \/ 0\.11\);/);
+  const warningChipRule = css.match(/\[data-surface="light"\] \[data-resource-badge="true"\]\[data-resource-tone="warning"\]\s*\{([^}]*)\}/s);
+  assert.ok(warningChipRule, 'Light warning resource chip style must exist');
+  assert.match(warningChipRule[1], /color:\s*var\(--color-amber-700\);/);
+  const criticalChipRule = css.match(/\[data-surface="light"\] \[data-resource-badge="true"\]\[data-resource-tone="critical"\]\s*\{([^}]*)\}/s);
+  assert.ok(criticalChipRule, 'Light critical resource chip style must exist');
+  assert.match(criticalChipRule[1], /color:\s*var\(--color-rose-700\);/);
   const taskbarSource = fs.readFileSync(new URL('../src/components/Taskbar.tsx', import.meta.url), 'utf8');
   assert.ok(taskbarSource.includes('data-taskbar-dragging={isBeingDragged ? "true" : "false"}'));
   assert.ok(taskbarSource.includes('shadow-[0_0_14px_rgba(34,211,238,0.7)]'), 'Default and Gray keep the taskbar halo');
   assert.ok(taskbarSource.includes('shadow-[0_0_10px_#22d3ee]'), 'Default and Gray keep the indicator glow');
   const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.ok(appSource.includes('data-resource-badge="true"'));
+  assert.ok(appSource.includes('data-resource-tone={tone}'));
   assert.ok(appSource.includes('shadow-[0_0_18px_rgba(34,211,238,0.5)]'), 'Default and Gray keep the favorites halo');
+});
+
+test('Light removes remaining accent glows and softens the terminal frame shadow', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const lightStart = css.indexOf('[data-surface="light"] {');
+  const lightBlock = css.slice(lightStart, css.indexOf('}', lightStart));
+  assert.match(lightBlock, /--cl-accent-glow:\s*transparent;/);
+  assert.match(lightBlock, /--cl-check-amber-glow:\s*transparent;/);
+  assert.match(lightBlock, /--cl-terminal-shadow:\s*0 10px 22px rgb\(31 41 51 \/ 0\.12\), 0 2px 5px rgb\(31 41 51 \/ 0\.06\);/);
+  assert.match(css, /--cl-terminal-shadow:\s*0 16px 34px rgba\(0, 0, 0, 0\.34\);/);
+  assert.match(css, /\[data-surface="light"\] \.cl-sidebar-dot\s*\{[^}]*box-shadow:\s*none\s*!important;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-sidebar-indicator\s*\{[^}]*box-shadow:\s*none;/);
+  assert.match(css, /\[data-surface="light"\] \[data-active-tasks-badge="true"\]\s*\{[^}]*box-shadow:\s*none;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-hotspot-corner\[aria-pressed="true"\],\s*\[data-surface="light"\] \.cl-hotspot-corner\[aria-pressed="true"\]\s*>\s*div\s*\{[^}]*box-shadow:\s*none;/s);
+  assert.match(css, /\.cl-terminal-frame\s*\{[^}]*box-shadow:\s*var\(--cl-terminal-shadow\);/);
+  const sidebarSource = fs.readFileSync(new URL('../src/components/LeftSidebar.tsx', import.meta.url), 'utf8');
+  assert.ok(sidebarSource.includes('cl-sidebar-dot'));
+  assert.ok(sidebarSource.includes('cl-sidebar-indicator'));
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.equal((appSource.match(/data-active-tasks-badge="true"/g) ?? []).length, 2);
+  const settingsSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
+  assert.ok(settingsSource.includes('cl-hotspot-corner'));
+  assert.ok(settingsSource.includes('aria-pressed={isActive}'));
+  assert.ok(settingsSource.includes('shadow-[0_0_15px_rgba(34,211,238,0.5)]'), 'Default and Gray keep the hotspot halo');
+  const checkboxSource = fs.readFileSync(new URL('../src/components/Checkbox.tsx', import.meta.url), 'utf8');
+  assert.ok(checkboxSource.includes('var(--cl-accent-glow)'));
+  assert.ok(checkboxSource.includes('var(--cl-check-amber-glow)'));
+  const terminalSource = fs.readFileSync(new URL('../src/CyberTerminal.tsx', import.meta.url), 'utf8');
+  assert.ok(terminalSource.includes('cl-terminal-frame'));
+  assert.equal(terminalSource.includes('shadow-2xl'), false);
 });
 
 test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {

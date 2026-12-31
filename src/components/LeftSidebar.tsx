@@ -159,7 +159,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
               placement="right"
               label={
                 <div className="flex items-center gap-2 font-medium text-xs">
-                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
+                  <div className="cl-sidebar-dot w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
                   <span>{displayName}</span>
                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-accent tabular-nums font-mono font-semibold">
                     {cat.count}
@@ -203,7 +203,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
                   <LayoutGrid className={`w-3.5 h-3.5 transition-colors ${isCatActive ? 'text-accent' : 'text-slate-400 group-hover:text-white'}`} />
                 ) : (
                   <div 
-                    className="w-2.5 h-2.5 rounded-full flex-shrink-0 transition-transform duration-150 group-hover:scale-125"
+                    className="cl-sidebar-dot w-2.5 h-2.5 rounded-full flex-shrink-0 transition-transform duration-150 group-hover:scale-125"
                     style={{
                       backgroundColor: cat.color,
                       boxShadow: isCatActive || isCatContextActive ? `0 0 10px ${cat.color}` : `0 0 5px ${cat.color}60`
@@ -211,7 +211,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
                   />
                 )}
                 {isCatActive && (
-                  <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-3 rounded-r-full bg-accent shadow-[0_0_6px_var(--color-accent)]" />
+                  <div className="cl-sidebar-indicator absolute -left-1 top-1/2 -translate-y-1/2 w-1 h-3 rounded-r-full bg-accent shadow-[0_0_6px_var(--color-accent)]" />
                 )}
               </button>
             </Tooltip>
@@ -251,7 +251,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
                   <LayoutGrid className={`w-3.5 h-3.5 transition-colors ${isCatActive ? 'text-accent' : 'text-slate-400 group-hover:text-white'}`} />
                 ) : (
                   <div 
-                    className="w-2 h-2 rounded-full transition-shadow" 
+                    className="cl-sidebar-dot w-2 h-2 rounded-full transition-shadow" 
                     style={{ 
                       backgroundColor: cat.color,
                       boxShadow: isCatContextActive ? `0 0 12px ${cat.color}` : `0 0 8px ${cat.color}`
@@ -351,7 +351,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
               <div className="space-y-4 pt-4">
                 <div className="flex justify-between items-center text-xs">
                   <div className="flex items-center gap-2 text-slate-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
+                    <span className="cl-sidebar-dot w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
                     {t('title_apps')}
                   </div>
                   <Tooltip label={t('tooltip_sidebar_apps')} placement="right">
@@ -362,7 +362,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
                 </div>
                 <div className="flex justify-between items-center text-xs">
                   <div className="flex items-center gap-2 text-slate-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
+                    <span className="cl-sidebar-dot w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
                     {t('title_categories')}
                   </div>
                   <Tooltip label={t('tooltip_sidebar_categories')} placement="right">
@@ -373,7 +373,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
                 </div>
                 <div className="flex justify-between items-center text-xs">
                   <div className="flex items-center gap-2 text-slate-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
+                    <span className="cl-sidebar-dot w-1.5 h-1.5 rounded-full bg-slate-400/80 shrink-0 shadow-[0_0_4px_rgba(148,163,184,0.3)]" />
                     {t('title_launches')}
                   </div>
                   <Tooltip label={t('tooltip_sidebar_launches')} placement="right">
