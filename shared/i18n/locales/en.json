@@ -93,6 +93,7 @@
   "app_path_placeholder": "E.g. C:\\Program Files\\Microsoft VS Code\\Code.exe",
   "app_admin_title": "Run as Administrator",
   "app_admin_desc": "Request elevated administrator privileges on launch.",
+  "app_admin_badge": "Runs as administrator",
   "app_admin_unsupported_desc": "Windows cannot elevate this shortcut target. Microsoft Store apps must declare elevation support in their manifest.",
   "app_pin_fav_title": "Pin to favorites",
   "app_pin_fav_desc": "Show this shortcut in the favorites section.",

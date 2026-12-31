@@ -93,6 +93,7 @@
   "app_path_placeholder": "Par ex. C:\\Program Files\\Microsoft VS Code\\Code.exe",
   "app_admin_title": "Exécuter en tant qu'administrateur",
   "app_admin_desc": "Demander des droits administrateur au lancement.",
+  "app_admin_badge": "S'exécute en tant qu'administrateur",
   "app_admin_unsupported_desc": "Windows ne peut pas élever ce raccourci. Les applications du Microsoft Store doivent déclarer la prise en charge de l'élévation dans leur manifeste.",
   "app_pin_fav_title": "Épingler aux favoris",
   "app_pin_fav_desc": "Afficher ce raccourci dans les favoris.",

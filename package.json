@@ -103,13 +103,16 @@
   },
   "overrides": {
     "@electron/asar": "^4.3.4",
+    "glob@>=10.4.0 <15.0.4": "^15.0.4",
     "global-agent": "^4.1.8",
+    "js-yaml@>=4.0.0 <4.3.3": "^4.3.3",
     "lodash.isequal": "$lodash.isequal",
-    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
+    "minimatch@>=7.0.0 <11.0.25": "^11.0.25",
     "plist": "^5.2.2",
     "semver@>=7.0.0 <7.8.6": "^7.8.6",
     "tar": "$tar",
-    "temp": "$temp"
+    "temp": "$temp",
+    "ws@>=8.0.0 <8.23.2": "^8.23.2"
   },
   "allowScripts": {
     "node-pty@1.1.0": true

@@ -919,7 +919,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                         {isMostUsedLaunching ? (
                           <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-cyan-300 animate-spin shrink-0" />
                         ) : (
-                          <AppIcon app={app} miniBadge broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${app.color}`} strokeWidth={1.5} />
+                          <AppIcon app={app} adminLabel={t('app_admin_badge')} miniBadge broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${app.color}`} strokeWidth={1.5} />
                         )}
                         <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
                           {app.name}
@@ -1025,9 +1025,9 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                           {index + 1}.
                         </span>
                         {appInfo ? (
-                          <AppIcon app={appInfo} miniBadge broken={brokenAppIds.has(appInfo.id)} brokenLabel={brokenAppIds.get(appInfo.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${appInfo.color}`} strokeWidth={1.5} />
+                          <AppIcon app={appInfo} adminLabel={t('app_admin_badge')} miniBadge broken={brokenAppIds.has(appInfo.id)} brokenLabel={brokenAppIds.get(appInfo.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${appInfo.color}`} strokeWidth={1.5} />
                         ) : item.icon ? (
-                          <AppIcon app={{ id: -1, name: item.name, iconPath: item.icon }} className="w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 text-slate-400" strokeWidth={1.5} />
+                          <AppIcon app={{ id: -1, name: item.name, iconPath: item.icon }} adminLabel={t('app_admin_badge')} className="w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 text-slate-400" strokeWidth={1.5} />
                         ) : item.type === 'folder' ? (
                           <Folder className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-400/80 shrink-0" />
                         ) : (

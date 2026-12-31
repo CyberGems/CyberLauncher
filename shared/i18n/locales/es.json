@@ -93,6 +93,7 @@
   "app_path_placeholder": "Ej. C:\\Program Files\\Microsoft VS Code\\Code.exe",
   "app_admin_title": "Ejecutar como Administrador",
   "app_admin_desc": "Solicita privilegios elevados de administrador al iniciar.",
+  "app_admin_badge": "Se ejecuta como administrador",
   "app_admin_unsupported_desc": "Windows no puede elevar este destino. Las apps de Microsoft Store deben declarar compatibilidad con la elevación en su manifiesto.",
   "app_pin_fav_title": "Anclar a favoritos",
   "app_pin_fav_desc": "Muestra este acceso en la sección de favoritos.",

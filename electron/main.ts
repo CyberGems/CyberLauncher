@@ -1376,7 +1376,7 @@ let trayRightClickSeq = 0;
 type TrayPendingAction = 'show' | 'hide' | 'new-app' | 'settings' | 'about' | 'check-updates' | 'quit' | 'launch-recent';
 let pendingTrayAction: TrayPendingAction | null = null;
 
-type TrayRecentItem = { name: string; path: string; isAdmin?: boolean; iconPath?: string };
+type TrayRecentItem = { name: string; path: string; isAdmin?: boolean; adminSupported?: boolean; iconPath?: string };
 let trayRecents: TrayRecentItem[] = [];
 let pendingRecentLaunch: TrayRecentItem | null = null;
 let lastTrayRecentsKey = '';
@@ -1403,7 +1403,10 @@ function savePersistedTrayRecents(items: TrayRecentItem[]) {
   } catch { /* ignore */ }
 }
 
-function setTrayRecents(items: unknown[]): void {
+let trayRecentsRevision = 0;
+let lastTrayRecentsRequestKey = '';
+
+async function setTrayRecents(items: unknown[]): Promise<void> {
   const next: TrayRecentItem[] = [];
   for (const raw of items) {
     if (!raw || typeof raw !== 'object') continue;
@@ -1420,11 +1423,18 @@ function setTrayRecents(items: unknown[]): void {
     });
     if (next.length >= 10) break;
   }
-  const key = JSON.stringify(next);
+  const requestKey = JSON.stringify(next);
+  if (requestKey === lastTrayRecentsRequestKey) return;
+  lastTrayRecentsRequestKey = requestKey;
+  const revision = ++trayRecentsRevision;
+  const support = await resolveAdminLaunchSupport(next.map(item => item.path)).catch(() => ({} as Record<string, boolean>));
+  if (revision !== trayRecentsRevision) return;
+  const resolved = next.map(item => ({ ...item, adminSupported: support[item.path] === true }));
+  const key = JSON.stringify(resolved);
   if (key === lastTrayRecentsKey) return;
   lastTrayRecentsKey = key;
-  trayRecents = next;
-  savePersistedTrayRecents(next);
+  trayRecents = resolved;
+  savePersistedTrayRecents(resolved);
   rebuildTrayMenu();
 }
 
@@ -2815,8 +2825,9 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
     return;
   }
 
-  if (action === 'launch-recent' && payload?.path) {
-    void launchAppInternal(payload.path, payload.isAdmin).then((res) => {
+  if ((action === 'launch-recent' || action === 'launch-recent-admin') && payload?.path) {
+    const wantsAdmin = action === 'launch-recent-admin' ? true : payload.isAdmin;
+    void launchAppInternal(payload.path, wantsAdmin).then((res) => {
       if (!res?.success) {
         console.warn('[TRAY] Recent launch failed:', res?.error || payload.path);
         if (mainWindow && !mainWindow.isDestroyed()) {
@@ -2830,7 +2841,7 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
         mainWindow.webContents.send('app-launched-via-hotkey', {
           path: payload.path,
           name: payload.name,
-          isAdmin: payload.isAdmin,
+          isAdmin: wantsAdmin,
           adminUnsupported: res.adminUnsupported,
           windowHidden: res.windowHidden,
           pinned: res.pinned,
@@ -4697,8 +4708,8 @@ function setupIpcHandlers() {
     return false;
   });
 
-  handleMain('tray:set-recents', (_event, items: unknown) => {
-    setTrayRecents(Array.isArray(items) ? items : []);
+  handleMain('tray:set-recents', async (_event, items: unknown) => {
+    await setTrayRecents(Array.isArray(items) ? items : []);
     return { success: true };
   });
 

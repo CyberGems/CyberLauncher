@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Window } from 'happy-dom';
+import { runInNewContext } from 'node:vm';
 import {
   hasAdminLaunchExtension,
   isAdminLaunchTargetSupported,
@@ -11,7 +15,9 @@ import {
   parsePackagedAppInfoOutput,
   resolvePackagedAppInfos,
 } from '../electron/packaged-app';
+import { AppIcon } from '../src/components/AppIcon';
 import { LANGUAGES } from '../shared/i18n/languages';
+import { trayMenuLabels } from '../shared/i18n/native';
 
 const codexTarget = 'OpenAI.Codex_2p2nqsd0c76g0!App';
 
@@ -147,6 +153,9 @@ test('renderer offers Run as administrator only for supported targets and warns 
   assert.ok(appSource.includes("t('launch_admin_unsupported_detail'"));
   assert.ok(appSource.includes('const savedIsAdmin = adminTargetSupported ? editForm.isAdmin : false;'));
   assert.ok(appSource.includes('const systemMenuActionCount = systemContextMenu && canAdminTarget(systemContextMenu.item?.path) ? 7 : 6;'));
+  assert.ok(appSource.includes('if (!app.isAdmin) return app;'));
+  assert.ok(appSource.includes('isAdminLaunchTargetSupported(target, adminSupportByPath)'));
+  assert.ok(appSource.includes('return { ...app, isAdmin: false };'));
 
   const menusSource = readFileSync('src/components/AppContextMenus.tsx', 'utf8');
   assert.ok(menusSource.includes("t('ctx_run_as_admin')"));
@@ -164,9 +173,153 @@ test('renderer offers Run as administrator only for supported targets and warns 
   assert.ok(drawerSource.includes('checked={adminTargetSupported && editForm.isAdmin}'));
 });
 
+test('AppIcon renders an accessible elevation shield only for admin shortcuts', () => {
+  const elevated = renderToStaticMarkup(
+    React.createElement(AppIcon, {
+      app: { icon: 'Terminal', isAdmin: true },
+      adminLabel: 'Runs as administrator',
+    }),
+  );
+  assert.ok(elevated.includes('data-admin-badge="true"'));
+  assert.ok(elevated.includes('role="img"'));
+  assert.ok(elevated.includes('aria-label="Runs as administrator"'));
+  assert.match(elevated, /class="[^"]*fill-amber-400[^"]*text-amber-100/);
+  assert.ok(elevated.includes('pointer-events-none'));
+
+  const ordinary = renderToStaticMarkup(
+    React.createElement(AppIcon, {
+      app: { icon: 'Terminal', isAdmin: false },
+      adminLabel: 'Runs as administrator',
+    }),
+  );
+  assert.equal(ordinary.includes('data-admin-badge'), false);
+
+  const unlabeled = renderToStaticMarkup(
+    React.createElement(AppIcon, {
+      app: { icon: 'Terminal', isAdmin: true },
+    }),
+  );
+  assert.ok(unlabeled.includes('data-admin-badge="true"'));
+  assert.ok(unlabeled.includes('aria-hidden="true"'));
+});
+
+test('every AppIcon call site passes the localized admin badge label', () => {
+  let total = 0;
+  for (const file of ['src/App.tsx', 'src/components/AppGrid.tsx', 'src/components/Taskbar.tsx', 'src/components/RightSidebar.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    const tags = source.match(/<AppIcon\b[\s\S]*?\/>/g) ?? [];
+    assert.ok(tags.length > 0, `${file} has no AppIcon call sites`);
+    for (const tag of tags) {
+      total += 1;
+      assert.ok(tag.includes("adminLabel={t('app_admin_badge')}"), `${file} has an AppIcon without adminLabel`);
+    }
+  }
+  assert.ok(total >= 8, `expected at least 8 AppIcon call sites, found ${total}`);
+});
+
+test('tray recents resolve elevation support and expose an admin action only for supported rows', async () => {
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  assert.ok(mainSource.includes('resolveAdminLaunchSupport(next.map(item => item.path))'));
+  assert.ok(mainSource.includes('adminSupported: support[item.path] === true'));
+  assert.ok(mainSource.includes('lastTrayRecentsRequestKey'));
+  assert.ok(mainSource.includes('trayRecentsRevision'));
+  assert.ok(mainSource.includes("action === 'launch-recent-admin'"));
+  assert.ok(mainSource.includes('const wantsAdmin = action === \'launch-recent-admin\' ? true : payload.isAdmin;'));
+
+  const trayJs = readFileSync('public/tray/tray-menu.js', 'utf8');
+  assert.ok(trayJs.includes('shield: '));
+  assert.ok(trayJs.includes('function makeRecentAdminButton(recent)'));
+  assert.ok(trayJs.includes('function makeRecentRow(recent, def)'));
+  assert.ok(trayJs.includes('if (recent && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));'));
+  assert.ok(trayJs.includes("api.action('launch-recent-admin', recent)"));
+  assert.ok(trayJs.includes("t('app_admin_title')"));
+
+  const trayCss = readFileSync('public/tray/tray-menu.css', 'utf8');
+  for (const fragment of ['.item-row', '.item-admin-action', '.item-admin-ico', '--admin-shield-fill', 'html[data-surface="light"]']) {
+    assert.ok(trayCss.includes(fragment), `tray-menu.css missing ${fragment}`);
+  }
+
+  const window = new Window({ url: 'https://cyberlauncher.test/tray/tray-menu.html' }) as any;
+  const { document } = window;
+  document.body.innerHTML = `
+    <div id="root" class="shell">
+      <div id="stage" class="stage is-offscreen" data-flyout-side="left" data-vertical-align="bottom">
+        <div id="card" class="card" role="menu">
+          <div id="head" class="head"></div>
+          <div class="divider" id="headDivider"></div>
+          <div id="group" class="group"></div>
+          <div class="divider" id="exitDivider"></div>
+          <div id="exitGroup" class="group group-bottom"></div>
+        </div>
+        <div id="flyoutSlot" class="flyout-slot">
+          <div id="flyoutRecents" class="card flyout" role="menu" aria-hidden="true"></div>
+          <div id="flyoutHelp" class="card flyout" role="menu" aria-hidden="true"></div>
+          <div id="flyoutSuite" class="card flyout" role="menu" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>`;
+  let onState: (state: any) => void = () => { throw new Error('onState was not subscribed'); };
+  const actions: Array<{ action: string; payload: any }> = [];
+  const api = {
+    onData(callback: typeof onState) { onState = callback; },
+    onState(callback: typeof onState) { onState = callback; },
+    onShow() {},
+    onReset() {},
+    ready() {},
+    hide() {},
+    action(action: string, payload: any) { actions.push({ action, payload }); },
+  };
+  window.trayMenu = api;
+  runInNewContext(readFileSync('public/tray/tray-menu.js', 'utf8'), {
+    document,
+    window,
+    console: { log() {} },
+    requestAnimationFrame: (callback: () => void) => { callback(); return 1; },
+    cancelAnimationFrame() {},
+    setTimeout,
+    clearTimeout,
+  });
+
+  const labels = trayMenuLabels('en');
+  onState({
+    lang: 'en',
+    htmlLang: 'en',
+    windowTitle: 'CyberLauncher',
+    labels,
+    recents: [
+      { name: 'Elevated Tool', path: 'C:\\Tools\\elevated.exe', adminSupported: true, iconPath: '' },
+      { name: 'Plain Folder', path: 'C:\\Windows', adminSupported: false, iconPath: '' },
+    ],
+    suiteApps: [],
+    version: 'test',
+    edge: 'bottom',
+    tailOffset: 10,
+    refresh: true,
+    surfaceTheme: 'default',
+    showTrayRecents: true,
+    showSuiteRecommendations: false,
+  });
+
+  const rows = [...document.querySelectorAll('#group .item-row')];
+  assert.equal(rows.length, 2);
+  const adminButtons = rows.map((row: any) => row.querySelector('.item-admin-action'));
+  assert.ok(adminButtons[0], 'supported recent must render the admin action');
+  assert.equal(adminButtons[1], null, 'unsupported recent must not render the admin action');
+  assert.equal(adminButtons[0].getAttribute('aria-label'), labels.app_admin_title);
+  assert.equal(adminButtons[0].getAttribute('data-tooltip'), labels.app_admin_title);
+  assert.ok(adminButtons[0].querySelector('.item-admin-ico svg'));
+  adminButtons[0].click();
+  assert.deepEqual(actions.map((entry) => entry.action), ['launch-recent-admin']);
+  assert.equal(actions[0].payload.name, 'Elevated Tool');
+  await window.happyDOM.close();
+});
+
 test('admin launch strings exist in all six shipped locales as real translations', () => {
   const keys = [
     'ctx_run_as_admin',
+    'app_admin_title',
+    'app_admin_badge',
+    'app_admin_desc',
     'app_admin_unsupported_desc',
     'launch_admin_unsupported_title',
     'launch_admin_unsupported_detail',

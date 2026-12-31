@@ -9,6 +9,7 @@ import {
   Package,
   Palette,
   Settings,
+  Shield,
   Terminal,
   TerminalSquare,
   Wifi,
@@ -65,7 +66,7 @@ export function preloadAppIcons(apps: ReadonlyArray<{ iconPath?: unknown }>): vo
   }
 }
 
-export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge }: {
+export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabel, miniBadge, adminLabel }: {
   app: any;
   className?: string;
   style?: React.CSSProperties;
@@ -73,6 +74,7 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
   broken?: boolean;
   brokenLabel?: string;
   miniBadge?: boolean;
+  adminLabel?: string;
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -108,20 +110,35 @@ export const AppIcon = ({ app, className, style, strokeWidth, broken, brokenLabe
     }
   }
 
-  if (!broken) return content;
-  // Keep the marker inside the icon bounds so compact lists do not clip it.
+  const runAsAdmin = !!app?.isAdmin;
+  if (!broken && !runAsAdmin) return content;
+  // Keep the markers inside the icon bounds so compact lists do not clip them.
+  // The shield mirrors Windows' desktop elevation overlay in the bottom-right
+  // corner, while favorites keep their star in the top-right corner.
   const markedIcon = (
     <span className="relative inline-flex shrink-0">
-      <span className="inline-flex opacity-60">{content}</span>
-      <span
-        className={`absolute top-0 right-0 rounded-full bg-amber-400 border border-slate-800 ${
-          miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
-        }`}
-        role="img"
-        aria-label={brokenLabel}
-      />
+      <span className={`inline-flex ${broken ? 'opacity-60' : ''}`}>{content}</span>
+      {runAsAdmin && (
+        <Shield
+          role={adminLabel ? 'img' : undefined}
+          aria-label={adminLabel}
+          aria-hidden={adminLabel ? undefined : true}
+          data-admin-badge="true"
+          className="pointer-events-none absolute -bottom-[4%] -right-[4%] z-20 aspect-square h-[44%] max-h-[13px] max-w-[13px] min-h-[7px] min-w-[7px] w-[44%] fill-amber-400 text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]"
+          strokeWidth={2.2}
+        />
+      )}
+      {broken && (
+        <span
+          className={`absolute top-0 right-0 rounded-full bg-amber-400 border border-slate-800 ${
+            miniBadge ? 'w-1.5 h-1.5' : 'w-2 h-2'
+          }`}
+          role="img"
+          aria-label={brokenLabel}
+        />
+      )}
     </span>
   );
 
-  return <Tooltip label={brokenLabel}>{markedIcon}</Tooltip>;
+  return broken ? <Tooltip label={brokenLabel}>{markedIcon}</Tooltip> : markedIcon;
 };

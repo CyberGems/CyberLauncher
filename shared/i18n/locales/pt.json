@@ -93,6 +93,7 @@
   "app_path_placeholder": "Por exemplo, C:\\Program Files\\Microsoft VS Code\\Code.exe",
   "app_admin_title": "Executar como administrador",
   "app_admin_desc": "Solicitar privilégios de administrador ao iniciar.",
+  "app_admin_badge": "Executa como administrador",
   "app_admin_unsupported_desc": "O Windows não pode elevar este atalho. Os aplicativos da Microsoft Store precisam declarar suporte à elevação no manifesto.",
   "app_pin_fav_title": "Fixar nos favoritos",
   "app_pin_fav_desc": "Mostrar este atalho nos favoritos.",

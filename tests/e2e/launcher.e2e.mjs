@@ -64,11 +64,18 @@ const SEEDED_APP = {
   name: 'E2E Seeded Notepad',
   path: 'C:\\Windows\\System32\\notepad.exe',
   color: 'text-cyan-400',
+  isAdmin: true,
+};
+const ADMIN_FOLDER_APP = {
+  name: 'E2E Windows Folder',
+  path: 'C:\\Windows',
 };
 const ADDED_APP = {
   name: 'E2E Added Calculator',
   path: 'C:\\Windows\\System32\\calc.exe',
 };
+const SEARCH_PROBE_PREFIX = 'ZzyzxE2EIndexProbe';
+const SEARCH_PROBE_FILE_COUNT = 61;
 
 const HELP_LANGUAGES = ['en', 'es', 'de', 'fr', 'it', 'pt'];
 const HELP_SURFACES = ['default', 'gray', 'light'];
@@ -333,6 +340,250 @@ async function hideTrayHelpWindow(app) {
     'the tray menu window to close',
     10000,
   );
+}
+
+async function checkAdminShortcutUi(page, locale) {
+  const seededCard = page.locator('[data-app-card="true"]').filter({ hasText: SEEDED_APP.name });
+  const folderCard = page.locator('[data-app-card="true"]').filter({ hasText: ADMIN_FOLDER_APP.name });
+  await seededCard.waitFor({ state: 'visible', timeout: 15000 });
+  await folderCard.waitFor({ state: 'visible', timeout: 15000 });
+
+  await seededCard.getByRole('img', { name: locale.app_admin_badge }).waitFor({ state: 'visible', timeout: 10000 });
+  await waitFor(
+    async () => (await folderCard.getByRole('img', { name: locale.app_admin_badge }).count()) === 0,
+    'unsupported folder admin badge to be cleared',
+    10000,
+  );
+
+  const menu = page.getByRole('menu', { name: locale.ctx_menu_label });
+  await seededCard.click({ button: 'right' });
+  await menu.waitFor({ state: 'visible', timeout: 5000 });
+  await menu.getByRole('menuitem').filter({ hasText: locale.ctx_run_as_admin }).waitFor({ state: 'visible', timeout: 5000 });
+  await menu.getByRole('menuitem').filter({ hasText: locale.ctx_edit_app }).click();
+  const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
+  await drawer.waitFor({ state: 'visible', timeout: 5000 });
+  const showAdvanced = drawer.getByRole('button', { name: locale.app_advanced_show });
+  if (await showAdvanced.count()) await showAdvanced.click();
+  const exeSwitch = drawer.getByRole('switch', { name: locale.app_admin_title });
+  await exeSwitch.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await exeSwitch.isEnabled(), true, 'executable shortcuts must allow enabling Run as Administrator');
+  assert.equal(await exeSwitch.getAttribute('aria-checked'), 'true', 'seeded elevated shortcut must show its switch checked');
+  assert.ok(await drawer.getByText(locale.app_admin_desc).isVisible());
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden', timeout: 5000 });
+
+  await folderCard.click({ button: 'right' });
+  await menu.waitFor({ state: 'visible', timeout: 5000 });
+  await waitFor(
+    async () => (await menu.getByRole('menuitem').filter({ hasText: locale.ctx_run_as_admin }).count()) === 0,
+    'unsupported folder context menu to omit Run as Administrator',
+    5000,
+  );
+  await menu.getByRole('menuitem').filter({ hasText: locale.ctx_edit_app }).click();
+  await drawer.waitFor({ state: 'visible', timeout: 5000 });
+  const showFolderAdvanced = drawer.getByRole('button', { name: locale.app_advanced_show });
+  if (await showFolderAdvanced.count()) await showFolderAdvanced.click();
+  const folderSwitch = drawer.getByRole('switch', { name: locale.app_admin_title });
+  await folderSwitch.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await folderSwitch.isDisabled(), true, 'folder targets cannot use Run as Administrator');
+  assert.equal(await folderSwitch.getAttribute('aria-checked'), 'false', 'unsupported targets must not show the switch checked');
+  assert.ok(await drawer.getByText(locale.app_admin_unsupported_desc).isVisible());
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden', timeout: 5000 });
+  log('admin badge, context menu and properties switch match shortcut capabilities');
+}
+
+function createSearchProbe(rootDir) {
+  fs.mkdirSync(rootDir, { recursive: true });
+  fs.mkdirSync(path.join(rootDir, `${SEARCH_PROBE_PREFIX}Folder`));
+  fs.writeFileSync(path.join(rootDir, `${SEARCH_PROBE_PREFIX}Tool.exe`), '');
+  for (let index = 1; index <= SEARCH_PROBE_FILE_COUNT; index += 1) {
+    const suffix = String(index).padStart(2, '0');
+    fs.writeFileSync(path.join(rootDir, `${SEARCH_PROBE_PREFIX}File_${suffix}.txt`), '');
+  }
+  return rootDir;
+}
+
+async function waitForIndexerOnline(page) {
+  return waitFor(
+    async () => {
+      const stats = await page.evaluate(() => window.electronAPI.getIndexerStats());
+      const expectedMinimum = SEARCH_PROBE_FILE_COUNT + 2;
+      return stats && stats.status === 'ONLINE' && stats.totalFiles >= expectedMinimum ? stats : null;
+    },
+    'the system search index to finish building',
+    120000,
+  );
+}
+
+async function checkSystemSearchApi(page) {
+  const report = await page.evaluate(async ({ prefix }) => {
+    const api = window.electronAPI;
+    const summarize = (response) => ({
+      counts: response.counts,
+      total: response.total,
+      offset: response.offset,
+      hasMore: response.hasMore,
+      names: response.results.map((item) => item.name),
+      types: response.results.map((item) => item.type),
+    });
+    const options = { sortOrder: 'asc', locale: 'en-US' };
+    const all = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'all', offset: 0, limit: 60 });
+    const allSecond = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'all', offset: 60, limit: 60 });
+    const apps = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'apps', offset: 0, limit: 60 });
+    const folders = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'folders', offset: 0, limit: 60 });
+    const filesFirst = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'files', offset: 0, limit: 60 });
+    const filesSecond = await api.searchSystemFiles(prefix, { ...options, typeFilter: 'files', offset: 60, limit: 60 });
+    return {
+      all: summarize(all),
+      allSecond: summarize(allSecond),
+      apps: summarize(apps),
+      folders: summarize(folders),
+      filesFirst: summarize(filesFirst),
+      filesSecond: summarize(filesSecond),
+    };
+  }, { prefix: SEARCH_PROBE_PREFIX });
+
+  const expectedCounts = {
+    all: SEARCH_PROBE_FILE_COUNT + 2,
+    apps: 1,
+    folders: 1,
+    files: SEARCH_PROBE_FILE_COUNT,
+  };
+  for (const key of ['all', 'allSecond', 'apps', 'folders', 'filesFirst', 'filesSecond']) {
+    assert.deepEqual(report[key].counts, expectedCounts, `${key} counts must be exact across filters`);
+  }
+  assert.equal(report.all.total, expectedCounts.all);
+  assert.equal(report.all.names.length, 60);
+  assert.equal(report.all.hasMore, true);
+  assert.equal(report.all.offset, 0);
+  assert.equal(report.allSecond.total, expectedCounts.all);
+  assert.equal(report.allSecond.names.length, 3);
+  assert.equal(report.allSecond.offset, 60);
+  assert.equal(report.allSecond.hasMore, false);
+  assert.equal(report.apps.total, 1);
+  assert.equal(report.apps.names[0], `${SEARCH_PROBE_PREFIX}Tool.exe`);
+  assert.equal(report.apps.types[0], 'app');
+  assert.equal(report.folders.total, 1);
+  assert.equal(report.folders.names[0], `${SEARCH_PROBE_PREFIX}Folder`);
+  assert.equal(report.folders.types[0], 'folder');
+  assert.equal(report.filesFirst.total, SEARCH_PROBE_FILE_COUNT);
+  assert.equal(report.filesFirst.names.length, 60);
+  assert.equal(report.filesFirst.hasMore, true);
+  assert.equal(report.filesSecond.total, SEARCH_PROBE_FILE_COUNT);
+  assert.equal(report.filesSecond.names.length, 1);
+  assert.equal(report.filesSecond.hasMore, false);
+  assert.ok(report.filesFirst.types.every((type) => type === 'file'));
+  log('system search API returned exact counts, filters and pagination');
+}
+
+async function checkSystemSearchUi(page, locale) {
+  const searchInput = page.getByPlaceholder(locale.search_placeholder);
+  const scopeLabel = page.locator('.launcher-search-scope');
+  await searchInput.click();
+  assert.equal((await scopeLabel.textContent()).trim(), locale.scope_launcher);
+  await page.getByRole('button', { name: locale.scope_launcher, exact: true }).click();
+  await waitFor(async () => (await scopeLabel.textContent()).trim() === locale.scope_system, 'search scope to switch to system');
+  await searchInput.fill(SEARCH_PROBE_PREFIX);
+
+  await waitFor(
+    async () => (await page.locator('[data-search-result-index]').count()) === 60,
+    'the first page of 60 system results',
+    60000,
+  );
+  const loadMore = page.getByRole('button', { name: locale.search_load_more, exact: true });
+  await loadMore.waitFor({ state: 'visible', timeout: 10000 });
+  assert.ok(
+    await page.getByText(locale.search_results_matches.replace('{count}', String(SEARCH_PROBE_FILE_COUNT + 2)), { exact: true }).isVisible(),
+    'the UI must show the exact total match count',
+  );
+  for (const [key, count] of [
+    ['search_filter_mixed', SEARCH_PROBE_FILE_COUNT + 2],
+    ['search_filter_apps', 1],
+    ['search_filter_folders', 1],
+    ['search_filter_files', SEARCH_PROBE_FILE_COUNT],
+  ]) {
+    const filter = page.locator('button[aria-pressed]').filter({ hasText: `${locale[key]} (${count})` });
+    await filter.waitFor({ state: 'visible', timeout: 10000 });
+  }
+
+  await loadMore.click();
+  await waitFor(
+    async () => (await page.locator('[data-search-result-index]').count()) === SEARCH_PROBE_FILE_COUNT + 2,
+    'the loaded second page of system results',
+    60000,
+  );
+  assert.equal(await page.getByRole('button', { name: locale.search_load_more, exact: true }).count(), 0);
+
+  const appsFilter = page.locator('button[aria-pressed]').filter({ hasText: `${locale.search_filter_apps} (1)` });
+  await appsFilter.click();
+  await waitFor(
+    async () => (await page.locator('[data-search-result-index]').count()) === 1,
+    'the UI app filter result',
+    30000,
+  );
+  assert.ok(
+    (await page.locator('[data-search-result-index]').first().textContent())?.includes(`${SEARCH_PROBE_PREFIX}Tool.exe`),
+    'the UI app filter must show the indexed executable',
+  );
+
+  const mixedFilter = page.locator('button[aria-pressed]').filter({ hasText: `${locale.search_filter_mixed} (${SEARCH_PROBE_FILE_COUNT + 2})` });
+  await mixedFilter.click();
+  await waitFor(
+    async () => (await page.locator('[data-search-result-index]').count()) === 60,
+    'the UI mixed filter to reset to the first page',
+    30000,
+  );
+
+  await searchInput.fill('');
+  await waitFor(
+    async () => (await page.locator('[data-search-result-index]').count()) === 0,
+    'system search results to clear',
+    15000,
+  );
+  await page.getByRole('button', { name: locale.scope_system, exact: true }).click();
+  await waitFor(async () => (await scopeLabel.textContent()).trim() === locale.scope_launcher, 'search scope to return to launcher');
+  log('system search UI paginated, showed exact counts and filtered by type');
+}
+
+async function checkTrayRecentAdminAction(app, locale) {
+  const tray = await openTrayHelpWindow(app);
+  try {
+    await tray.waitForFunction(
+      (seededName) => {
+        const row = [...document.querySelectorAll('#group .item-row')]
+          .find((element) => element.textContent?.includes(seededName));
+        return Boolean(row?.querySelector('.item-admin-action'));
+      },
+      SEEDED_APP.name,
+      { timeout: 20000 },
+    );
+    const report = await tray.evaluate(({ seededName, folderName }) => {
+      const rows = [...document.querySelectorAll('#group .item-row')];
+      const summarize = (name) => {
+        const row = rows.find((element) => element.textContent?.includes(name));
+        if (!row) return null;
+        const action = row.querySelector('.item-admin-action');
+        return {
+          hasAdmin: Boolean(action),
+          ariaLabel: action?.getAttribute('aria-label') ?? '',
+          tooltip: action?.getAttribute('data-tooltip') ?? '',
+          hasShield: Boolean(action?.querySelector('svg')),
+        };
+      };
+      return { seeded: summarize(seededName), folder: summarize(folderName) };
+    }, { seededName: SEEDED_APP.name, folderName: ADMIN_FOLDER_APP.name });
+    assert.ok(report.seeded, 'the seeded shortcut must appear in tray recents');
+    assert.equal(report.seeded.hasAdmin, true, 'supported tray recents must expose the admin action');
+    assert.equal(report.seeded.ariaLabel, locale.app_admin_title);
+    assert.equal(report.seeded.tooltip, locale.app_admin_title);
+    assert.equal(report.seeded.hasShield, true, 'the tray admin action must show the shield icon');
+    assert.ok(report.folder, 'the folder history item must appear in tray recents');
+    assert.equal(report.folder.hasAdmin, false, 'unsupported tray recents must omit the admin action');
+  } finally {
+    await hideTrayHelpWindow(app);
+  }
+  log('tray recents expose Run as Administrator only for supported targets');
 }
 
 function assertHelpRowGeometry(report, rows, expected, context) {
@@ -786,11 +1037,33 @@ async function main() {
       (config) => config.onboardingCompleted === true && config.language === lang,
       `onboarding completed and language "${lang}" persisted`,
     );
+    const seededHistory = [
+      {
+        id: '1700000000101',
+        name: SEEDED_APP.name,
+        path: SEEDED_APP.path,
+        type: 'app',
+        timestamp: 1700000000101,
+        icon: '',
+      },
+      {
+        id: '1700000000102',
+        name: ADMIN_FOLDER_APP.name,
+        path: ADMIN_FOLDER_APP.path,
+        type: 'folder',
+        timestamp: 1700000000102,
+        icon: '',
+      },
+    ];
+    await page.evaluate(
+      (items) => localStorage.setItem('cyber_launch_history', JSON.stringify(items)),
+      seededHistory,
+    );
     await closeApp(app);
     app = null;
     page = null;
 
-    // ---- Phase 2: seed a real shortcut row, then relaunch ----
+    // ---- Phase 2: seed real shortcut rows and search fixtures, then relaunch ----
     const initial = readConfig(configPath);
     assert.ok(initial, 'the app must have written its configuration on first launch');
     const categoryName =
@@ -813,16 +1086,44 @@ async function main() {
           color: SEEDED_APP.color,
           isFav: false,
           usage: 0,
-          isAdmin: false,
+          isAdmin: SEEDED_APP.isAdmin,
+        },
+        {
+          id: 1700000000002,
+          name: ADMIN_FOLDER_APP.name,
+          path: ADMIN_FOLDER_APP.path,
+          category: categoryName,
+          color: 'text-amber-400',
+          isFav: false,
+          usage: 0,
+          isAdmin: true,
         },
       ],
     };
     fs.writeFileSync(configPath, JSON.stringify(seededConfig, null, 2), 'utf8');
+    const searchProbeRoot = createSearchProbe(path.join(dataDir, 'search-probe'));
+    fs.writeFileSync(
+      path.join(dataDir, 'indexer_settings.json'),
+      JSON.stringify({
+        enabled: true,
+        maxDepth: 2,
+        paths: [searchProbeRoot],
+        includeHiddenFolders: true,
+        indexHiddenContent: false,
+        _migrateDotfolders2026: true,
+      }, null, 2),
+      'utf8',
+    );
 
     page = await launch();
     const seededCard = page.locator('[data-app-card="true"]').filter({ hasText: SEEDED_APP.name });
     await seededCard.waitFor({ state: 'visible', timeout: 30000 });
-    log('seeded shortcut is rendered after relaunch');
+    log('seeded shortcuts are rendered after relaunch');
+
+    await checkAdminShortcutUi(page, locale);
+    await waitForIndexerOnline(page);
+    await checkSystemSearchApi(page);
+    await checkSystemSearchUi(page, locale);
 
     await checkHelpMenus(
       app,
@@ -831,6 +1132,7 @@ async function main() {
       initial.language ?? lang,
       initial.surfaceTheme ?? 'default',
     );
+    await checkTrayRecentAdminAction(app, locale);
 
     // ---- Phase 3: add a shortcut through real UI events ----
     await page.keyboard.press('Control+n');

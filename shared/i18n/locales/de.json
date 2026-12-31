@@ -93,6 +93,7 @@
   "app_path_placeholder": "z. B. C:\\Program Files\\Microsoft VS Code\\Code.exe",
   "app_admin_title": "Als Administrator ausführen",
   "app_admin_desc": "Beim Start Administratorrechte anfordern.",
+  "app_admin_badge": "Wird als Administrator ausgeführt",
   "app_admin_unsupported_desc": "Windows kann dieses Ziel nicht mit erhöhten Rechten starten. Microsoft-Store-Apps müssen die Unterstützung dafür im Manifest angeben.",
   "app_pin_fav_title": "Zu Favoriten hinzufügen",
   "app_pin_fav_desc": "Diese Verknüpfung in den Favoriten anzeigen.",
