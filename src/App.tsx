@@ -7967,7 +7967,7 @@ export default function App() {
                                 e.stopPropagation();
                                 void handleLaunchExternalItem(item, true);
                               }}
-                              className="p-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 hover:border-amber-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
+                              className="p-1.5 rounded-lg border border-blue-500/20 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 hover:border-blue-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
                             >
                               <Shield className={`w-3.5 h-3.5 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                             </button>
@@ -8055,7 +8055,7 @@ export default function App() {
                       });
                     }}
                     aria-expanded={!isFavoritesCollapsed}
-                    className="group/favhdr inline-flex items-center gap-2 text-[11px] font-cyber font-bold text-slate-400 hover:text-slate-200 tracking-widest drop-shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 focus-visible:text-cyan-300"
+                    className="group/favhdr inline-flex items-center gap-2 text-[11px] font-cyber font-bold text-slate-400 hover:text-slate-200 tracking-widest drop-shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 focus-visible:text-cyan-300 cl-icon-shadow"
                   >
                     <Star className="w-4 h-4 fill-slate-500/30 group-hover/favhdr:fill-slate-400/30 transition-colors" />
                     <span>{t('title_favorites')}</span>
@@ -9219,7 +9219,7 @@ export default function App() {
         language={language}
         initialName={cyberBot.preferredName}
         initialCyberBotEnabled={cyberBot.enabled}
-        logo={<CyberLogo className="w-12 h-12 [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />}
+        logo={<CyberLogo className="cl-icon-shadow w-12 h-12 [filter:drop-shadow(0_0_8px_color-mix(in_srgb,var(--brand-bright)_32%,transparent))]" />}
         t={t}
         onSelectLanguage={handleOnboardingLanguageSelect}
         onComplete={handleOnboardingComplete}

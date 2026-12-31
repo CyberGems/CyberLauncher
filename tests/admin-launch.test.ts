@@ -16,7 +16,7 @@ import {
   resolvePackagedAppInfos,
 } from '../electron/packaged-app';
 import { AppIcon } from '../src/components/AppIcon';
-import { AppBadgeStack, appBadgeTooltipRows, buildAppBadges } from '../src/components/AppBadges';
+import { AppBadgeStack, BADGE_ICON_CLASSES, appBadgeTooltipRows, buildAppBadges } from '../src/components/AppBadges';
 import { normalizeTrayRecentItems } from '../shared/trayRecents';
 import { LANGUAGES } from '../shared/i18n/languages';
 import { trayMenuLabels } from '../shared/i18n/native';
@@ -185,7 +185,7 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
   assert.ok(elevated.includes('data-admin-badge="true"'));
   assert.ok(elevated.includes('role="img"'));
   assert.ok(elevated.includes('aria-label="Runs as administrator"'));
-  assert.match(elevated, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.match(elevated, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
   assert.match(elevated, /stroke-width="2"/);
   assert.ok(elevated.includes('pointer-events-none'));
 
@@ -196,7 +196,7 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
       brokenLabel: 'Destination not found',
     }),
   );
-  assert.match(broken, /class="[^"]*bg-amber-500\/30[^"]*border-amber-400/);
+  assert.match(broken, /class="[^"]*bg-blue-500\/30[^"]*border-blue-400/);
 
   const ordinary = renderToStaticMarkup(
     React.createElement(AppIcon, {
@@ -248,16 +248,22 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(twoBadges.includes('aria-label="In favorites"'));
   assert.ok(twoBadges.includes('aria-label="Runs as administrator"'));
   assert.match(twoBadges, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
-  assert.match(twoBadges, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.equal((twoBadges.match(/fill-blue-500\/30/g) ?? []).length, 2, 'favorite and admin badges must share the blue fill');
+  assert.equal((twoBadges.match(/text-blue-400/g) ?? []).length, 2, 'favorite and admin badges must share the blue stroke');
+  assert.equal(/fill-amber|text-amber|border-amber/.test(twoBadges), false, 'card badges must all use the favorite blue style');
   assert.equal((twoBadges.match(/stroke-width="2"/g) ?? []).length, 2);
-  assert.equal(/fill-amber-400(?!\/)/.test(twoBadges), false, 'admin badge must use the translucent fill style');
   assert.equal(twoBadges.includes('text-amber-100'), false, 'admin badge must not use the solid white stroke');
 
   const missingBadge = renderToStaticMarkup(
     React.createElement(AppBadgeStack, { badges: buildAppBadges({ missing: 'normal' }, labels) }),
   );
-  assert.match(missingBadge, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.match(missingBadge, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
   assert.ok(missingBadge.includes('stroke-width="2"'));
+  assert.deepEqual(BADGE_ICON_CLASSES, {
+    favorite: 'fill-blue-500/30 text-blue-400',
+    admin: 'fill-blue-500/30 text-blue-400',
+    missing: 'fill-blue-500/30 text-blue-400',
+  });
 
   const singleAdmin = renderToStaticMarkup(
     React.createElement(AppBadgeStack, { badges: buildAppBadges({ isAdmin: true }, labels) }),
@@ -332,18 +338,22 @@ test('tray recents resolve elevation support and expose an admin action only for
   assert.ok(trayJs.includes('shield: '));
   assert.ok(trayJs.includes('function makeRecentAdminButton(recent)'));
   assert.ok(trayJs.includes('function makeRecentRow(recent, def)'));
-  assert.ok(trayJs.includes('if (recent && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));'));
+  assert.ok(trayJs.includes('if (recent && recent.isAdmin && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));'));
   assert.ok(trayJs.includes("api.action('launch-recent-admin', recent)"));
   assert.ok(trayJs.includes("t('app_admin_title')"));
+  assert.ok(mainSource.includes('if (!recent?.isAdmin || !recent.adminSupported) return;'));
 
   const trayCss = readFileSync('public/tray/tray-menu.css', 'utf8');
   for (const fragment of ['.item-row', '.item-admin-action', '.item-admin-ico', '--admin-shield-fill', 'html[data-surface="light"]']) {
     assert.ok(trayCss.includes(fragment), `tray-menu.css missing ${fragment}`);
   }
-  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(245,\s*158,\s*11,\s*0\.3\)/);
-  assert.match(trayCss, /--admin-shield-stroke:\s*#fbbf24/);
-  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(180,\s*83,\s*9,\s*0\.3\)/);
-  assert.match(trayCss, /--admin-shield-stroke:\s*#92400e/);
+  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(59,\s*130,\s*246,\s*0\.3\)/);
+  assert.match(trayCss, /--admin-shield-stroke:\s*#60a5fa/);
+  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(29,\s*78,\s*216,\s*0\.3\)/);
+  assert.match(trayCss, /--admin-shield-stroke:\s*#1d4ed8/);
+  assert.match(trayCss, /\[data-tooltip\]::after\s*\{[^}]*width:\s*max-content;/s, 'tooltips must size to their text');
+  assert.match(trayCss, /\.item-admin-action\[data-tooltip\]::after\s*\{[^}]*left:\s*auto;[^}]*right:\s*0;[^}]*transform:\s*none;/s,
+    'admin tooltips must grow leftwards inside the card');
 
   const window = new Window({ url: 'https://cyberlauncher.test/tray/tray-menu.html' }) as any;
   const { document } = window;
@@ -393,8 +403,9 @@ test('tray recents resolve elevation support and expose an admin action only for
     windowTitle: 'CyberLauncher',
     labels,
     recents: [
-      { name: 'Elevated Tool', path: 'C:\\Tools\\elevated.exe', adminSupported: true, iconPath: '' },
-      { name: 'Plain Folder', path: 'C:\\Windows', adminSupported: false, iconPath: '' },
+      { name: 'Elevated Tool', path: 'C:\\Tools\\elevated.exe', isAdmin: true, adminSupported: true, iconPath: '' },
+      { name: 'Plain Folder', path: 'C:\\Windows', isAdmin: false, adminSupported: false, iconPath: '' },
+      { name: 'Standard Tool', path: 'C:\\Tools\\standard.exe', isAdmin: false, adminSupported: true, iconPath: '' },
     ],
     suiteApps: [],
     version: 'test',
@@ -407,10 +418,11 @@ test('tray recents resolve elevation support and expose an admin action only for
   });
 
   const rows = [...document.querySelectorAll('#group .item-row')];
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 3);
   const adminButtons = rows.map((row: any) => row.querySelector('.item-admin-action'));
-  assert.ok(adminButtons[0], 'supported recent must render the admin action');
+  assert.ok(adminButtons[0], 'configured admin recent must render the admin action');
   assert.equal(adminButtons[1], null, 'unsupported recent must not render the admin action');
+  assert.equal(adminButtons[2], null, 'supported executable without configured elevation must not render the admin action');
   assert.equal(adminButtons[0].getAttribute('aria-label'), labels.app_admin_title);
   assert.equal(adminButtons[0].getAttribute('data-tooltip'), labels.app_admin_title);
   assert.ok(adminButtons[0].querySelector('.item-admin-ico svg'));

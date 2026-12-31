@@ -604,6 +604,8 @@ body,
 [data-surface="light"] .settings-field { border-color: rgb(100 116 139 / 0.3); background-color: #ffffff; color: #1f2733; }
 [data-surface="light"] .settings-icon { border-color: rgb(100 116 139 / 0.16); background-color: rgb(51 65 85 / 0.05); }
 [data-surface="light"] .update-notice-version { color: var(--color-accent-strong); }
+/* Light keeps icon artwork crisp: no drop shadow or glow behind icons. */
+[data-surface="light"] .cl-icon-shadow { filter: none !important; }
 [data-surface="light"] body[data-cl-drag="favorites"] [data-cl-drop="favorites"],
 [data-surface="light"] body[data-cl-drag="taskbar"] [data-cl-drop="taskbar"] { box-shadow: inset 0 0 0 1px rgb(var(--color-accent-rgb) / 0.4); background-color: rgb(var(--color-accent-rgb) / 0.08); }
 
@@ -1053,6 +1055,16 @@ body[data-cl-drag] * {
 
 .animate-caret-breathe {
   animation: caret-breathe 3.5s ease-in-out infinite;
+}
+
+@keyframes caret-breathe-light {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.55; }
+}
+
+[data-surface="light"] .animate-caret-breathe {
+  animation-name: caret-breathe-light;
+  filter: none;
 }
 
 /* Hide scrollbar but keep scroll functionality */

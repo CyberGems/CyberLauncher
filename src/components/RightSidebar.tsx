@@ -456,7 +456,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       }}
                       className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white hover:bg-cyan-500/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
                     >
-                      <Heart className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(0,216,241,0.8)] transition-transform shrink-0" />
+                      <Heart className="cl-icon-shadow w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(0,216,241,0.8)] transition-transform shrink-0" />
                       <span className="font-semibold text-cyan-400">{t('more_menu_donate')}</span>
                     </button>
 

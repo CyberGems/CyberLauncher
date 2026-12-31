@@ -302,7 +302,7 @@ function makeRecentRow(recent, def) {
   const row = document.createElement('div');
   row.className = 'item-row';
   row.appendChild(makeItem(def));
-  if (recent && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));
+  if (recent && recent.isAdmin && recent.adminSupported) row.appendChild(makeRecentAdminButton(recent));
   return row;
 }
 

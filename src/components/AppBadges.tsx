@@ -17,8 +17,8 @@ export interface AppCardBadgeLabels {
 /** Shared outline-and-translucent-fill style for status badge icons across the app. */
 export const BADGE_ICON_CLASSES = {
   favorite: 'fill-blue-500/30 text-blue-400',
-  admin: 'fill-amber-500/30 text-amber-400',
-  missing: 'fill-amber-500/30 text-amber-400',
+  admin: 'fill-blue-500/30 text-blue-400',
+  missing: 'fill-blue-500/30 text-blue-400',
 } as const;
 
 export function buildAppBadges(
@@ -78,7 +78,7 @@ export function AppBadgeStack({
           role="img"
           aria-label={badge.label}
           data-app-badge={badge.id}
-          className="inline-flex shrink-0 items-center justify-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]"
+          className="cl-icon-shadow inline-flex shrink-0 items-center justify-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]"
           style={{ width: size, height: size }}
         >
           <AppBadgeIcon id={badge.id} className="h-full w-full" />

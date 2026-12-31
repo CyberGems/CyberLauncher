@@ -70,6 +70,10 @@ const ADMIN_FOLDER_APP = {
   name: 'E2E Windows Folder',
   path: 'C:\\Windows',
 };
+const NON_ADMIN_EXE_APP = {
+  name: 'E2E Standard Explorer',
+  path: 'C:\\Windows\\explorer.exe',
+};
 const ADDED_APP = {
   name: 'E2E Added Calculator',
   path: 'C:\\Windows\\System32\\calc.exe',
@@ -364,6 +368,21 @@ async function checkAdminShortcutUi(page, locale) {
   assert.deepEqual(stackOrder.ids, ['favorite', 'admin'], 'favorite and admin badges must stack in order');
   assert.equal(stackOrder.lefts[0], stackOrder.lefts[1], 'stacked badges must share one vertical column');
   assert.ok(stackOrder.tops[1] > stackOrder.tops[0], 'the second badge must sit below the first');
+  const badgePaint = await stack.evaluate((element) => {
+    return Object.fromEntries([...element.querySelectorAll('[data-app-badge]')].map((badge) => {
+      const svg = badge.querySelector('svg');
+      const style = svg ? getComputedStyle(svg) : null;
+      return [badge.getAttribute('data-app-badge'), {
+        color: style?.color ?? '',
+        fill: style?.fill ?? '',
+        filter: getComputedStyle(badge).filter,
+      }];
+    }));
+  });
+  assert.ok(badgePaint.favorite.color && badgePaint.favorite.fill && badgePaint.favorite.fill !== 'none');
+  assert.equal(badgePaint.admin.color, badgePaint.favorite.color, 'favorite and admin badges must share the blue stroke');
+  assert.equal(badgePaint.admin.fill, badgePaint.favorite.fill, 'favorite and admin badges must share the blue fill');
+  assert.notEqual(badgePaint.admin.filter, 'none', 'Default theme keeps the badge drop shadow');
 
   await seededCard.hover();
   const tooltipRows = page.locator('[data-tooltip-row="true"]');
@@ -587,7 +606,7 @@ async function checkTrayRecentAdminAction(app, locale) {
       SEEDED_APP.name,
       { timeout: 20000 },
     );
-    const report = await tray.evaluate(({ seededName, folderName }) => {
+    const report = await tray.evaluate(({ seededName, folderName, standardName }) => {
       const rows = [...document.querySelectorAll('#group .item-row')];
       const summarize = (name) => {
         const row = rows.find((element) => element.textContent?.includes(name));
@@ -600,15 +619,46 @@ async function checkTrayRecentAdminAction(app, locale) {
           hasShield: Boolean(action?.querySelector('svg')),
         };
       };
-      return { seeded: summarize(seededName), folder: summarize(folderName) };
-    }, { seededName: SEEDED_APP.name, folderName: ADMIN_FOLDER_APP.name });
+      const seededRow = rows.find((element) => element.textContent?.includes(seededName));
+      const seededAction = seededRow?.querySelector('.item-admin-action');
+      const pseudo = seededAction ? getComputedStyle(seededAction, '::after') : null;
+      const shield = seededAction?.querySelector('svg');
+      const shieldStyle = shield ? getComputedStyle(shield) : null;
+      return {
+        seeded: summarize(seededName),
+        folder: summarize(folderName),
+        standard: summarize(standardName),
+        shieldStroke: shieldStyle?.stroke ?? '',
+        shieldFill: shieldStyle?.fill ?? '',
+        tooltipBox: pseudo
+          ? {
+              width: parseFloat(pseudo.width),
+              height: parseFloat(pseudo.height),
+              whiteSpace: pseudo.whiteSpace,
+            }
+          : null,
+      };
+    }, {
+      seededName: SEEDED_APP.name,
+      folderName: ADMIN_FOLDER_APP.name,
+      standardName: NON_ADMIN_EXE_APP.name,
+    });
     assert.ok(report.seeded, 'the seeded shortcut must appear in tray recents');
-    assert.equal(report.seeded.hasAdmin, true, 'supported tray recents must expose the admin action');
+    assert.equal(report.seeded.hasAdmin, true, 'configured admin recents must expose the admin action');
     assert.equal(report.seeded.ariaLabel, locale.app_admin_title);
     assert.equal(report.seeded.tooltip, locale.app_admin_title);
     assert.equal(report.seeded.hasShield, true, 'the tray admin action must show the shield icon');
+    assert.equal(report.shieldStroke, 'rgb(96, 165, 250)', 'the tray shield must share the badge blue stroke');
+    assert.equal(report.shieldFill, 'rgba(59, 130, 246, 0.3)', 'the tray shield must share the badge blue fill');
+    assert.ok(report.tooltipBox, 'the tray admin tooltip must be rendered');
+    assert.ok(
+      report.tooltipBox.width > report.tooltipBox.height,
+      `the tray admin tooltip must stay horizontal, got ${report.tooltipBox.width}x${report.tooltipBox.height}`,
+    );
     assert.ok(report.folder, 'the folder history item must appear in tray recents');
     assert.equal(report.folder.hasAdmin, false, 'unsupported tray recents must omit the admin action');
+    assert.ok(report.standard, 'the standard executable history item must appear in tray recents');
+    assert.equal(report.standard.hasAdmin, false, 'executables without configured elevation must omit the admin action');
   } finally {
     await hideTrayHelpWindow(app);
   }
@@ -1083,6 +1133,14 @@ async function main() {
         timestamp: 1700000000102,
         icon: '',
       },
+      {
+        id: '1700000000103',
+        name: NON_ADMIN_EXE_APP.name,
+        path: NON_ADMIN_EXE_APP.path,
+        type: 'app',
+        timestamp: 1700000000103,
+        icon: '',
+      },
     ];
     await page.evaluate(
       (items) => localStorage.setItem('cyber_launch_history', JSON.stringify(items)),
@@ -1126,6 +1184,16 @@ async function main() {
           isFav: false,
           usage: 0,
           isAdmin: true,
+        },
+        {
+          id: 1700000000003,
+          name: NON_ADMIN_EXE_APP.name,
+          path: NON_ADMIN_EXE_APP.path,
+          category: categoryName,
+          color: 'text-cyan-400',
+          isFav: false,
+          usage: 0,
+          isAdmin: false,
         },
       ],
       favoriteIds: [1700000000001],
@@ -1290,6 +1358,16 @@ async function main() {
       .locator('.launcher-header-tools')
       .getByRole('button', { name: locale.hud_clock })
       .waitFor({ state: 'visible', timeout: 15000 });
+    const lightIconFilters = await page.evaluate(() =>
+      [...document.querySelectorAll('.cl-icon-shadow')].map((element) => ({
+        tag: element.tagName,
+        filter: getComputedStyle(element).filter,
+      })),
+    );
+    assert.ok(lightIconFilters.length >= 3, 'expected icon shadow targets on the main screen');
+    for (const entry of lightIconFilters) {
+      assert.equal(entry.filter, 'none', `${entry.tag} icon must render without shadow in Light`);
+    }
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
     await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
     log('settings changed, applied and persisted');

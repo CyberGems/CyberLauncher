@@ -2812,6 +2812,10 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
   }
 
   if ((action === 'launch-recent' || action === 'launch-recent-admin') && payload?.path) {
+    if (action === 'launch-recent-admin') {
+      const recent = trayRecents.find(item => item.path === payload.path);
+      if (!recent?.isAdmin || !recent.adminSupported) return;
+    }
     const wantsAdmin = action === 'launch-recent-admin' ? true : payload.isAdmin;
     void launchAppInternal(payload.path, wantsAdmin).then((res) => {
       if (!res?.success) {

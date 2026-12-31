@@ -18,8 +18,8 @@
   --text-dim: #64748b;
   --bg-hover: rgba(var(--accent-rgb), 0.09);
   --bg-card: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(10, 15, 26, 0.98) 60%, rgba(6, 10, 19, 0.99) 100%);
-  --admin-shield-fill: rgba(245, 158, 11, 0.3);
-  --admin-shield-stroke: #fbbf24;
+  --admin-shield-fill: rgba(59, 130, 246, 0.3);
+  --admin-shield-stroke: #60a5fa;
 }
 
 * {
@@ -739,6 +739,7 @@ html[data-surface='light'] .head-dev {
   left: 50%;
   bottom: calc(100% + 6px);
   transform: translateX(-50%);
+  width: max-content;
   max-width: 250px;
   padding: 5px 9px;
   border-radius: 8px;
@@ -767,6 +768,14 @@ html[data-surface='light'] .head-dev {
 .head[data-tooltip]::after {
   bottom: auto;
   top: calc(100% + 6px);
+}
+
+/* The narrow admin button sits against the card's right edge; grow its tooltip
+   leftwards so it never gets clipped and never wraps into a vertical column. */
+.item-admin-action[data-tooltip]::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
 /* Global reduced-motion reset (see src/index.css). */
@@ -806,8 +815,8 @@ html[data-surface="gray"] .item-toggle.on .item-toggle-knob { color: var(--accen
 
 html[data-surface="light"] {
   color-scheme: light;
-  --admin-shield-fill: rgba(180, 83, 9, 0.3);
-  --admin-shield-stroke: #92400e;
+  --admin-shield-fill: rgba(29, 78, 216, 0.3);
+  --admin-shield-stroke: #1d4ed8;
   --accent: #0e7490;
   --accent-strong: #155e75;
   --accent-rgb: 14, 116, 144;
