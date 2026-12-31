@@ -71,6 +71,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     bubbleReady: boolean;
     drag: Drag | null;
     launching: boolean;
+    blurTimer?: NodeJS.Timeout;
   }
   let active: Session | null = null;
   let rememberedRequested = options.initialRequested ?? false;
@@ -89,6 +90,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     const session = active;
     active = null;
     if (!session) return;
+    clearTimeout(session.blurTimer);
     if (session.drag?.pending) clearImmediate(session.drag.pending);
     if (!session.avatarWindow.isDestroyed()) session.avatarWindow.destroy();
     if (!session.bubbleWindow.isDestroyed()) session.bubbleWindow.destroy();
@@ -294,10 +296,14 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     else showWhenReady(session);
   });
   const foldBubble = (session: Session, focusAvatar: boolean) => {
+    clearTimeout(session.blurTimer);
+    session.blurTimer = undefined;
+    session.focusSearch = false;
     session.expanded = false;
     session.bubbleVisible = false;
     session.bubbleWindow.setIgnoreMouseEvents(true);
     session.bubbleWindow.webContents.send('desktop-cyberbot:expanded', false);
+    session.avatarWindow.webContents.send('desktop-cyberbot:expanded', false);
     if (focusAvatar) session.avatarWindow.focus();
     options.onLayoutChanged();
   };
@@ -308,22 +314,20 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     if (!session.expanded && event.sender === session.bubbleWindow.webContents) return;
     const expanded = session.expanded = !session.expanded;
     if (expanded) {
+      session.avatarWindow.webContents.send('desktop-cyberbot:expanded', true);
       session.focusSearch = true;
       showWhenReady(session);
     } else {
       foldBubble(session, true);
     }
-    session.avatarWindow.webContents.send('desktop-cyberbot:expanded', expanded);
   });
   // After a successful launch the bubble folds back to the avatar, which
   // stays requested (and remembered) instead of disappearing entirely.
   ipcMain.on('desktop-cyberbot:collapse-after-launch', event => {
     const session = getSession(event, 'bubble');
     if (!session?.requested || launcherVisible) return;
-    session.focusSearch = false;
     foldBubble(session, false);
     session.bubbleWindow.webContents.send('desktop-cyberbot:reset-search');
-    session.avatarWindow.webContents.send('desktop-cyberbot:expanded', false);
   });
   ipcMain.on('desktop-cyberbot:activity', event => {
     getSession(event, 'bubble')?.avatarWindow.webContents.send('desktop-cyberbot:activity');
@@ -405,6 +409,21 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
   });
 
   const loadPopup = (session: Session, window: BrowserWindow, kind: DesktopCyberBotSurface['kind']) => {
+    window.on('focus', () => {
+      clearTimeout(session.blurTimer);
+      session.blurTimer = undefined;
+    });
+    window.on('blur', () => {
+      clearTimeout(session.blurTimer);
+      // Native focus briefly leaves both windows when moving between the avatar
+      // and its bubble. Wait for that transfer before folding the whole group.
+      session.blurTimer = setTimeout(() => {
+        session.blurTimer = undefined;
+        if (active !== session || !session.requested || !session.expanded) return;
+        if (session.avatarWindow.isFocused() || session.bubbleWindow.isFocused()) return;
+        foldBubble(session, false);
+      }, 100);
+    });
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     window.webContents.on('will-navigate', event => event.preventDefault());
     window.webContents.on('render-process-gone', () => {
