@@ -293,6 +293,22 @@ test('Light taskbar/footer uses a solid pale surface with readable ink', () => {
   assert.ok(contrastRatio('#5b6b7f', '#f4f7fb') >= 4.5);
 });
 
+test('Light softens resting favorite cards and leaves more room for their icons', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const rule = css.match(/\[data-surface="light"\] \[data-fav-card="true"\]:not\(\[data-fav-active="true"\]\):not\(\[data-fav-dragging="true"\]\)\s*\{([^}]*)\}/s);
+  assert.ok(rule, 'Light favorites card shadow override must exist');
+  assert.match(rule[1], /box-shadow:\s*0 3px 8px rgb\(31 41 51 \/ 0\.1\);/);
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const favStart = appSource.indexOf('data-fav-card="true"');
+  assert.ok(favStart >= 0, 'favorites card marker not found');
+  const favBlock = appSource.slice(favStart, appSource.indexOf('</Tooltip>', favStart));
+  assert.ok(favBlock.includes('data-fav-active={isFavActive ? \'true\' : undefined}'));
+  assert.ok(favBlock.includes('data-fav-dragging={isBeingDragged ? \'true\' : undefined}'));
+  assert.ok(favBlock.includes('shadow-lg'), 'Default and Gray keep the original favorites card shadow');
+  assert.ok(favBlock.includes('w-7 h-7 z-10 transition-transform duration-100'), 'favorite icons must use 28px');
+  assert.equal(favBlock.includes('w-6 h-6 z-10 transition-transform duration-100'), false);
+});
+
 test('CyberLauncher uses suite adaptive branding across in-app surfaces while keeping TrayPinAnimation cyan', () => {
   const hexColor = /^#[0-9a-f]{6}$/;
   for (const surface of SURFACE_THEMES) {

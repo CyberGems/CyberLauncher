@@ -131,7 +131,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                     }}
                     className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
                   >
-                    {t('ctx_remove_fav')} <Star className="w-4 h-4 ml-2 fill-slate-500 text-slate-500" />
+                    {t('ctx_remove_fav')} <Star className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />
                   </button>
                 ) : (
                   <button role="menuitem" tabIndex={-1}
@@ -141,7 +141,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                     }}
                     className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
                   >
-                    {t('ctx_add_fav')} <Star className="w-4 h-4 ml-2 fill-slate-500 text-slate-500" />
+                    {t('ctx_add_fav')} <Star className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />
                   </button>
                 )}
 
@@ -437,7 +437,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                 systemContextMenuIndex === 4 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
               }`}
             >
-              {t('ctx_pin_fav_short')} <Star className="w-4 h-4 ml-2 fill-yellow-500 text-yellow-400" />
+              {t('ctx_pin_fav_short')} <Star className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />
             </button>
 
             {/* Anclar a Barra de Tareas de CyberLauncher */}

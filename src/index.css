@@ -607,6 +607,10 @@ body,
 /* Light keeps icon artwork crisp: no drop shadow or glow behind icons. */
 [data-surface="light"] .cl-icon-shadow { filter: none !important; }
 [data-cyberbot-floor] { backdrop-filter: blur(64px); }
+/* Light favorites cards rest on a softer shadow; active and dragged states keep their halos. */
+[data-surface="light"] [data-fav-card="true"]:not([data-fav-active="true"]):not([data-fav-dragging="true"]) {
+  box-shadow: 0 3px 8px rgb(31 41 51 / 0.1);
+}
 /* Light taskbar/footer is a solid, softly bordered pale bar with readable ink. */
 [data-surface="light"] [data-cyberbot-floor] {
   background-color: #f4f7fb;

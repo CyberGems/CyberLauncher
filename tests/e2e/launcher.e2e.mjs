@@ -427,6 +427,16 @@ async function checkAdminShortcutUi(page, locale) {
   await seededCard.click({ button: 'right' });
   await menu.waitFor({ state: 'visible', timeout: 5000 });
   await menu.getByRole('menuitem').filter({ hasText: locale.ctx_run_as_admin }).waitFor({ state: 'visible', timeout: 5000 });
+  const favMenuPaint = await menu.getByRole('menuitem').filter({ hasText: locale.ctx_remove_fav }).locator('svg').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { fill: style.fill, color: style.color };
+  });
+  const adminMenuPaint = await menu.getByRole('menuitem').filter({ hasText: locale.ctx_run_as_admin }).locator('svg').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { fill: style.fill, color: style.color };
+  });
+  assert.equal(favMenuPaint.fill, 'none', 'context-menu favorite star must be outline-only');
+  assert.equal(favMenuPaint.color, adminMenuPaint.color, 'context-menu favorite and admin icons must share the neutral stroke');
   await menu.getByRole('menuitem').filter({ hasText: locale.ctx_edit_app }).click();
   const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
   await drawer.waitFor({ state: 'visible', timeout: 5000 });
@@ -1402,6 +1412,30 @@ async function main() {
     assert.equal(lightFooter.backgroundColor, 'rgb(244, 247, 251)', 'Light footer must be a solid pale bar');
     assert.equal(lightFooter.backdropFilter, 'none', 'Light footer must not rely on a blurred scrim');
     assert.notEqual(lightFooter.borderTopColor, 'rgba(0, 0, 0, 0)', 'Light footer must keep a visible top edge');
+    const lightChrome = await page.evaluate(() => {
+      const left = document.querySelector('aside:not(.launcher-right-sidebar)');
+      const right = document.querySelector('aside.launcher-right-sidebar');
+      const fav = document.querySelector('[data-fav-card="true"]:not([data-fav-active="true"]):not([data-fav-dragging="true"])');
+      const icon = fav?.querySelector('svg, img');
+      if (!left || !right || !fav || !icon) return null;
+      const favRect = fav.getBoundingClientRect();
+      const iconRect = icon.getBoundingClientRect();
+      return {
+        leftShadow: getComputedStyle(left).boxShadow,
+        rightShadow: getComputedStyle(right).boxShadow,
+        favoriteShadow: getComputedStyle(fav).boxShadow,
+        favoriteWidth: favRect.width,
+        favoriteHeight: favRect.height,
+        iconWidth: iconRect.width,
+        iconHeight: iconRect.height,
+      };
+    });
+    assert.ok(lightChrome, 'Light sidebars and a resting favorite card must be rendered');
+    assert.equal(lightChrome.rightShadow, lightChrome.leftShadow, 'right sidebar must match the left sidebar shadow');
+    assert.ok(lightChrome.favoriteShadow.includes('3px 8px'), 'Light favorite cards must use the softened resting shadow');
+    assert.ok(lightChrome.iconWidth >= 27 && lightChrome.iconHeight >= 27, 'favorite icons must use more of the card');
+    assert.ok(lightChrome.iconWidth / lightChrome.favoriteWidth > 0.5, 'favorite icon must fill more than half the card width');
+    assert.ok(lightChrome.iconHeight / lightChrome.favoriteHeight > 0.5, 'favorite icon must fill more than half the card height');
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
     await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
     log('settings changed, applied and persisted');
