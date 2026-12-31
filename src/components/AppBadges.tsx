@@ -14,6 +14,13 @@ export interface AppCardBadgeLabels {
   missingUwp?: string;
 }
 
+/** Shared outline-and-translucent-fill style for status badge icons across the app. */
+export const BADGE_ICON_CLASSES = {
+  favorite: 'fill-blue-500/30 text-blue-400',
+  admin: 'fill-amber-500/30 text-amber-400',
+  missing: 'fill-amber-500/30 text-amber-400',
+} as const;
+
 export function buildAppBadges(
   state: { isFavorite?: boolean; isAdmin?: boolean; missing?: 'normal' | 'uwp' | null },
   labels: AppCardBadgeLabels,
@@ -35,12 +42,12 @@ export function buildAppBadges(
 
 export function AppBadgeIcon({ id, className }: { id: AppBadgeId; className?: string }) {
   if (id === 'favorite') {
-    return <Star aria-hidden="true" className={`${className ?? ''} fill-blue-500/30 text-blue-400`} strokeWidth={2} />;
+    return <Star aria-hidden="true" className={`${className ?? ''} ${BADGE_ICON_CLASSES.favorite}`} strokeWidth={2} />;
   }
   if (id === 'admin') {
-    return <Shield aria-hidden="true" className={`${className ?? ''} fill-amber-400 text-amber-100`} strokeWidth={2.2} />;
+    return <Shield aria-hidden="true" className={`${className ?? ''} ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />;
   }
-  return <AlertTriangle aria-hidden="true" className={`${className ?? ''} text-amber-400`} strokeWidth={2.2} />;
+  return <AlertTriangle aria-hidden="true" className={`${className ?? ''} ${BADGE_ICON_CLASSES.missing}`} strokeWidth={2} />;
 }
 
 export function appBadgeTooltipRows(badges: AppCardBadge[]) {

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { resolveCategoryStorageValue } from '../../shared/categories';
 import { buildShortcutFromSearchResult, findSearchResultShortcut } from '../searchResultApp';
+import { BADGE_ICON_CLASSES } from './AppBadges';
 
 export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
   const {
@@ -155,7 +156,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                     }}
                     className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200"
                   >
-                    {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                    {t('ctx_run_as_admin')} <Shield className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                   </button>
                 )}
 
@@ -287,7 +288,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                     }}
                     className="w-full text-left px-4 py-2 hover:bg-white/10 truncate transition-colors flex items-center justify-between text-slate-200 cursor-pointer"
                   >
-                    {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                    {t('ctx_run_as_admin')} <Shield className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                   </button>
                 )}
                 {contextMenu.recentItem && (
@@ -466,7 +467,7 @@ export function AppContextMenus({ scope }: { scope: Record<string, any> }) {
                     systemContextMenuIndex === 6 ? 'bg-emerald-500/20 text-emerald-200' : 'hover:bg-white/10'
                   }`}
                 >
-                  {t('ctx_run_as_admin')} <Shield className="w-4 h-4 ml-2 text-amber-400" />
+                  {t('ctx_run_as_admin')} <Shield className={`w-4 h-4 ml-2 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                 </button>
               </>
             )}

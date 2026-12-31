@@ -185,8 +185,18 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
   assert.ok(elevated.includes('data-admin-badge="true"'));
   assert.ok(elevated.includes('role="img"'));
   assert.ok(elevated.includes('aria-label="Runs as administrator"'));
-  assert.match(elevated, /class="[^"]*fill-amber-400[^"]*text-amber-100/);
+  assert.match(elevated, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.match(elevated, /stroke-width="2"/);
   assert.ok(elevated.includes('pointer-events-none'));
+
+  const broken = renderToStaticMarkup(
+    React.createElement(AppIcon, {
+      app: { icon: 'Terminal' },
+      broken: true,
+      brokenLabel: 'Destination not found',
+    }),
+  );
+  assert.match(broken, /class="[^"]*bg-amber-500\/30[^"]*border-amber-400/);
 
   const ordinary = renderToStaticMarkup(
     React.createElement(AppIcon, {
@@ -237,6 +247,17 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(twoBadges.indexOf('data-app-badge="favorite"') < twoBadges.indexOf('data-app-badge="admin"'));
   assert.ok(twoBadges.includes('aria-label="In favorites"'));
   assert.ok(twoBadges.includes('aria-label="Runs as administrator"'));
+  assert.match(twoBadges, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
+  assert.match(twoBadges, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.equal((twoBadges.match(/stroke-width="2"/g) ?? []).length, 2);
+  assert.equal(/fill-amber-400(?!\/)/.test(twoBadges), false, 'admin badge must use the translucent fill style');
+  assert.equal(twoBadges.includes('text-amber-100'), false, 'admin badge must not use the solid white stroke');
+
+  const missingBadge = renderToStaticMarkup(
+    React.createElement(AppBadgeStack, { badges: buildAppBadges({ missing: 'normal' }, labels) }),
+  );
+  assert.match(missingBadge, /class="[^"]*fill-amber-500\/30[^"]*text-amber-400/);
+  assert.ok(missingBadge.includes('stroke-width="2"'));
 
   const singleAdmin = renderToStaticMarkup(
     React.createElement(AppBadgeStack, { badges: buildAppBadges({ isAdmin: true }, labels) }),
@@ -252,6 +273,26 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(gridSource.includes('showAdminBadge={false}'));
   assert.ok(gridSource.includes('showBrokenBadge={false}'));
   assert.ok(appSource.includes('<AppBadgeStack badges={favBadges}'));
+
+  const favHeaderStart = appSource.indexOf('group/favhdr inline-flex');
+  const favHeaderEnd = appSource.indexOf('</button>', favHeaderStart);
+  assert.ok(favHeaderStart >= 0 && favHeaderEnd > favHeaderStart, 'favorites header not found');
+  const favHeader = appSource.slice(favHeaderStart, favHeaderEnd);
+  assert.ok(favHeader.includes('fill-slate-500/30'), 'favorites header star must share the translucent fill style');
+  assert.ok(favHeader.includes('group-hover/favhdr:fill-slate-400/30'));
+  assert.equal(/fill-slate-400(?!\/)/.test(favHeader), false, 'favorites header star must not keep the solid fill');
+
+  assert.ok(readFileSync('src/components/AppIcon.tsx', 'utf8').includes('BADGE_ICON_CLASSES.admin'));
+  assert.ok(appSource.includes('BADGE_ICON_CLASSES.admin'));
+  const contextSource = readFileSync('src/components/AppContextMenus.tsx', 'utf8');
+  assert.equal((contextSource.match(/BADGE_ICON_CLASSES\.admin/g) ?? []).length, 3);
+  for (const file of [
+    'src/components/MissingShortcutModal.tsx',
+    'src/components/AppConfirmModals.tsx',
+    'src/components/companion/CyberSpeechBubble.tsx',
+  ]) {
+    assert.ok(readFileSync(file, 'utf8').includes('BADGE_ICON_CLASSES.missing'), `${file} must reuse the shared alert icon style`);
+  }
 
   const compact = ['src/App.tsx', 'src/components/Taskbar.tsx', 'src/components/RightSidebar.tsx']
     .flatMap((file) => (readFileSync(file, 'utf8').match(/<AppIcon\b[\s\S]*?\/>/g) ?? []));
@@ -299,6 +340,10 @@ test('tray recents resolve elevation support and expose an admin action only for
   for (const fragment of ['.item-row', '.item-admin-action', '.item-admin-ico', '--admin-shield-fill', 'html[data-surface="light"]']) {
     assert.ok(trayCss.includes(fragment), `tray-menu.css missing ${fragment}`);
   }
+  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(245,\s*158,\s*11,\s*0\.3\)/);
+  assert.match(trayCss, /--admin-shield-stroke:\s*#fbbf24/);
+  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(180,\s*83,\s*9,\s*0\.3\)/);
+  assert.match(trayCss, /--admin-shield-stroke:\s*#92400e/);
 
   const window = new Window({ url: 'https://cyberlauncher.test/tray/tray-menu.html' }) as any;
   const { document } = window;

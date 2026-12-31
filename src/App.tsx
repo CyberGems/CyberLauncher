@@ -56,7 +56,7 @@ import {
   updateCategoryName,
 } from '../shared/categories';
 import Tooltip from './Tooltip';
-import { AppBadgeStack, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
+import { AppBadgeStack, BADGE_ICON_CLASSES, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
 import type { CustomSelectOption } from './components/CustomSelect';
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterModal } from './components/StoreImporterModal';
@@ -7866,7 +7866,7 @@ export default function App() {
                 </div>
               ) : systemSearchError ? (
                 <div role="alert" className="flex flex-1 flex-col items-center justify-center py-20 text-red-300 space-y-2">
-                  <AlertTriangle className="w-7 h-7" aria-hidden="true" />
+                  <AlertTriangle className="w-7 h-7 fill-red-500/30" aria-hidden="true" />
                   <span className="text-xs font-cyber text-center">{systemSearchError}</span>
                   <button
                     type="button"
@@ -7967,9 +7967,9 @@ export default function App() {
                                 e.stopPropagation();
                                 void handleLaunchExternalItem(item, true);
                               }}
-                              className="p-1.5 rounded-lg border border-red-500/20 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 hover:border-red-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
+                              className="p-1.5 rounded-lg border border-amber-500/20 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 hover:border-amber-500/40 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 transition-all duration-300 cursor-pointer"
                             >
-                              <Shield className="w-3.5 h-3.5" />
+                              <Shield className={`w-3.5 h-3.5 ${BADGE_ICON_CLASSES.admin}`} strokeWidth={2} />
                             </button>
                           </Tooltip>
                         )}
@@ -8057,7 +8057,7 @@ export default function App() {
                     aria-expanded={!isFavoritesCollapsed}
                     className="group/favhdr inline-flex items-center gap-2 text-[11px] font-cyber font-bold text-slate-400 hover:text-slate-200 tracking-widest drop-shadow-sm cursor-pointer transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 focus-visible:text-cyan-300"
                   >
-                    <Star className="w-4 h-4 fill-slate-400 group-hover/favhdr:fill-slate-200 transition-colors" />
+                    <Star className="w-4 h-4 fill-slate-500/30 group-hover/favhdr:fill-slate-400/30 transition-colors" />
                     <span>{t('title_favorites')}</span>
                     {isFavoritesCollapsed && (
                       <span className="text-[11px] font-mono text-slate-400 bg-white/[0.04] border border-white/10 px-1.5 py-0.5 rounded-full leading-none">
