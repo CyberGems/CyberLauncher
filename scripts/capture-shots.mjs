@@ -1,4 +1,4 @@
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -898,8 +898,18 @@ async function main() {
   console.log(`Done: ${manifest.length} screenshots written to ${outDir}`);
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isDirectRun) {
+export function isCaptureShotsDirectRun(entryPath = process.argv[1], moduleUrl = import.meta.url) {
+  if (!entryPath) return false;
+  try {
+    const entry = fs.realpathSync.native(path.resolve(entryPath));
+    const self = fs.realpathSync.native(fileURLToPath(moduleUrl));
+    return process.platform === 'win32' ? entry.toLowerCase() === self.toLowerCase() : entry === self;
+  } catch {
+    return moduleUrl === pathToFileURL(path.resolve(entryPath)).href;
+  }
+}
+
+if (isCaptureShotsDirectRun()) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);

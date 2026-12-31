@@ -285,6 +285,8 @@ test('CyberAnalogClock renders sober dial with etched CyberLauncher icon waterma
   assert.equal(markup.includes('CYBERLAUNCHER'), false);
   assert.equal(markup.includes('CYBERGEMS'), false);
   assert.equal(markup.includes('feGaussianBlur'), false);
+  assert.ok(markup.includes('shadow-[0_10px_24px_rgba(0,0,0,0.36)'));
+  assert.equal(markup.includes('0_12px_28px_rgba(0,0,0,0.45)'), false, 'analog clock shadow must stay subtle');
 });
 
 test('Collapsible favorites, scheduler inline shortcut search, and tray pin popup wrapping are localized and intact', () => {

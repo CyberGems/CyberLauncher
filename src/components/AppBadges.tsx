@@ -14,11 +14,11 @@ export interface AppCardBadgeLabels {
   missingUwp?: string;
 }
 
-/** Shared outline-and-translucent-fill style for status badge icons across the app. */
+/** Shared outline-only neutral style for status badge icons across the app. */
 export const BADGE_ICON_CLASSES = {
-  favorite: 'fill-blue-500/30 text-blue-400',
-  admin: 'fill-blue-500/30 text-blue-400',
-  missing: 'fill-blue-500/30 text-blue-400',
+  favorite: 'text-slate-400',
+  admin: 'text-slate-400',
+  missing: 'text-slate-400',
 } as const;
 
 export function buildAppBadges(

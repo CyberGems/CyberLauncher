@@ -69,7 +69,7 @@ export const CyberAnalogClock: React.FC<CyberAnalogClockProps> = ({
 
   return (
     <div className="flex flex-col items-center justify-center my-3 relative select-none">
-      <div className="relative w-44 h-44 rounded-full p-1 bg-surface-3 border border-white/10 shadow-[0_12px_28px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)] flex items-center justify-center">
+      <div className="relative w-44 h-44 rounded-full p-1 bg-surface-3 border border-white/10 shadow-[0_10px_24px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.05)] flex items-center justify-center">
         <div className="absolute inset-1 rounded-full border border-cyan-500/15 pointer-events-none" />
 
         <svg viewBox="0 0 180 180" className="w-full h-full">

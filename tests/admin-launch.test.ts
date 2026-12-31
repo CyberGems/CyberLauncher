@@ -185,7 +185,9 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
   assert.ok(elevated.includes('data-admin-badge="true"'));
   assert.ok(elevated.includes('role="img"'));
   assert.ok(elevated.includes('aria-label="Runs as administrator"'));
-  assert.match(elevated, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
+  assert.match(elevated, /class="[^"]*text-slate-400/);
+  assert.equal(/fill-(blue|amber|slate)/.test(elevated), false, 'admin shield must be outline-only');
+  assert.ok(elevated.includes('fill="none"'));
   assert.match(elevated, /stroke-width="2"/);
   assert.ok(elevated.includes('pointer-events-none'));
 
@@ -196,7 +198,8 @@ test('AppIcon renders an accessible elevation shield only for admin shortcuts', 
       brokenLabel: 'Destination not found',
     }),
   );
-  assert.match(broken, /class="[^"]*bg-blue-500\/30[^"]*border-blue-400/);
+  assert.match(broken, /class="[^"]*bg-transparent[^"]*border-slate-400/);
+  assert.equal(/bg-(blue|amber)-500/.test(broken), false, 'broken marker must be a neutral outline ring');
 
   const ordinary = renderToStaticMarkup(
     React.createElement(AppIcon, {
@@ -247,22 +250,22 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(twoBadges.indexOf('data-app-badge="favorite"') < twoBadges.indexOf('data-app-badge="admin"'));
   assert.ok(twoBadges.includes('aria-label="In favorites"'));
   assert.ok(twoBadges.includes('aria-label="Runs as administrator"'));
-  assert.match(twoBadges, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
-  assert.equal((twoBadges.match(/fill-blue-500\/30/g) ?? []).length, 2, 'favorite and admin badges must share the blue fill');
-  assert.equal((twoBadges.match(/text-blue-400/g) ?? []).length, 2, 'favorite and admin badges must share the blue stroke');
-  assert.equal(/fill-amber|text-amber|border-amber/.test(twoBadges), false, 'card badges must all use the favorite blue style');
+  assert.equal((twoBadges.match(/text-slate-400/g) ?? []).length, 2, 'favorite and admin badges must share the neutral outline');
+  assert.equal(/fill-(blue|amber|slate)|text-(blue|amber)/.test(twoBadges), false, 'card badges must be outline-only and neutral');
+  assert.equal((twoBadges.match(/fill="none"/g) ?? []).length >= 2, true, 'card badge icons must render without fill');
   assert.equal((twoBadges.match(/stroke-width="2"/g) ?? []).length, 2);
   assert.equal(twoBadges.includes('text-amber-100'), false, 'admin badge must not use the solid white stroke');
 
   const missingBadge = renderToStaticMarkup(
     React.createElement(AppBadgeStack, { badges: buildAppBadges({ missing: 'normal' }, labels) }),
   );
-  assert.match(missingBadge, /class="[^"]*fill-blue-500\/30[^"]*text-blue-400/);
+  assert.match(missingBadge, /class="[^"]*text-slate-400/);
+  assert.equal(/fill-(blue|amber|slate)|text-(blue|amber)/.test(missingBadge), false, 'missing badge must be neutral and outline-only');
   assert.ok(missingBadge.includes('stroke-width="2"'));
   assert.deepEqual(BADGE_ICON_CLASSES, {
-    favorite: 'fill-blue-500/30 text-blue-400',
-    admin: 'fill-blue-500/30 text-blue-400',
-    missing: 'fill-blue-500/30 text-blue-400',
+    favorite: 'text-slate-400',
+    admin: 'text-slate-400',
+    missing: 'text-slate-400',
   });
 
   const singleAdmin = renderToStaticMarkup(
@@ -278,15 +281,15 @@ test('cards stack badges vertically with icons and details, and compact icons ke
   assert.ok(gridSource.includes('rows={badgeRows}'));
   assert.ok(gridSource.includes('showAdminBadge={false}'));
   assert.ok(gridSource.includes('showBrokenBadge={false}'));
-  assert.ok(appSource.includes('<AppBadgeStack badges={favBadges}'));
+  assert.equal(appSource.includes('<AppBadgeStack badges={favBadges}'), false, 'favorites cards must omit badge icons');
+  assert.ok(appSource.includes('rows={favBadgeRows}'), 'favorites tooltip must keep badge details');
 
   const favHeaderStart = appSource.indexOf('group/favhdr inline-flex');
   const favHeaderEnd = appSource.indexOf('</button>', favHeaderStart);
   assert.ok(favHeaderStart >= 0 && favHeaderEnd > favHeaderStart, 'favorites header not found');
   const favHeader = appSource.slice(favHeaderStart, favHeaderEnd);
-  assert.ok(favHeader.includes('fill-slate-500/30'), 'favorites header star must share the translucent fill style');
-  assert.ok(favHeader.includes('group-hover/favhdr:fill-slate-400/30'));
-  assert.equal(/fill-slate-400(?!\/)/.test(favHeader), false, 'favorites header star must not keep the solid fill');
+  assert.equal(/fill-/.test(favHeader), false, 'favorites header star must be outline-only');
+  assert.ok(favHeader.includes('text-slate-400'), 'favorites header star must stay neutral');
 
   assert.ok(readFileSync('src/components/AppIcon.tsx', 'utf8').includes('BADGE_ICON_CLASSES.admin'));
   assert.ok(appSource.includes('BADGE_ICON_CLASSES.admin'));
@@ -347,10 +350,9 @@ test('tray recents resolve elevation support and expose an admin action only for
   for (const fragment of ['.item-row', '.item-admin-action', '.item-admin-ico', '--admin-shield-fill', 'html[data-surface="light"]']) {
     assert.ok(trayCss.includes(fragment), `tray-menu.css missing ${fragment}`);
   }
-  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(59,\s*130,\s*246,\s*0\.3\)/);
-  assert.match(trayCss, /--admin-shield-stroke:\s*#60a5fa/);
-  assert.match(trayCss, /--admin-shield-fill:\s*rgba\(29,\s*78,\s*216,\s*0\.3\)/);
-  assert.match(trayCss, /--admin-shield-stroke:\s*#1d4ed8/);
+  assert.equal((trayCss.match(/--admin-shield-fill:\s*none;/g) ?? []).length, 2, 'tray shield must have no fill in every surface');
+  assert.match(trayCss, /--admin-shield-stroke:\s*#94a3b8/);
+  assert.match(trayCss, /--admin-shield-stroke:\s*#475569/);
   assert.match(trayCss, /\[data-tooltip\]::after\s*\{[^}]*width:\s*max-content;/s, 'tooltips must size to their text');
   assert.match(trayCss, /\.item-admin-action\[data-tooltip\]::after\s*\{[^}]*left:\s*auto;[^}]*right:\s*0;[^}]*transform:\s*none;/s,
     'admin tooltips must grow leftwards inside the card');
