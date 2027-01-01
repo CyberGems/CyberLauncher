@@ -71,7 +71,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
         className={`bg-surface-4 border border-cyan-500/25 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto custom-scrollbar space-y-5 outline-none ${MODAL_SHADOW_CYAN}`}
       >
         <div className="space-y-3">
-          <h2 id="store-import-confirm-title" className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest uppercase">
+          <h2 id="store-import-confirm-title" className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">
             {t('uwp_confirm_title')}
           </h2>
 

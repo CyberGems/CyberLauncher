@@ -37,10 +37,15 @@ export const StorageHUD = ({ isOpen, onClose, t }: { isOpen: boolean; onClose: (
             className="fixed right-0 top-0 bottom-0 w-full max-w-[460px] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
           >
             <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-              <h2 id="storage-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-cyan-400 shrink-0" />
-                {t('hud_storage_title')}
-              </h2>
+              <div className="flex min-w-0 flex-1 items-start gap-2">
+                <HardDrive className="mt-0.5 w-4 h-4 text-cyan-400 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <h2 id="storage-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest leading-snug truncate">
+                    {t('hud_storage_title')}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('hud_storage_subtitle')}</p>
+                </div>
+              </div>
               <Tooltip label={t('tooltip_close')} placement="bottom">
                 <button 
                   type="button"

@@ -142,6 +142,8 @@ test('UwpImportConfirmModal prioritizes app icon and name over subtle action hea
   assert.ok(withIcon.includes('src="data:image/png;base64,iVBORw0KGgo="'));
   assert.ok(withIcon.includes('text-base font-bold text-white'));
   assert.ok(withIcon.includes('text-[11px] font-cyber font-bold text-slate-400'));
+  assert.equal(withIcon.includes('tracking-widest uppercase">Import app'), false,
+    'the confirm dialog title must not be forced uppercase');
   assert.ok(withIcon.includes(MODAL_SHADOW_CYAN));
   assert.equal(withIcon.includes('shadow-[0_0_30px_rgba(34,211,238,0.2)]'), false);
 
