@@ -17,6 +17,7 @@ import { driveIndexCoverage, toggleIndexedDrive } from '../../shared/indexerSett
 import { IndexerDriveButton } from './IndexerDriveButton';
 import { BrandIcon, BrandWordmark } from './BrandIcon';
 import { ShortcutActionButton } from './ShortcutActionButton';
+import { sliderPeekHandlers as getSliderPeekHandlers } from '../lib/appearancePeek';
 
 const ACCENT_TINT_LABEL_KEYS = {
   cyan: 'app_tint_cyan',
@@ -237,9 +238,15 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
     systemDrives,
     t,
     triggerPeek,
+    stopPeek,
     verifyBrokenAppsOnStartup,
     visibleSettingsTabIds,
   } = scope;
+
+  const sliderPeekHandlers = useMemo(
+    () => getSliderPeekHandlers(triggerPeek, stopPeek),
+    [triggerPeek, stopPeek],
+  );
 
   const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].labelKey) })), [t]);
   const { labelKey: settingsTabLabelKey, descriptionKey: settingsTabDescriptionKey, icon: SettingsTabIcon } = SETTINGS_TABS[settingsTab];
@@ -720,7 +727,10 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                         <button
                           key={option.id}
                           type="button"
-                          onClick={() => setSurfaceTheme(option.id)}
+                          onClick={() => {
+                            setSurfaceTheme(option.id);
+                            triggerPeek();
+                          }}
                           aria-pressed={active}
                           className="surface-theme-card"
                         >
@@ -803,7 +813,10 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                             aria-label={t(ACCENT_TINT_LABEL_KEYS[tintId])}
                             tabIndex={checked ? 0 : -1}
                             style={swatchStyle}
-                            onClick={() => setAccentTint(tintId)}
+                            onClick={() => {
+                              setAccentTint(tintId);
+                              triggerPeek();
+                            }}
                             className="accent-tint-option"
                           >
                             <span aria-hidden="true" className="accent-tint-swatch" />
@@ -832,6 +845,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                         type="range"
                         min="50" max="150"
                         value={cardScale}
+                        {...sliderPeekHandlers}
                         onChange={(e) => setCardScale(Number(e.target.value))}
                         className="settings-slider flex-1"
                       />
@@ -1169,7 +1183,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                           type="range" 
                           min="0" max="100" 
                           value={glassIntensity}
-                          onInput={triggerPeek}
+                          {...sliderPeekHandlers}
                           onChange={(e) => {
                             setGlassIntensity(Number(e.target.value));
                             triggerPeek();
@@ -1193,7 +1207,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                           type="range" 
                           min="0" max="100" 
                           value={bgOpacity}
-                          onInput={triggerPeek}
+                          {...sliderPeekHandlers}
                           onChange={(e) => {
                             setBgOpacity(Number(e.target.value));
                             triggerPeek();

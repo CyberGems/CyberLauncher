@@ -82,6 +82,10 @@ import {
   restoreRightSidebarWidth,
 } from './sidebarLayout';
 import { AppSettingsPanel } from './components/AppSettingsPanel';
+import {
+  createAppearancePeek,
+  type AppearancePeekOptions,
+} from './lib/appearancePeek';
 import { ShortcutActionButton } from './components/ShortcutActionButton';
 import { AppConfirmModals } from './components/AppConfirmModals';
 import { useDialogFocusTrap } from './components/useDialogFocusTrap';
@@ -211,8 +215,6 @@ export const restoreDefaultAppIcons = <T extends { id: number; icon?: any }>(lis
 
 const DEFAULT_SETUP_APP_IDS = new Set(INITIAL_APPS.map(app => app.id));
 const DEFAULT_SETUP_CATEGORY_IDS = new Set(INITIAL_CATEGORIES.map(category => category.id));
-
-const APPEARANCE_PREVIEW_IDLE_MS = 3000;
 
 const PRESET_GRADIENTS = [
   'linear-gradient(to bottom right, #0f2027, #203a43, #2c5364)',
@@ -2947,32 +2949,24 @@ export default function App() {
   });
   // (CyberTray state removed)
 
-  // Temporarily reveal the launcher background after an appearance setting changes.
+  // Temporarily reveal the launcher background while an appearance setting is adjusted.
   const [isPeeking, setIsPeeking] = useState(false);
-  const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const triggerPeek = useCallback(() => {
-    setIsPeeking(true);
-    if (peekTimer.current) clearTimeout(peekTimer.current);
-    peekTimer.current = setTimeout(() => {
-      setIsPeeking(false);
-      peekTimer.current = null;
-    }, APPEARANCE_PREVIEW_IDLE_MS);
-  }, []);
+  const [appearancePeek] = useState(() => createAppearancePeek(setIsPeeking));
+  const triggerPeek = useCallback(
+    (options?: AppearancePeekOptions) => appearancePeek.trigger(options),
+    [appearancePeek],
+  );
+  const stopPeek = useCallback(() => appearancePeek.stop(), [appearancePeek]);
 
   useEffect(() => {
-    if (!isSettingsOpen || settingsTab !== 'appearance') {
-      if (peekTimer.current) clearTimeout(peekTimer.current);
-      peekTimer.current = null;
-      setIsPeeking(false);
-    }
-  }, [isSettingsOpen, settingsTab]);
+    if (!isSettingsOpen || settingsTab !== 'appearance') stopPeek();
+  }, [isSettingsOpen, settingsTab, stopPeek]);
 
   useEffect(() => {
     return () => {
-      if (peekTimer.current) clearTimeout(peekTimer.current);
+      appearancePeek.dispose();
     };
-  }, []);
+  }, [appearancePeek]);
 
   useEffect(() => { localStorage.setItem('bgType', bgType); }, [bgType]);
   useEffect(() => { localStorage.setItem('bgImage', bgImage); }, [bgImage]);
@@ -7030,6 +7024,7 @@ export default function App() {
     systemDrives,
     t,
     triggerPeek,
+    stopPeek,
     verifyBrokenAppsOnStartup,
     visibleSettingsTabIds,
   };
