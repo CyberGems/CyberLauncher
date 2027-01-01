@@ -57,6 +57,34 @@ export function appBadgeTooltipRows(badges: AppCardBadge[]) {
   }));
 }
 
+export function AppTooltipLabel({
+  name,
+  category,
+  categoryColor,
+}: {
+  name: string;
+  category: string;
+  categoryColor: string;
+}) {
+  return (
+    <span className="flex flex-col items-center gap-0.5">
+      <span>{name}</span>
+      <span
+        className="inline-flex items-center gap-1.5"
+        style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}
+      >
+        <span
+          data-tooltip-category-led="true"
+          aria-hidden="true"
+          className="cl-sidebar-dot h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: categoryColor, boxShadow: `0 0 5px ${categoryColor}` }}
+        />
+        <span>{category}</span>
+      </span>
+    </span>
+  );
+}
+
 export function AppBadgeStack({
   badges,
   size = 13,

@@ -90,7 +90,7 @@ export interface AppGridProps {
   onClearKeyboardNav: () => void;
 }
 
-export function AppGrid({
+function AppGridComponent({
   apps,
   viewMode,
   cardScale,
@@ -524,3 +524,6 @@ export function AppGrid({
     </div>
   );
 }
+
+/** Memoized grid: settings open/tab changes must not re-render every app card. */
+export const AppGrid = React.memo(AppGridComponent);

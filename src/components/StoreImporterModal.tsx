@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDownAZ, ArrowUpZA, LoaderCircle, PackagePlus, RefreshCw, Search, X } from 'lucide-react';
 import type { TranslationKey } from '../locales';
 import type { StoreAppDiscoveryProgress } from '../../shared/storeApps';
 import Tooltip from '../Tooltip';
 import type { CustomSelectOption } from './CustomSelect';
-import { MODAL_SHADOW_CYAN } from './modalTheme';
 import { OverflowMarquee } from './OverflowMarquee';
 import { UwpImportConfirmModal, type UwpImportAppPreview, type UwpImportPins } from './UwpImportConfirmModal';
 
@@ -173,120 +173,137 @@ export function StoreImporterModal({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [open, selectedApp, close]);
 
-  if (!open) return null;
-
   return createPortal(
-    <div data-no-hide className="fixed inset-0 z-[70] flex items-center justify-center bg-scrim/70 p-3 backdrop-blur-sm" onClick={close}>
-      <section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="store-importer-title"
-        data-cyberbot-obstacle="center"
-        tabIndex={-1}
-        onClick={event => event.stopPropagation()}
-        className={`relative flex h-[34rem] max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-4 outline-none ${MODAL_SHADOW_CYAN}`}
-      >
-        <div inert={Boolean(selectedApp)} className="flex min-h-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-start gap-3 border-b border-white/10 px-5 py-4">
-            <span className="shrink-0 rounded-lg border border-cyan-500/20 bg-cyan-500/10 p-2 text-cyan-300">
-              <PackagePlus className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="store-importer-title" className="font-cyber text-base font-bold leading-snug text-slate-100">{t('uwp_header_title')}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('uwp_header_desc')}</p>
-            </div>
-            <Tooltip label={t('tooltip_close')} placement="left">
-              <button type="button" onClick={close} aria-label={t('tooltip_close')} className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-cyan-400/60">
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          </header>
-
-          {discovery.status === 'loading' ? (
-            <StoreDiscoveryStatus progress={discovery.progress} t={t} />
-          ) : discovery.status === 'ready' && discovery.apps.length > 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-              {isPreview && <p className="text-xs text-slate-400">{t('uwp_preview')}</p>}
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="cl-search-field flex min-w-36 flex-1 items-center gap-2 rounded-lg px-3">
-                  <Search className="cl-search-icon size-4 shrink-0" aria-hidden="true" />
-                  <input
-                    ref={searchRef}
-                    type="search"
-                    value={query}
-                    onChange={event => setQuery(event.target.value)}
-                    aria-label={t('uwp_search_placeholder')}
-                    placeholder={t('uwp_search_placeholder')}
-                    className="w-full min-w-0 py-2 text-sm"
-                  />
-                  <span className="cl-search-underline" aria-hidden="true" />
-                </label>
-                <Tooltip label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} placement="top">
-                  <button type="button" onClick={() => setAscending(value => !value)} aria-label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} className="rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10">
-                    {ascending ? <ArrowDownAZ className="size-4" aria-hidden="true" /> : <ArrowUpZA className="size-4" aria-hidden="true" />}
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            data-no-hide
+            className="fixed inset-0 z-[70] bg-scrim/60 backdrop-blur-sm"
+            onClick={close}
+          />
+          <motion.section
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="store-importer-title"
+            tabIndex={-1}
+            initial={{ x: '100%', opacity: 0.9 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '100%', opacity: 0.9 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            data-no-hide
+            data-store-importer-panel="true"
+            data-cyberbot-obstacle="right"
+            onClick={event => event.stopPropagation()}
+            className="fixed right-0 top-0 bottom-0 z-[70] flex h-full w-full max-w-[100vw] flex-col overflow-hidden border-l border-cyan-500/20 bg-surface-3/95 shadow-2xl outline-none backdrop-blur-2xl sm:w-[480px]"
+          >
+            <div inert={Boolean(selectedApp)} className="flex min-h-0 flex-1 flex-col">
+              <header className="flex shrink-0 items-center gap-3 border-b border-cyan-500/20 px-5 py-4">
+                <span className="shrink-0 rounded-lg border border-cyan-500/20 bg-cyan-500/10 p-2 text-cyan-300">
+                  <PackagePlus className="size-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 id="store-importer-title" className="font-cyber text-sm font-bold leading-snug tracking-widest text-white">{t('uwp_header_title')}</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('uwp_header_desc')}</p>
+                </div>
+                <Tooltip label={t('tooltip_close')} placement="bottom">
+                  <button type="button" onClick={close} aria-label={t('tooltip_close')} className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400">
+                    <X className="size-4" aria-hidden="true" />
                   </button>
                 </Tooltip>
-                <button type="button" onClick={discoverApps} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:bg-white/10">
-                  <RefreshCw className="size-4" aria-hidden="true" /> {t('uwp_refresh')}
-                </button>
-              </div>
-              <div className="custom-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-                {visibleApps.length === 0 && <p role="status" className="p-5 text-center text-sm text-slate-400">{t('uwp_no_matches')}</p>}
-                {visibleApps.map(app => (
-                  <div key={app.aumid} data-access-marquee-card="true" className="flex items-center gap-3 rounded-lg border border-white/5 bg-black/20 p-2.5 hover:border-cyan-500/20">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-300">
-                      {app.icon ? <img src={app.icon} alt="" className="size-6 object-contain" /> : <PackagePlus className="size-4" aria-hidden="true" />}
-                    </span>
-                    <OverflowMarquee className="flex-1 text-sm font-medium text-slate-100">{app.name}</OverflowMarquee>
-                    {addedPaths.has(app.aumid.toLowerCase()) ? (
-                      <span className="shrink-0 px-2 text-xs font-medium text-emerald-400">{t('uwp_added_label')}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={event => {
-                          importTriggerRef.current = event.currentTarget;
-                          setSelectedApp(app);
-                        }}
-                        aria-label={`${t('uwp_import_btn')} ${app.name}`}
-                        className="shrink-0 rounded-md border border-cyan-500/25 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
-                      >
-                        {t('uwp_import_btn')}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="custom-scrollbar flex min-h-0 flex-1 flex-col items-center justify-safe-center gap-4 overflow-y-auto p-5 text-center">
-              <p role={discovery.status === 'error' ? 'alert' : 'status'} className="max-w-xs text-sm leading-relaxed text-slate-300">
-                {t(discovery.status === 'error' ? 'uwp_load_error' : discovery.status === 'ready' ? 'uwp_no_apps' : 'uwp_req_desc')}
-              </p>
-              <button type="button" onClick={discoverApps} className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20">
-                {t(discovery.status === 'error' ? 'uwp_try_again' : discovery.status === 'ready' ? 'uwp_refresh' : 'uwp_req_btn')}
-              </button>
-            </div>
-          )}
-        </div>
+              </header>
 
-        {selectedApp && (
-          <UwpImportConfirmModal
-            key={selectedApp.aumid}
-            app={selectedApp}
-            category={category}
-            categoryOptions={categoryOptions}
-            onChangeCategory={onCategoryChange}
-            onCancel={() => setSelectedApp(null)}
-            onConfirm={pins => {
-              onImport(selectedApp, pins);
-              setSelectedApp(null);
-            }}
-            t={t}
-          />
-        )}
-      </section>
-    </div>,
+              {discovery.status === 'loading' ? (
+                <StoreDiscoveryStatus progress={discovery.progress} t={t} />
+              ) : discovery.status === 'ready' && discovery.apps.length > 0 ? (
+                <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
+                  {isPreview && <p className="text-xs text-slate-400">{t('uwp_preview')}</p>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cl-search-field flex min-w-36 flex-1 items-center gap-2 rounded-lg px-3">
+                      <Search className="cl-search-icon size-4 shrink-0" aria-hidden="true" />
+                      <input
+                        ref={searchRef}
+                        type="search"
+                        value={query}
+                        onChange={event => setQuery(event.target.value)}
+                        aria-label={t('uwp_search_placeholder')}
+                        placeholder={t('uwp_search_placeholder')}
+                        className="w-full min-w-0 py-2 text-sm"
+                      />
+                      <span className="cl-search-underline" aria-hidden="true" />
+                    </label>
+                    <Tooltip label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} placement="top">
+                      <button type="button" onClick={() => setAscending(value => !value)} aria-label={t(ascending ? 'tooltip_sort_order_desc' : 'tooltip_sort_order_asc')} className="rounded-lg border border-white/10 p-2 text-slate-300 hover:bg-white/10">
+                        {ascending ? <ArrowDownAZ className="size-4" aria-hidden="true" /> : <ArrowUpZA className="size-4" aria-hidden="true" />}
+                      </button>
+                    </Tooltip>
+                    <button type="button" onClick={discoverApps} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-2 text-xs font-medium text-slate-300 hover:bg-white/10">
+                      <RefreshCw className="size-4" aria-hidden="true" /> {t('uwp_refresh')}
+                    </button>
+                  </div>
+                  <div className="custom-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+                    {visibleApps.length === 0 && <p role="status" className="p-5 text-center text-sm text-slate-400">{t('uwp_no_matches')}</p>}
+                    {visibleApps.map(app => (
+                      <div key={app.aumid} data-access-marquee-card="true" className="flex items-center gap-3 rounded-lg border border-white/5 bg-black/20 p-2.5 hover:border-cyan-500/20">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-300">
+                          {app.icon ? <img src={app.icon} alt="" className="size-6 object-contain" /> : <PackagePlus className="size-4" aria-hidden="true" />}
+                        </span>
+                        <OverflowMarquee className="flex-1 text-sm font-medium text-slate-100">{app.name}</OverflowMarquee>
+                        {addedPaths.has(app.aumid.toLowerCase()) ? (
+                          <span className="shrink-0 px-2 text-xs font-medium text-emerald-400">{t('uwp_added_label')}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={event => {
+                              importTriggerRef.current = event.currentTarget;
+                              setSelectedApp(app);
+                            }}
+                            aria-label={`${t('uwp_import_btn')} ${app.name}`}
+                            className="shrink-0 rounded-md border border-cyan-500/25 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                          >
+                            {t('uwp_import_btn')}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="custom-scrollbar flex min-h-0 flex-1 flex-col items-center justify-safe-center gap-4 overflow-y-auto p-5 text-center">
+                  <p role={discovery.status === 'error' ? 'alert' : 'status'} className="max-w-xs text-sm leading-relaxed text-slate-300">
+                    {t(discovery.status === 'error' ? 'uwp_load_error' : discovery.status === 'ready' ? 'uwp_no_apps' : 'uwp_req_desc')}
+                  </p>
+                  <button type="button" onClick={discoverApps} className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20">
+                    {t(discovery.status === 'error' ? 'uwp_try_again' : discovery.status === 'ready' ? 'uwp_refresh' : 'uwp_req_btn')}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {selectedApp && (
+              <UwpImportConfirmModal
+                key={selectedApp.aumid}
+                app={selectedApp}
+                category={category}
+                categoryOptions={categoryOptions}
+                onChangeCategory={onCategoryChange}
+                onCancel={() => setSelectedApp(null)}
+                onConfirm={pins => {
+                  onImport(selectedApp, pins);
+                  setSelectedApp(null);
+                }}
+                t={t}
+              />
+            )}
+          </motion.section>
+        </>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

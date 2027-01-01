@@ -16,7 +16,7 @@ import {
   resolvePackagedAppInfos,
 } from '../electron/packaged-app';
 import { AppIcon } from '../src/components/AppIcon';
-import { AppBadgeStack, BADGE_ICON_CLASSES, appBadgeTooltipRows, buildAppBadges } from '../src/components/AppBadges';
+import { AppBadgeStack, AppTooltipLabel, BADGE_ICON_CLASSES, appBadgeTooltipRows, buildAppBadges } from '../src/components/AppBadges';
 import { normalizeTrayRecentItems } from '../shared/trayRecents';
 import { LANGUAGES } from '../shared/i18n/languages';
 import { trayMenuLabels } from '../shared/i18n/native';
@@ -538,4 +538,36 @@ test('Right sidebar rows omit icon badge overlays and expose enriched tooltips',
   const scope = appSource.slice(scopeStart, appSource.indexOf('};', scopeStart));
   assert.ok(scope.includes('favoriteIds,'));
   assert.ok(scope.includes('getAppCategoryLabel,'));
+});
+
+test('Enriched tooltips show a category-colored LED next to the category label', () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(AppTooltipLabel, {
+      name: 'E2E Seeded Notepad',
+      category: 'Uncategorized',
+      categoryColor: '#71717a',
+    }),
+  );
+  assert.ok(markup.includes('E2E Seeded Notepad'));
+  assert.ok(markup.includes('Uncategorized'));
+  assert.ok(markup.includes('data-tooltip-category-led="true"'));
+  assert.ok(markup.includes('background-color:#71717a'));
+  assert.ok(markup.includes('cl-sidebar-dot'), 'the tooltip LED must reuse the Light-safe category dot class');
+
+  const taskbar = readFileSync('src/components/Taskbar.tsx', 'utf8');
+  const sidebar = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  const app = readFileSync('src/App.tsx', 'utf8');
+  for (const [name, source] of [['Taskbar', taskbar], ['RightSidebar', sidebar], ['App', app]] as const) {
+    assert.ok(source.includes('<AppTooltipLabel'), `${name} must render the shared enriched tooltip label`);
+  }
+  assert.ok(taskbar.includes('getAppCategoryColor(app.category)'));
+  assert.ok(sidebar.includes('getAppCategoryColor(app.category)'));
+  assert.ok(sidebar.includes('getAppCategoryColor(appInfo.category)'));
+  assert.ok(app.includes('const getAppCategoryColor = useCallback'));
+  const scopeStart = app.indexOf('const taskbarScope = {');
+  const taskbarScope = app.slice(scopeStart, app.indexOf('};', scopeStart));
+  assert.ok(taskbarScope.includes('getAppCategoryColor,'));
+  const rightStart = app.indexOf('const rightSidebarScope = {');
+  const rightScope = app.slice(rightStart, app.indexOf('};', rightStart));
+  assert.ok(rightScope.includes('getAppCategoryColor,'));
 });

@@ -120,6 +120,45 @@ function hasVisibleBoxShadow(value) {
   });
 }
 
+async function waitForBoxWidth(locator, expectedWidth, label, timeout = 4000) {
+  await waitFor(
+    async () => {
+      const box = await locator.boundingBox();
+      return !!box && Math.abs(box.width - expectedWidth) < 1.5;
+    },
+    label,
+    timeout,
+  );
+  return locator.boundingBox();
+}
+
+async function readTooltipCategoryLed(page) {
+  const led = page.locator('[data-tooltip-category-led="true"]');
+  await waitFor(async () => (await led.count()) === 1, 'the enriched tooltip to show one category LED', 3000);
+  return led.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, shadow: style.boxShadow };
+  });
+}
+
+async function checkHudWidths(page, locale) {
+  await dismissCyberBotBubble(page, locale);
+  for (const [label, titleId] of [
+    [locale.hud_system, 'system-hud-title'],
+    [locale.hud_storage, 'storage-hud-title'],
+  ]) {
+    const trigger = page.locator(`[data-resource-badge="true"][aria-label=${JSON.stringify(label)}]`).first();
+    await trigger.waitFor({ state: 'visible', timeout: 5000 });
+    await trigger.click();
+    const dialog = page.locator(`[role="dialog"][aria-labelledby="${titleId}"]`);
+    await dialog.waitFor({ state: 'visible', timeout: 5000 });
+    const box = await waitForBoxWidth(dialog, 460, `${titleId} to settle at 460px`);
+    assert.ok(box.width <= 460.5, `${titleId} must stay within its responsive 460px cap`);
+    await dialog.getByRole('button', { name: locale.tooltip_close, exact: true }).click();
+    await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+  }
+}
+
 function relativeLuminanceCss(value) {
   const match = String(value).match(/rgba?\(([^)]+)\)/);
   if (!match) return NaN;
@@ -447,6 +486,9 @@ async function checkAdminShortcutUi(page, locale) {
   );
   assert.deepEqual((await tooltipRows.allTextContents()).map((text) => text.trim()), [locale.app_admin_badge]);
   assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'favorite tooltip badge detail must include its icon');
+  const favoriteLed = await readTooltipCategoryLed(page);
+  assert.equal(favoriteLed.background, 'rgb(113, 113, 122)', 'favorite tooltip must show the category color LED');
+  assert.ok(hasVisibleBoxShadow(favoriteLed.shadow), 'Default category LED must keep its soft glow');
   await page.mouse.move(0, 0);
   await waitFor(async () => (await tooltipRows.count()) === 0, 'the favorite tooltip to close', 5000);
 
@@ -474,6 +516,8 @@ async function checkAdminShortcutUi(page, locale) {
   assert.ok(taskbarTooltipText.includes(SEEDED_APP.name), 'taskbar tooltip must keep the app name');
   assert.ok(taskbarTooltipText.includes(locale.cat_uncategorized), 'taskbar tooltip must show the category like favorites');
   assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'taskbar badge detail rows must include their icons');
+  const taskbarLed = await readTooltipCategoryLed(page);
+  assert.equal(taskbarLed.background, 'rgb(113, 113, 122)', 'taskbar tooltip must show the category color LED');
   await page.mouse.move(0, 0);
   await waitFor(async () => (await tooltipRows.count()) === 0, 'the taskbar tooltip to close', 5000);
 
@@ -1312,6 +1356,7 @@ async function main() {
     await seededCard.waitFor({ state: 'visible', timeout: 30000 });
     log('seeded shortcuts are rendered after relaunch');
 
+    await checkHudWidths(page, locale);
     await checkAdminShortcutUi(page, locale);
     await waitForIndexerOnline(page);
     await checkSystemSearchApi(page);
@@ -1330,6 +1375,40 @@ async function main() {
     await page.keyboard.press('Control+n');
     const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
     await drawer.waitFor({ state: 'visible', timeout: 15000 });
+    await waitForBoxWidth(drawer.locator('[data-app-form-panel="true"]'), 480, 'app drawer right section to settle at 480px');
+
+    const storeTrigger = drawer.getByRole('button').filter({ hasText: locale.uwp_header_title }).first();
+    await storeTrigger.click();
+    const storeDialog = page.locator('[role="dialog"][aria-labelledby="store-importer-title"]');
+    await storeDialog.waitFor({ state: 'visible', timeout: 5000 });
+    const storePanel = page.locator('[data-store-importer-panel="true"]');
+    await waitFor(
+      async () => {
+        const box = await storePanel.boundingBox();
+        if (!box || Math.abs(box.width - 480) >= 1.5) return false;
+        const viewportWidth = await page.evaluate(() => window.innerWidth);
+        return Math.abs(viewportWidth - (box.x + box.width)) < 1.5;
+      },
+      'Microsoft Store importer to slide out as a 480px right panel',
+      4000,
+    );
+    const storeGeometry = await storePanel.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        position: style.position,
+        radius: style.borderTopLeftRadius,
+        width: rect.width,
+        rightGap: window.innerWidth - rect.right,
+      };
+    });
+    assert.equal(storeGeometry.position, 'fixed', 'store importer must be a fixed right-side drawer');
+    assert.equal(storeGeometry.radius, '0px', 'store importer must adopt the sharp drawer corners');
+    assert.ok(Math.abs(storeGeometry.width - 480) < 1.5, 'store importer must use the 480px drawer width');
+    assert.ok(Math.abs(storeGeometry.rightGap) < 1.5, 'store importer drawer must align with the right edge');
+    await storeDialog.getByRole('button', { name: locale.tooltip_close, exact: true }).click();
+    await storeDialog.waitFor({ state: 'hidden', timeout: 5000 });
+    await drawer.waitFor({ state: 'visible', timeout: 5000 });
 
     const nameInput = drawer.getByPlaceholder(locale.app_name_placeholder);
     await nameInput.click();
@@ -1377,6 +1456,8 @@ async function main() {
     await settings.waitFor({ state: 'visible', timeout: 15000 });
     const settingsBackdrop = await settings.evaluate((element) => getComputedStyle(element).backdropFilter);
     assert.equal(settingsBackdrop, 'none', 'the settings drawer must not pay for a backdrop blur');
+    const settingsWillChange = await settings.evaluate((element) => getComputedStyle(element).willChange);
+    assert.equal(settingsWillChange, 'opacity', 'the settings drawer must fade in place instead of sliding');
     await dismissCyberBotBubble(page, locale);
     await settings.getByRole('tab', { name: locale.tab_appearance, exact: true }).click();
     const clockToggle = settings.getByRole('switch', { name: locale.sys_show_header_clock });
@@ -1622,6 +1703,7 @@ async function main() {
     await page.keyboard.press('Control+t');
     const clockHud = page.locator('[role="dialog"][aria-labelledby="clock-hud-title"]');
     await clockHud.waitFor({ state: 'visible', timeout: 10000 });
+    await waitForBoxWidth(clockHud.locator('[data-clock-form-panel="true"]'), 480, 'task scheduler right section to settle at 480px');
     const clockWatermark = await clockHud.evaluate((dialog) => {
       const svg = [...dialog.querySelectorAll('svg')].find((node) => node.getAttribute('viewBox') === '0 0 1164 1164');
       const fills = svg ? [...svg.querySelectorAll('path')].map((path) => getComputedStyle(path).fill) : [];
@@ -1745,6 +1827,9 @@ async function main() {
     const recentTooltipText = await accessTooltipRows.first().locator('..').textContent();
     assert.ok(recentTooltipText.includes(SEEDED_APP.name), 'recent row tooltip must keep the app name');
     assert.ok(recentTooltipText.includes(locale.cat_uncategorized), 'recent row tooltip must show the category like favorites');
+    const recentLed = await readTooltipCategoryLed(page);
+    assert.equal(recentLed.background, 'rgb(113, 113, 122)', 'recent row tooltip must show the category color LED');
+    assert.equal(recentLed.shadow, 'none', 'Light category LEDs must not glow');
     await page.mouse.move(0, 0);
     await waitFor(async () => (await accessTooltipRows.count()) === 0, 'the recent row tooltip to close', 5000);
     await recentRow.click({ button: 'right' });

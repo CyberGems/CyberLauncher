@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Settings, X, Globe, Trash2, Keyboard, BrushCleaning, RotateCcw, Monitor, HelpCircle, MousePointer2, Layers, Check, Palette, LayoutGrid, Eye, Clock, Power, ChevronRight, Calendar, Wallpaper, Image as ImageIcon, FolderSearch, Link, Shrink, RefreshCw, History, Sparkles, Pin, ExternalLink, Activity, HardDrive, Cpu, Bot, User, Timer, Moon, SlidersHorizontal, Info, Zap, FileJson, Download, Upload, Archive, FolderOpen, Database, Folder, Terminal, AlertTriangle, Plus, ChevronUp } from 'lucide-react';
 import Tooltip from '../Tooltip';
@@ -247,6 +247,17 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
     () => getSliderPeekHandlers(triggerPeek, stopPeek),
     [triggerPeek, stopPeek],
   );
+  // Mount the heavy tab content one frame after the drawer shell: the opening
+  // click paints the overlay and panel immediately, then the content follows.
+  const [settingsContentReady, setSettingsContentReady] = useState(false);
+  useEffect(() => {
+    if (!isSettingsOpen) {
+      setSettingsContentReady(false);
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => setSettingsContentReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [isSettingsOpen]);
 
   const settingsSearchTabs = useMemo(() => SETTINGS_TAB_IDS.map(id => ({ id, label: t(SETTINGS_TABS[id].labelKey) })), [t]);
   const { labelKey: settingsTabLabelKey, descriptionKey: settingsTabDescriptionKey, icon: SettingsTabIcon } = SETTINGS_TABS[settingsTab];
@@ -282,7 +293,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
             data-no-hide
             className={`fixed inset-0 z-50 transition-all duration-200 ${
               isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'
@@ -296,14 +307,14 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
               aria-modal="true"
               aria-labelledby="settings-title"
               tabIndex={-1}
-              initial={{ x: '100%', opacity: 0.9 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: '100%', opacity: 0.9 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
               data-no-hide
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="right"
-              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3 will-change-transform border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
+              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3 will-change-[opacity] border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
                 isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
               }`}
             >
@@ -324,7 +335,9 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                 </Tooltip>
               </div>
 
-              <div className="flex flex-col md:flex-row flex-1 min-h-0">
+              <div className="flex flex-col md:flex-row flex-1 min-h-0" data-settings-content={settingsContentReady ? 'ready' : 'pending'}>
+                {settingsContentReady && (
+                <>
                 {/* Left Sidebar Navigation: stacked tab bar below md, rail at md and up */}
                 <div className="w-full md:w-[210px] min-w-0 border-b md:border-b-0 md:border-r border-white/5 bg-black/20 flex flex-col py-3 shrink-0 select-none">
                   <SettingsSearch query={settingsSearchQuery} onQueryChange={setSettingsSearchQuery}
@@ -2732,6 +2745,8 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
 
                 {/* (CyberTray Section removed) */}
                 </div>
+                </>
+                )}
               </div>
               <button
                 type="button"
