@@ -1698,6 +1698,19 @@ async function main() {
     await page.keyboard.press('Escape');
     await lightMenu.waitFor({ state: 'hidden', timeout: 5000 });
 
+    const initialViewportWidth = await page.evaluate(() => window.innerWidth);
+    if (initialViewportWidth < 1150) {
+      const zoom = Math.max(0.25, Math.min(0.95, (initialViewportWidth * 0.98) / 1160));
+      await app.evaluate(({ BrowserWindow }, factor) => {
+        const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('index.html'));
+        win?.webContents.setZoomFactor(factor);
+      }, zoom);
+      await waitFor(
+        async () => (await page.evaluate(() => window.innerWidth)) >= 1150,
+        'zoomed viewport to widen for right sidebar rows',
+        5000,
+      );
+    }
     const recentRow = page.locator('[data-access-marquee-card="true"]').first();
     await recentRow.waitFor({ state: 'visible', timeout: 5000 });
     await recentRow.click({ button: 'right' });
