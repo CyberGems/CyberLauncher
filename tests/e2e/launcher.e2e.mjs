@@ -1721,6 +1721,11 @@ async function main() {
       'right sidebar row icons must omit status badges',
     );
     const accessTooltipRows = page.locator('[data-tooltip-row="true"]');
+    await waitFor(
+      () => page.evaluate(() => !document.body.hasAttribute('data-context-menu-active')),
+      'context menu tooltip gate to clear',
+      5000,
+    );
     await recentRow.hover();
     await waitFor(
       async () => (await accessTooltipRows.count()) === 2,
