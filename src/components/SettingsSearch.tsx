@@ -52,6 +52,15 @@ export function SettingsSearch<Tab extends string>({ query, onQueryChange, tabs,
   useEffect(() => {
     const root = contentRef.current;
     if (!root) return;
+    if (!searching) {
+      hits.current = [];
+      setCount(0);
+      setTabCounts(previous => Object.keys(previous).length === 0 ? previous : {});
+      onMatches({});
+      clearSettingsSearch(root);
+      paintMatches(root, [], 0);
+      return;
+    }
     let frame = 0;
     const rebuild = (keepPosition = false) => {
       const result = searchSettingsCards(root, tabs, query);
@@ -63,7 +72,6 @@ export function SettingsSearch<Tab extends string>({ query, onQueryChange, tabs,
     };
     rebuild();
     const observer = new MutationObserver(() => {
-      if (!searching) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => rebuild(true));
     });

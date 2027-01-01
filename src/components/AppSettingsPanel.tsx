@@ -282,9 +282,10 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
             data-no-hide
             className={`fixed inset-0 z-50 transition-all duration-200 ${
-              isPeeking ? 'bg-transparent backdrop-blur-none pointer-events-auto' : 'bg-scrim/60 backdrop-blur-sm'
+              isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'
             }`}
             style={isPeeking ? { backgroundColor: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none' } : undefined}
             onClick={(e) => { e.stopPropagation(); setIsSettingsOpen(false); }}
@@ -298,11 +299,11 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
               initial={{ x: '100%', opacity: 0.9 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: '100%', opacity: 0.9 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               data-no-hide
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="right"
-              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
+              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3 will-change-transform border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
                 isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
               }`}
             >

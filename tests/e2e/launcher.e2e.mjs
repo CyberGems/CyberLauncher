@@ -1375,6 +1375,8 @@ async function main() {
     await page.keyboard.press('Control+,');
     const settings = page.locator('[role="dialog"][aria-labelledby="settings-title"]');
     await settings.waitFor({ state: 'visible', timeout: 15000 });
+    const settingsBackdrop = await settings.evaluate((element) => getComputedStyle(element).backdropFilter);
+    assert.equal(settingsBackdrop, 'none', 'the settings drawer must not pay for a backdrop blur');
     await dismissCyberBotBubble(page, locale);
     await settings.getByRole('tab', { name: locale.tab_appearance, exact: true }).click();
     const clockToggle = settings.getByRole('switch', { name: locale.sys_show_header_clock });
@@ -1700,7 +1702,9 @@ async function main() {
 
     const initialViewportWidth = await page.evaluate(() => window.innerWidth);
     if (initialViewportWidth < 1150) {
-      const zoom = Math.max(0.25, Math.min(0.95, (initialViewportWidth * 0.98) / 1160));
+      // Zoom just enough to cross the rail-collapse breakpoint so the row stays
+      // close to the painted area on narrow CI displays.
+      const zoom = Math.max(0.25, Math.min(0.95, initialViewportWidth / 1152));
       await app.evaluate(({ BrowserWindow }, factor) => {
         const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('index.html'));
         win?.webContents.setZoomFactor(factor);
@@ -1711,8 +1715,38 @@ async function main() {
         5000,
       );
     }
-    const recentRow = page.locator('[data-access-marquee-card="true"]').first();
+    const recentRow = page.locator('[data-access-marquee-card="true"]').filter({ hasText: SEEDED_APP.name }).first();
     await recentRow.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(
+      await recentRow.locator('[data-app-badge-stack="true"], [data-app-badge], [data-admin-badge]').count(),
+      0,
+      'right sidebar row icons must omit status badges',
+    );
+    const accessTooltipRows = page.locator('[data-tooltip-row="true"]');
+    await waitFor(
+      () => page.evaluate(() => !document.body.hasAttribute('data-context-menu-active')),
+      'context menu tooltip gate to clear',
+      5000,
+    );
+    const recentRowBox = await recentRow.boundingBox();
+    assert.ok(recentRowBox, 'the recent row must have a bounding box');
+    // Hover the leading edge of the row: after zooming out on a narrow display
+    // the row center can fall into the unpainted margin of the window.
+    await page.mouse.move(recentRowBox.x + 32, recentRowBox.y + recentRowBox.height / 2);
+    await waitFor(
+      async () => (await accessTooltipRows.count()) === 2,
+      'the recent row tooltip to list both badge details',
+      5000,
+    );
+    assert.deepEqual(
+      (await accessTooltipRows.allTextContents()).map((text) => text.trim()),
+      [locale.tooltip_in_favorites, locale.app_admin_badge],
+    );
+    const recentTooltipText = await accessTooltipRows.first().locator('..').textContent();
+    assert.ok(recentTooltipText.includes(SEEDED_APP.name), 'recent row tooltip must keep the app name');
+    assert.ok(recentTooltipText.includes(locale.cat_uncategorized), 'recent row tooltip must show the category like favorites');
+    await page.mouse.move(0, 0);
+    await waitFor(async () => (await accessTooltipRows.count()) === 0, 'the recent row tooltip to close', 5000);
     await recentRow.click({ button: 'right' });
     await waitFor(
       async () => (await recentRow.getAttribute('data-access-row-active')) === 'true',

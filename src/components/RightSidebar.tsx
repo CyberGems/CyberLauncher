@@ -12,6 +12,7 @@ import { formatRelativeTime } from '../historyRelativeTime';
 import { RIGHT_SIDEBAR_COMPACT_BREAKPOINT, RIGHT_SIDEBAR_MIN_WIDTH, RIGHT_SIDEBAR_RAIL_WIDTH } from '../sidebarLayout';
 import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
+import { appBadgeTooltipRows, buildAppBadges } from './AppBadges';
 import { OverflowMarquee } from './OverflowMarquee';
 import { useMenuKeyboard } from './useMenuKeyboard';
 
@@ -28,6 +29,8 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     copyDiagnosticInfo,
     cyberBot,
     cyberBotFarewell,
+    favoriteIds,
+    getAppCategoryLabel,
     getGlassStyle,
     handleContextMenu,
     handleCyberBotToggle,
@@ -121,6 +124,16 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
 
   const isCompactTitlebar = !isRightSidebarRailCollapsed && measuredWidth < RIGHT_SIDEBAR_COMPACT_BREAKPOINT;
   const hasSecondaryAttention = Boolean(updateNotice.pending) || isTerminalOpen || scheduledTasks.length > 0;
+  const buildAccessBadges = (app: any) => buildAppBadges({
+    isFavorite: favoriteIds.includes(app.id),
+    isAdmin: !!app.isAdmin,
+    missing: brokenAppIds.get(app.id) ?? null,
+  }, {
+    favorite: t('tooltip_in_favorites'),
+    admin: t('app_admin_badge'),
+    missing: t('missing_shortcut_title'),
+    missingUwp: t('missing_uwp_title'),
+  });
 
   useMenuKeyboard(toolsMenuRef, isToolsMenuOpen, () => setIsToolsMenuOpen(false), toolsMenuButtonRef);
   useEffect(() => {
@@ -230,7 +243,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: -4 }}
                         transition={{ duration: 0.12 }}
-                        className="absolute right-0 top-full mt-1.5 z-[70] w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                        className="cl-sidebar-menu absolute right-0 top-full mt-1.5 z-[70] w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
                         role="menu"
                         aria-label={t('tooltip_more_tools')}
                       >
@@ -434,7 +447,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: -4 }}
                     transition={{ duration: 0.12 }}
-                    className={`${isRightSidebarRailCollapsed ? 'fixed z-[70]' : 'absolute right-0 top-full mt-1.5 z-[70]'} w-[224px] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none`}
+                    className={`cl-sidebar-menu ${isRightSidebarRailCollapsed ? 'fixed z-[70]' : 'absolute right-0 top-full mt-1.5 z-[70]'} w-[224px] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none`}
                     style={isRightSidebarRailCollapsed && moreMenuRef.current
                       ? (() => {
                           const rect = moreMenuRef.current!.getBoundingClientRect();
@@ -614,7 +627,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                     transition={{ duration: 0.12 }}
                     onMouseEnter={keepHelpSubmenuOpen}
                     onMouseLeave={scheduleHelpSubmenuClose}
-                    className="fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                    className="cl-sidebar-menu fixed z-[80] w-[360px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
                     style={{ top: helpSubmenuPos.top, left: helpSubmenuPos.left, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
                     role="menu"
                     aria-label={t('more_menu_help')}
@@ -898,39 +911,53 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                   }
                   const isMostUsedContextActive = !!(contextMenu?.app?.id === app.id && contextMenu?.source === 'most-used');
                   const isMostUsedLaunching = launchingAppIds.has(app.id);
+                  const mostUsedBadgeRows = appBadgeTooltipRows(buildAccessBadges(app));
                   return (
-                    <button
+                    <Tooltip
                       key={`most-used-${app.id}`}
-                      type="button"
-                      data-access-marquee-card="true"
-                      data-access-row-active={isMostUsedContextActive ? 'true' : 'false'}
-                      disabled={isMostUsedLaunching}
-                      aria-busy={isMostUsedLaunching}
-                      onContextMenu={(e) => handleContextMenu(e, app, 'most-used')}
-                      onClick={() => { if (!isMostUsedLaunching) handleLaunchApp(app); }}
-                      className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors ${isMostUsedLaunching ? 'cursor-wait' : 'cursor-pointer'} ${
-                        isMostUsedContextActive
-                          ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
-                          : 'border-transparent hover:bg-white/5 hover:border-white/10 group'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
-                          {index + 1}.
+                      placement="left"
+                      label={
+                        <span className="flex flex-col items-center gap-0.5">
+                          <span>{app.name}</span>
+                          <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
+                            {getAppCategoryLabel(app.category)}
+                          </span>
                         </span>
-                        {isMostUsedLaunching ? (
-                          <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-cyan-300 animate-spin shrink-0" />
-                        ) : (
-                          <AppIcon app={app} adminLabel={t('app_admin_badge')} miniBadge broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${app.color}`} strokeWidth={1.5} />
-                        )}
-                        <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
-                          {app.name}
-                        </OverflowMarquee>
-                      </div>
-                      <span className="text-[11px] lg:text-[11px] font-digits font-bold tracking-wider text-cyan-400/90 group-hover:text-cyan-300 transition-colors shrink-0 ml-1.5 bg-cyan-500/[0.07] group-hover:bg-cyan-500/10 px-1.5 py-0.5 rounded-md border border-cyan-500/20 group-hover:border-cyan-500/30 tabular-nums">
-                        {app.usage > 0 ? app.usage : '-'}
-                      </span>
-                    </button>
+                      }
+                      rows={mostUsedBadgeRows}
+                    >
+                      <button
+                        type="button"
+                        data-access-marquee-card="true"
+                        data-access-row-active={isMostUsedContextActive ? 'true' : 'false'}
+                        disabled={isMostUsedLaunching}
+                        aria-busy={isMostUsedLaunching}
+                        onContextMenu={(e) => handleContextMenu(e, app, 'most-used')}
+                        onClick={() => { if (!isMostUsedLaunching) handleLaunchApp(app); }}
+                        className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors ${isMostUsedLaunching ? 'cursor-wait' : 'cursor-pointer'} ${
+                          isMostUsedContextActive
+                            ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
+                            : 'border-transparent hover:bg-white/5 hover:border-white/10 group'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
+                          <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
+                            {index + 1}.
+                          </span>
+                          {isMostUsedLaunching ? (
+                            <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-cyan-300 animate-spin shrink-0" />
+                          ) : (
+                            <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${app.color}`} strokeWidth={1.5} />
+                          )}
+                          <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
+                            {app.name}
+                          </OverflowMarquee>
+                        </div>
+                        <span className="text-[11px] lg:text-[11px] font-digits font-bold tracking-wider text-cyan-400/90 group-hover:text-cyan-300 transition-colors shrink-0 ml-1.5 bg-cyan-500/[0.07] group-hover:bg-cyan-500/10 px-1.5 py-0.5 rounded-md border border-cyan-500/20 group-hover:border-cyan-500/30 tabular-nums">
+                          {app.usage > 0 ? app.usage : '-'}
+                        </span>
+                      </button>
+                    </Tooltip>
                   );
                 })
               )}
@@ -997,53 +1024,67 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                     (appInfo && contextMenu?.app?.id === appInfo.id && contextMenu?.source === 'recent') ||
                     (contextMenu?.recentItem?.id === item.id)
                   );
+                  const recentBadgeRows = appInfo ? appBadgeTooltipRows(buildAccessBadges(appInfo)) : [];
                   return (
-                    <button
+                    <Tooltip
                       key={`recent-${item.id}`}
-                      type="button"
-                      data-access-marquee-card="true"
-                      data-access-row-active={isRecentContextActive ? 'true' : 'false'}
-                      onClick={() => handleLaunchHistoryItem(item)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setCategoryContextMenu(null);
-                        setSystemContextMenu(null);
-                        setContextMenu({
-                          x: e.clientX,
-                          y: e.clientY,
-                          app: appInfo || null,
-                          source: 'recent',
-                          recentItem: item
-                        });
-                      }}
-                      className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors cursor-pointer ${
-                        isRecentContextActive
-                          ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
-                          : 'border-transparent hover:bg-white/5 hover:border-white/10 text-slate-300'
-                      } group`}
-                    >
-                      <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
-                        <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
-                          {index + 1}.
+                      placement="left"
+                      label={appInfo ? (
+                        <span className="flex flex-col items-center gap-0.5">
+                          <span>{item.name}</span>
+                          <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
+                            {getAppCategoryLabel(appInfo.category)}
+                          </span>
                         </span>
-                        {appInfo ? (
-                          <AppIcon app={appInfo} adminLabel={t('app_admin_badge')} miniBadge broken={brokenAppIds.has(appInfo.id)} brokenLabel={brokenAppIds.get(appInfo.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${appInfo.color}`} strokeWidth={1.5} />
-                        ) : item.icon ? (
-                          <AppIcon app={{ id: -1, name: item.name, iconPath: item.icon }} adminLabel={t('app_admin_badge')} className="w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 text-slate-400" strokeWidth={1.5} />
-                        ) : item.type === 'folder' ? (
-                          <Folder className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-400/80 shrink-0" />
-                        ) : (
-                          <File className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-slate-400 shrink-0" />
-                        )}
-                        <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
-                          {item.name}
-                        </OverflowMarquee>
-                      </div>
-                      <span className="text-[11px] lg:text-[11px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors shrink-0 ml-1.5 bg-white/[0.03] group-hover:bg-white/[0.05] px-1.5 py-0.5 rounded-md border border-white/10 group-hover:border-white/15 tabular-nums">
-                        {formatRelativeTime(item.timestamp, t)}
-                      </span>
-                    </button>
+                      ) : item.name}
+                      rows={recentBadgeRows}
+                    >
+                      <button
+                        type="button"
+                        data-access-marquee-card="true"
+                        data-access-row-active={isRecentContextActive ? 'true' : 'false'}
+                        onClick={() => handleLaunchHistoryItem(item)}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setCategoryContextMenu(null);
+                          setSystemContextMenu(null);
+                          setContextMenu({
+                            x: e.clientX,
+                            y: e.clientY,
+                            app: appInfo || null,
+                            source: 'recent',
+                            recentItem: item
+                          });
+                        }}
+                        className={`w-full flex-1 min-h-[26px] flex items-center justify-between px-1.5 rounded-lg border transition-colors cursor-pointer ${
+                          isRecentContextActive
+                            ? 'bg-cyan-500/20 border-cyan-400/50 text-white shadow-[0_0_10px_rgba(34,211,238,0.25)] ring-1 ring-cyan-400/40'
+                            : 'border-transparent hover:bg-white/5 hover:border-white/10 text-slate-300'
+                        } group`}
+                      >
+                        <div className="flex items-center gap-1.5 lg:gap-2 overflow-hidden min-w-0">
+                          <span className="text-[11px] md:text-[11px] text-slate-500 font-mono w-4 lg:w-4 text-right group-hover:text-slate-300 shrink-0">
+                            {index + 1}.
+                          </span>
+                          {appInfo ? (
+                            <AppIcon app={appInfo} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(appInfo.id)} className={`w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 ${appInfo.color}`} strokeWidth={1.5} />
+                          ) : item.icon ? (
+                            <AppIcon app={{ id: -1, name: item.name, iconPath: item.icon }} showAdminBadge={false} showBrokenBadge={false} className="w-3.5 h-3.5 lg:w-4 lg:h-4 drop-shadow-md shrink-0 text-slate-400" strokeWidth={1.5} />
+                          ) : item.type === 'folder' ? (
+                            <Folder className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-400/80 shrink-0" />
+                          ) : (
+                            <File className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-slate-400 shrink-0" />
+                          )}
+                          <OverflowMarquee className="flex-1 min-w-0 text-[11px] lg:text-xs font-medium text-slate-300 group-hover:text-white transition-colors text-left drop-shadow-sm">
+                            {item.name}
+                          </OverflowMarquee>
+                        </div>
+                        <span className="text-[11px] lg:text-[11px] font-medium text-slate-400 group-hover:text-slate-300 transition-colors shrink-0 ml-1.5 bg-white/[0.03] group-hover:bg-white/[0.05] px-1.5 py-0.5 rounded-md border border-white/10 group-hover:border-white/15 tabular-nums">
+                          {formatRelativeTime(item.timestamp, t)}
+                        </span>
+                      </button>
+                    </Tooltip>
                   );
                 })
               )}
