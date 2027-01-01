@@ -517,3 +517,25 @@ test('Taskbar icons omit status badge overlays and expose badge details in their
   assert.ok(source.includes('rows={taskbarBadgeRows}'));
   assert.ok(source.includes('getAppCategoryLabel(app.category)'), 'taskbar tooltips must show the category like favorites');
 });
+
+test('Right sidebar rows omit icon badge overlays and expose enriched tooltips', () => {
+  const source = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  const icons = source.match(/<AppIcon\b[\s\S]*?\/>/g) ?? [];
+  assert.ok(icons.length >= 3, 'expected right sidebar AppIcon call sites');
+  for (const tag of icons) {
+    assert.ok(tag.includes('showAdminBadge={false}'), `right sidebar icon must hide the admin overlay: ${tag}`);
+    assert.ok(tag.includes('showBrokenBadge={false}'), `right sidebar icon must hide the broken overlay: ${tag}`);
+  }
+  assert.ok(source.includes('const buildAccessBadges'));
+  assert.ok(source.includes('appBadgeTooltipRows(buildAccessBadges(app))'));
+  assert.ok(source.includes('appBadgeTooltipRows(buildAccessBadges(appInfo))'));
+  assert.ok(source.includes('rows={mostUsedBadgeRows}'));
+  assert.ok(source.includes('rows={recentBadgeRows}'));
+  assert.ok(source.includes('getAppCategoryLabel(app.category)'));
+  assert.ok(source.includes('getAppCategoryLabel(appInfo.category)'));
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const scopeStart = appSource.indexOf('const rightSidebarScope = {');
+  const scope = appSource.slice(scopeStart, appSource.indexOf('};', scopeStart));
+  assert.ok(scope.includes('favoriteIds,'));
+  assert.ok(scope.includes('getAppCategoryLabel,'));
+});

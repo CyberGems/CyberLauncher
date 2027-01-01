@@ -662,6 +662,12 @@ body,
 [data-surface="light"] [data-active-tasks-badge="true"] { box-shadow: none; }
 [data-surface="light"] .cl-hotspot-corner[aria-pressed="true"],
 [data-surface="light"] .cl-hotspot-corner[aria-pressed="true"] > div { box-shadow: none; }
+/* Light sidebar dropdowns use a soft neutral shadow without backdrop blur. */
+[data-surface="light"] .cl-sidebar-menu {
+  border-color: rgb(100 116 139 / 0.18);
+  box-shadow: 0 10px 24px rgb(31 41 51 / 0.14), 0 2px 6px rgb(31 41 51 / 0.08);
+  backdrop-filter: none;
+}
 /* Light keeps search accents and right-sidebar status cues flat and crisp. */
 [data-surface="light"] .launcher-search-scope { box-shadow: none; }
 [data-surface="light"] .cl-search-underline { box-shadow: none; }

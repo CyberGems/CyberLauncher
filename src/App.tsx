@@ -7173,6 +7173,8 @@ export default function App() {
     copyDiagnosticInfo,
     cyberBot,
     cyberBotFarewell,
+    favoriteIds,
+    getAppCategoryLabel,
     getGlassStyle,
     handleContextMenu,
     handleCyberBotToggle,

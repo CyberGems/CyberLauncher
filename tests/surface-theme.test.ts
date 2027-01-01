@@ -577,3 +577,37 @@ test('Light removes search and sidebar status glows while keeping crisp state cu
   assert.ok(rightSource.includes('cl-empty-state-icon'));
   assert.equal((rightSource.match(/data-access-row-active=/g) ?? []).length, 2, 'recent and most-used active rows must be marked');
 });
+
+test('Light sidebar dropdown menus use a soft neutral shadow without backdrop blur', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const rule = css.match(/\[data-surface="light"\] \.cl-sidebar-menu\s*\{([^}]*)\}/s);
+  assert.ok(rule, 'Light sidebar menu rule must exist');
+  assert.match(rule[1], /border-color:\s*rgb\(100 116 139 \/ 0\.18\);/);
+  assert.match(rule[1], /box-shadow:\s*0 10px 24px rgb\(31 41 51 \/ 0\.14\), 0 2px 6px rgb\(31 41 51 \/ 0\.08\);/);
+  assert.match(rule[1], /backdrop-filter:\s*none;/);
+  const source = fs.readFileSync(new URL('../src/components/RightSidebar.tsx', import.meta.url), 'utf8');
+  assert.equal((source.match(/cl-sidebar-menu/g) ?? []).length, 3, 'all three right sidebar dropdowns must share the marker');
+  assert.ok(source.includes('shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)]'),
+    'Default and Gray keep their original sidebar menu shadow');
+});
+
+test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
+  const panelSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
+  assert.ok(panelSource.includes('bg-surface-3 will-change-transform'));
+  assert.equal(panelSource.includes('bg-surface-3/95 backdrop-blur-2xl'), false, 'settings panel must not animate a 40px backdrop blur');
+  assert.equal(panelSource.includes("'bg-scrim/60 backdrop-blur-sm'"), false, 'settings overlay must not animate a backdrop blur');
+  assert.ok(panelSource.includes("isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'"));
+  assert.ok(panelSource.includes('transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}'),
+    'settings drawer must use the short tween');
+  assert.equal(panelSource.includes("transition={{ type: 'spring', damping: 25, stiffness: 200 }}"), false);
+
+  const searchSource = fs.readFileSync(new URL('../src/components/SettingsSearch.tsx', import.meta.url), 'utf8');
+  const rootStart = searchSource.indexOf('const root = contentRef.current;');
+  const frameStart = searchSource.indexOf('let frame = 0;', rootStart);
+  const scanStart = searchSource.indexOf('searchSettingsCards(root, tabs, query)', frameStart);
+  assert.ok(rootStart > 0 && frameStart > rootStart && scanStart > frameStart);
+  const idleBranch = searchSource.slice(rootStart, frameStart);
+  assert.ok(idleBranch.includes('if (!searching)'), 'empty queries must return before scanning settings cards');
+  assert.ok(idleBranch.includes('hits.current = [];'));
+  assert.ok(idleBranch.includes('clearSettingsSearch(root);'));
+});
