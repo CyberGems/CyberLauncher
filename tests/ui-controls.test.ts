@@ -327,6 +327,27 @@ test('Collapsible favorites, scheduler inline shortcut search, and tray pin popu
   assert.ok(trayTipHtml.includes('class="checkbox-box"'));
   assert.ok(trayTipCss.includes('#06b6d4'));
   assert.equal(trayTipHtml.includes('onerror='), false);
+  // Both actions stay on one row in every locale: no wrapping, no shrink.
+  assert.ok(trayTipCss.includes('.actions {'));
+  assert.ok(trayTipCss.includes('flex-wrap: nowrap'));
+  assert.ok(trayTipCss.includes('white-space: nowrap'));
+  assert.ok(trayTipCss.includes('flex-shrink: 0'));
+  assert.ok(trayTipCss.includes('width: 380px'));
+  // Dismiss is the primary action with a thumbs-up; settings is secondary with a gear.
+  assert.ok(trayTipHtml.includes('id="gotItBtn" class="btn btn-primary"'));
+  assert.ok(trayTipHtml.includes('id="settingsBtn" class="btn btn-secondary"'));
+  assert.ok(trayTipHtml.indexOf('id="settingsBtn"') < trayTipHtml.indexOf('id="gotItBtn"'));
+  const gotItMarkup = trayTipHtml.slice(trayTipHtml.indexOf('id="gotItBtn"'), trayTipHtml.indexOf('id="gotItBtnLabel"'));
+  assert.ok(gotItMarkup.includes('class="btn-icon"'));
+  assert.ok(gotItMarkup.includes('M7 10v12'), 'dismiss button uses a thumbs-up icon');
+  assert.ok(trayTipHtml.includes('<span id="gotItBtnLabel"></span>'));
+  const settingsMarkup = trayTipHtml.slice(trayTipHtml.indexOf('id="settingsBtn"'), trayTipHtml.indexOf('id="settingsBtnLabel"'));
+  assert.ok(settingsMarkup.includes('class="btn-icon"'));
+  assert.ok(settingsMarkup.includes('<circle cx="12" cy="12" r="3"/>'), 'settings button uses a gear icon');
+  assert.equal(settingsMarkup.includes('M18 13v6'), false, 'external-link glyph must be gone');
+  assert.ok(trayTipJs.includes("const gotItBtnLabel = document.getElementById('gotItBtnLabel');"));
+  assert.ok(trayTipJs.includes('gotItBtnLabel.textContent = t.gotIt;'));
+  assert.ok(trayTipJs.includes('settingsBtnLabel.textContent = t.openSettings;'));
 });
 
 test('Tray pin tip only offers the dismissal checkbox and persists it on automatic opens', () => {
@@ -338,6 +359,9 @@ test('Tray pin tip only offers the dismissal checkbox and persists it on automat
   assert.ok(mainSource.includes('trayPinTipWin.showInactive()'));
   assert.equal(mainSource.includes('trayPinTipWin.focus()'), false);
   assert.ok(mainSource.includes('if (trayPinTipAutomatic && dontShowAgain)'));
+  assert.ok(mainSource.includes('function trayPinTipGeometry(anchor: any, windowW = 468, windowH = 360) {'));
+  assert.ok(mainSource.includes('const cardW = 380;'));
+  assert.ok(mainSource.includes('const w = Math.min(Math.max(size.width, 380), 500);'));
   assert.ok(trayTipJs.includes("const automatic = data.automatic === true;"));
   assert.ok(trayTipJs.includes("dontShowWrap.style.display = automatic ? '' : 'none';"));
   assert.ok(trayTipJs.includes('function shouldRememberDismissal()'));

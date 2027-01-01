@@ -68,7 +68,7 @@ html, body {
 }
 
 .card {
-  width: 340px;
+  width: 380px;
   border-radius: 16px;
   background: var(--bg-card);
   backdrop-filter: blur(28px) saturate(1.8);
@@ -269,6 +269,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: nowrap;
   gap: 8px;
 }
 
@@ -283,6 +284,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   outline: none;
 }
 
@@ -315,8 +318,11 @@ html, body {
 .btn-icon {
   width: 12px;
   height: 12px;
+  flex-shrink: 0;
   stroke: currentColor;
   stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   fill: none;
 }
 
