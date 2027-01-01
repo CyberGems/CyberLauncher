@@ -288,7 +288,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             </button>
           </Tooltip>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           <span role="status" className="flex items-center gap-1.5 px-2 py-0.5 bg-black/40 border border-white/5 rounded-md text-[11px] text-slate-400 font-cyber">
             <span className={`w-2 h-2 rounded-full ${status === 'ready' ? 'bg-emerald-500' : status === 'starting' ? 'bg-amber-400 animate-pulse' : 'bg-red-400'}`} />
             {status === 'ready' ? t('terminal_status_online') : status === 'starting' ? t('terminal_status_connecting') : t('terminal_status_closed')}
