@@ -12,7 +12,7 @@ import { formatRelativeTime } from '../historyRelativeTime';
 import { RIGHT_SIDEBAR_COMPACT_BREAKPOINT, RIGHT_SIDEBAR_MIN_WIDTH, RIGHT_SIDEBAR_RAIL_WIDTH } from '../sidebarLayout';
 import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
-import { appBadgeTooltipRows, buildAppBadges } from './AppBadges';
+import { AppTooltipLabel, appBadgeTooltipRows, buildAppBadges } from './AppBadges';
 import { OverflowMarquee } from './OverflowMarquee';
 import { useMenuKeyboard } from './useMenuKeyboard';
 
@@ -31,6 +31,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     cyberBotFarewell,
     favoriteIds,
     getAppCategoryLabel,
+    getAppCategoryColor,
     getGlassStyle,
     handleContextMenu,
     handleCyberBotToggle,
@@ -917,12 +918,11 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       key={`most-used-${app.id}`}
                       placement="left"
                       label={
-                        <span className="flex flex-col items-center gap-0.5">
-                          <span>{app.name}</span>
-                          <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
-                            {getAppCategoryLabel(app.category)}
-                          </span>
-                        </span>
+                        <AppTooltipLabel
+                          name={app.name}
+                          category={getAppCategoryLabel(app.category)}
+                          categoryColor={getAppCategoryColor(app.category)}
+                        />
                       }
                       rows={mostUsedBadgeRows}
                     >
@@ -1030,12 +1030,11 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       key={`recent-${item.id}`}
                       placement="left"
                       label={appInfo ? (
-                        <span className="flex flex-col items-center gap-0.5">
-                          <span>{item.name}</span>
-                          <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
-                            {getAppCategoryLabel(appInfo.category)}
-                          </span>
-                        </span>
+                        <AppTooltipLabel
+                          name={item.name}
+                          category={getAppCategoryLabel(appInfo.category)}
+                          categoryColor={getAppCategoryColor(appInfo.category)}
+                        />
                       ) : item.name}
                       rows={recentBadgeRows}
                     >

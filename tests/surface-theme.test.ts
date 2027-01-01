@@ -593,12 +593,14 @@ test('Light sidebar dropdown menus use a soft neutral shadow without backdrop bl
 
 test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
   const panelSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
-  assert.ok(panelSource.includes('bg-surface-3 will-change-transform'));
+  assert.ok(panelSource.includes('bg-surface-3 will-change-[opacity]'));
   assert.equal(panelSource.includes('bg-surface-3/95 backdrop-blur-2xl'), false, 'settings panel must not animate a 40px backdrop blur');
   assert.equal(panelSource.includes("'bg-scrim/60 backdrop-blur-sm'"), false, 'settings overlay must not animate a backdrop blur');
   assert.ok(panelSource.includes("isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'"));
-  assert.ok(panelSource.includes('transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}'),
-    'settings drawer must use the short tween');
+  assert.equal(panelSource.includes("initial={{ x: '100%', opacity: 0.9 }}"), false,
+    'settings drawer must fade in place instead of sliding with a sweeping shadow');
+  assert.ok((panelSource.match(/transition=\{\{ duration: 0\.18, ease: 'easeOut' \}\}/g) ?? []).length >= 2,
+    'settings overlay and panel must share the short fade tween');
   assert.equal(panelSource.includes("transition={{ type: 'spring', damping: 25, stiffness: 200 }}"), false);
 
   const searchSource = fs.readFileSync(new URL('../src/components/SettingsSearch.tsx', import.meta.url), 'utf8');
@@ -610,4 +612,50 @@ test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
   assert.ok(idleBranch.includes('if (!searching)'), 'empty queries must return before scanning settings cards');
   assert.ok(idleBranch.includes('hits.current = [];'));
   assert.ok(idleBranch.includes('clearSettingsSearch(root);'));
+});
+
+test('Requested side drawers keep wider responsive widths', () => {
+  const read = (file: string) => fs.readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
+  for (const file of ['hud/SystemHUD.tsx', 'hud/StorageHUD.tsx']) {
+    const source = read(file);
+    assert.ok(source.includes('w-full max-w-[460px]'), `${file} must grow to 460px while staying full-width on narrow screens`);
+  }
+  for (const [file, marker] of [
+    ['AppDrawer.tsx', 'data-app-form-panel="true"'],
+    ['hud/ClockHUD.tsx', 'data-clock-form-panel="true"'],
+  ]) {
+    const source = read(file);
+    assert.ok(source.includes(marker), `${file} must expose its wider right section`);
+    assert.ok(source.includes('w-full sm:w-[480px] max-w-[100vw]'), `${file} right section must grow to 480px within small screens`);
+  }
+});
+
+test('Store importer uses the shared right-side slide-out drawer', () => {
+  const source = fs.readFileSync(new URL('../src/components/StoreImporterModal.tsx', import.meta.url), 'utf8');
+  assert.ok(source.includes("import { AnimatePresence, motion } from 'motion/react';"));
+  assert.ok(source.includes('<AnimatePresence>'), 'the store importer must animate its exit like the other drawers');
+  assert.ok(source.includes('data-store-importer-panel="true"'));
+  assert.ok(source.includes('fixed right-0 top-0 bottom-0 z-[70] flex h-full w-full max-w-[100vw]'));
+  assert.ok(source.includes('sm:w-[480px]'));
+  assert.ok(source.includes("initial={{ x: '100%', opacity: 0.9 }}"));
+  assert.ok(source.includes('data-cyberbot-obstacle="right"'));
+  assert.equal(source.includes('max-w-xl'), false, 'the store importer must not keep the centered modal width');
+  assert.equal(source.includes('items-center justify-center bg-scrim/70'), false, 'the store importer must not render as a centered dialog');
+  assert.equal(source.includes('rounded-2xl border border-cyan-500/25 bg-surface-4'), false,
+    'the store importer must adopt the drawer surface instead of the centered card');
+});
+
+test('Settings open work is split and the heavy app grid is memoized', () => {
+  const app = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const grid = fs.readFileSync(new URL('../src/components/AppGrid.tsx', import.meta.url), 'utf8');
+  const panel = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
+
+  assert.ok(grid.includes('function AppGridComponent('));
+  assert.ok(grid.includes('export const AppGrid = React.memo(AppGridComponent);'));
+  assert.ok(app.includes('const handleContextMenu = useCallback('));
+  assert.ok(app.includes('const clearKeyboardNav = useCallback'));
+  assert.ok(app.includes('onClearKeyboardNav={clearKeyboardNav}'));
+  assert.ok(panel.includes('const [settingsContentReady, setSettingsContentReady] = useState(false);'));
+  assert.ok(panel.includes('window.requestAnimationFrame(() => setSettingsContentReady(true))'));
+  assert.ok(panel.includes("data-settings-content={settingsContentReady ? 'ready' : 'pending'}"));
 });

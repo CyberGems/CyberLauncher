@@ -34,7 +34,7 @@ export const StorageHUD = ({ isOpen, onClose, t }: { isOpen: boolean; onClose: (
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             onClick={(e) => e.stopPropagation()}
             data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 w-full max-w-[420px] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
+            className="fixed right-0 top-0 bottom-0 w-full max-w-[460px] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
           >
             <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
               <h2 id="storage-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate flex items-center gap-2">

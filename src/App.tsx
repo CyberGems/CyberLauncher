@@ -50,13 +50,14 @@ import {
   resolveCategoryDisplayName,
   doesAppMatchCategory,
   resolveAppCategoryDisplayName,
+  resolveAppCategoryColor,
   resolveCategoryStorageValue,
   type CategoryLang,
   type CategoryRecord,
   updateCategoryName,
 } from '../shared/categories';
 import Tooltip from './Tooltip';
-import { BADGE_ICON_CLASSES, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
+import { BADGE_ICON_CLASSES, AppTooltipLabel, buildAppBadges, appBadgeTooltipRows } from './components/AppBadges';
 import type { CustomSelectOption } from './components/CustomSelect';
 import type { UwpImportAppPreview, UwpImportPins } from './components/UwpImportConfirmModal';
 import { StoreImporterModal } from './components/StoreImporterModal';
@@ -4569,7 +4570,7 @@ export default function App() {
     });
   }, [t]);
 
-  const handleContextMenu = (
+  const handleContextMenu = useCallback((
     e: React.MouseEvent,
     app: LauncherApp,
     source?: 'most-used' | 'recent' | 'grid' | 'favorites' | 'taskbar'
@@ -4579,7 +4580,8 @@ export default function App() {
     setCategoryContextMenu(null);
     setSystemContextMenu(null);
     setContextMenu({ x: e.clientX, y: e.clientY, app, source });
-  };
+  }, []);
+  const clearKeyboardNav = useCallback(() => setKeyboardNav(null), []);
 
   const handleFavDragStart = useCallback((id: number) => {
     isDraggingFavRef.current = true;
@@ -5149,6 +5151,9 @@ export default function App() {
   const getAppCategoryLabel = useCallback((rawCategoryName: string) => {
     return resolveAppCategoryDisplayName(rawCategoryName, categories, t);
   }, [categories, t]);
+  const getAppCategoryColor = useCallback((rawCategoryName: string) => {
+    return resolveAppCategoryColor(rawCategoryName, categories);
+  }, [categories]);
 
   useEffect(() => {
     if (!isConfigLoaded || !window.electronAPI?.setDesktopCyberBotCatalog) return;
@@ -7040,6 +7045,7 @@ export default function App() {
     emptyEditForm,
     favoriteIds,
     getAppCategoryLabel,
+    getAppCategoryColor,
     getUncategorizedStorageName,
     handleContextMenu,
     handleLaunchApp,
@@ -7170,6 +7176,7 @@ export default function App() {
     cyberBotFarewell,
     favoriteIds,
     getAppCategoryLabel,
+    getAppCategoryColor,
     getGlassStyle,
     handleContextMenu,
     handleCyberBotToggle,
@@ -8135,12 +8142,11 @@ export default function App() {
                         placement="bottom"
                         delay={0}
                         label={
-                          <span className="flex flex-col items-center gap-0.5">
-                            <span>{app.name}</span>
-                            <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
-                              {getAppCategoryLabel(app.category)}
-                            </span>
-                          </span>
+                          <AppTooltipLabel
+                            name={app.name}
+                            category={getAppCategoryLabel(app.category)}
+                            categoryColor={getAppCategoryColor(app.category)}
+                          />
                         }
                         rows={favBadgeRows}
                       >
@@ -8330,7 +8336,7 @@ export default function App() {
               scrollRootRef={scrollContainerRef}
               onLaunchApp={handleLaunchApp}
               onContextMenu={handleContextMenu}
-              onClearKeyboardNav={() => setKeyboardNav(null)}
+              onClearKeyboardNav={clearKeyboardNav}
             />
             
             {filteredApps.length === 0 && (

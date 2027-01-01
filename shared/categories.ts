@@ -166,6 +166,19 @@ export function resolveAppCategoryDisplayName(
   return rawCategoryName;
 }
 
+/** Resolves the color swatch for an app's stored category name. */
+export function resolveAppCategoryColor(
+  rawCategoryName: string,
+  categories: readonly CategoryRecord[]
+): string {
+  const matched = categories.find((c) => c.id !== ALL_CATEGORY_ID && c.name === rawCategoryName) ?? categories.find(
+    (c) => c.id !== ALL_CATEGORY_ID && doesAppMatchCategory(rawCategoryName, c, categories)
+  );
+  if (matched?.color) return matched.color;
+  const uncategorized = categories.find((c) => c.id === UNCATEGORIZED_ID);
+  return uncategorized?.color || UNCATEGORIZED_COLOR;
+}
+
 export function resolveCategoryStorageValue(
   rawCategoryName: string,
   categories: CategoryRecord[],

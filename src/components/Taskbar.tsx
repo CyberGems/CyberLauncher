@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
-import { appBadgeTooltipRows, buildAppBadges } from './AppBadges';
+import { AppTooltipLabel, appBadgeTooltipRows, buildAppBadges } from './AppBadges';
 
 export function Taskbar({ scope }: { scope: Record<string, any> }) {
   const {
@@ -18,6 +18,7 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
     emptyEditForm,
     favoriteIds,
     getAppCategoryLabel,
+    getAppCategoryColor,
     getUncategorizedStorageName,
     handleContextMenu,
     handleLaunchApp,
@@ -149,12 +150,11 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                     placement="top"
                     delay={0}
                     label={
-                      <span className="flex flex-col items-center gap-0.5">
-                        <span>{app.name}</span>
-                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
-                          {getAppCategoryLabel(app.category)}
-                        </span>
-                      </span>
+                      <AppTooltipLabel
+                        name={app.name}
+                        category={getAppCategoryLabel(app.category)}
+                        categoryColor={getAppCategoryColor(app.category)}
+                      />
                     }
                     rows={taskbarBadgeRows}
                   >

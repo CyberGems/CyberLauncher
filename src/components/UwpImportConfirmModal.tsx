@@ -56,7 +56,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onCancel}
-      className="absolute inset-0 bg-scrim/85 backdrop-blur-md rounded-2xl flex items-center justify-center p-4 z-40 border border-cyan-500/15"
+      className="absolute inset-0 z-40 flex items-center justify-center border border-cyan-500/15 bg-scrim/85 p-4 backdrop-blur-md"
     >
       <motion.div
         initial={{ scale: 0.95, y: 10 }}

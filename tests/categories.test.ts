@@ -12,6 +12,7 @@ import {
   getPresetCategoryName,
   isStockCategoryName,
   localizeDefaultCategories,
+  resolveAppCategoryColor,
   resolveAppCategoryDisplayName,
   resolveCategoryDisplayName,
   resolveCategoryStorageValue,
@@ -146,5 +147,16 @@ test('localizeDefaultCategories prepares onboarding/setup categories and apps in
     { name: 'Browser', category: 'Mis Navegadores' },
     { name: 'Portal', category: 'Trabajo' },
   ]);
+});
+
+test('resolveAppCategoryColor follows localized and renamed category ownership with uncategorized fallback', () => {
+  const esCategories = getDefaultCategories('es');
+  assert.equal(resolveAppCategoryColor('Utilidades', esCategories), '#60a5fa');
+  assert.equal(resolveAppCategoryColor('Utilities', esCategories), '#60a5fa');
+  assert.equal(resolveAppCategoryColor('Sin Categoría', esCategories), '#71717a');
+  assert.equal(resolveAppCategoryColor('Categoría eliminada', esCategories), '#71717a');
+
+  const custom = [...esCategories, { id: 'custom-1', name: 'Trabajo', color: '#22d3ee' }];
+  assert.equal(resolveAppCategoryColor('Trabajo', custom), '#22d3ee');
 });
 
