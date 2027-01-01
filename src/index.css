@@ -662,6 +662,26 @@ body,
 [data-surface="light"] [data-active-tasks-badge="true"] { box-shadow: none; }
 [data-surface="light"] .cl-hotspot-corner[aria-pressed="true"],
 [data-surface="light"] .cl-hotspot-corner[aria-pressed="true"] > div { box-shadow: none; }
+/* Light keeps search accents and right-sidebar status cues flat and crisp. */
+[data-surface="light"] .launcher-search-scope { box-shadow: none; }
+[data-surface="light"] .cl-search-underline { box-shadow: none; }
+[data-surface="light"] .cl-status-dot { box-shadow: none !important; }
+[data-surface="light"] .cl-status-badge,
+[data-surface="light"] .cl-empty-state-icon,
+[data-surface="light"] [data-pin-button="true"] { box-shadow: none; }
+[data-surface="light"] [data-access-row-active="true"] { --tw-shadow: 0 0 #0000; }
+/* Light terminal shell toggle: pale track, white active pill and dark readable ink. */
+[data-surface="light"] .cl-terminal-shell-toggle {
+  background-color: #eaf0f5;
+  border-color: rgb(4 120 87 / 0.28);
+}
+[data-surface="light"] .cl-terminal-shell-option { color: #475569; }
+[data-surface="light"] .cl-terminal-shell-option:hover { color: #1f2733; }
+[data-surface="light"] .cl-terminal-shell-option[aria-pressed="true"] {
+  background-color: #ffffff;
+  border-color: rgb(4 120 87 / 0.55);
+  color: #065f46;
+}
 /* Light taskbar/footer is a solid, softly bordered pale bar with readable ink. */
 [data-surface="light"] [data-cyberbot-floor] {
   background-color: #f4f7fb;
@@ -766,6 +786,20 @@ body,
 }
 [data-surface="light"] [data-app-card="true"]:hover {
   box-shadow: 0 2px 6px rgb(31 41 51 / 0.08), 0 8px 20px rgb(31 41 51 / 0.10);
+}
+/* Light cards lift with a bright wash instead of Tailwind's inverted ink overlay. */
+[data-surface="light"] [data-app-card="true"][data-app-highlighted="false"]:hover {
+  background-color: rgb(255 255 255 / 0.72);
+  border-color: rgb(100 116 139 / 0.35);
+}
+[data-surface="light"] [data-app-card="true"][data-app-highlighted="true"] {
+  background-color: rgb(var(--color-accent-rgb) / 0.1);
+}
+[data-surface="light"] [data-fav-card="true"]:not([data-fav-active="true"]):not([data-fav-dragging="true"]):hover {
+  background-color: rgb(255 255 255 / 0.72);
+}
+[data-surface="light"] [data-fav-card="true"][data-fav-active="true"] {
+  background-color: rgb(var(--color-accent-rgb) / 0.12);
 }
 [data-surface="light"] [class~="bg-[#080d1a]"] { background-color: #ffffff; }
 [data-surface="light"] [class~="bg-[#080d1a]/95"].border-cyan-500\/30,
