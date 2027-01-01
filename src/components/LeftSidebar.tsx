@@ -58,7 +58,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
           <span className="relative flex-shrink-0">
             <CyberLogo className="brand-logo cl-icon-shadow w-[26.6px] h-[26.6px]" />
             {updateNotice.pending && (
-              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
+              <span aria-hidden="true" className="cl-status-dot absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
             )}
           </span>
           <BrandWordmark className="truncate leading-none" />
@@ -84,7 +84,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
         >
           <CyberLogo className="brand-logo cl-icon-shadow w-[22.8px] h-[22.8px]" />
           {updateNotice.pending && (
-            <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
+            <span aria-hidden="true" className="cl-status-dot absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
           )}
         </button>
         <button

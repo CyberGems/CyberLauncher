@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
+import { appBadgeTooltipRows, buildAppBadges } from './AppBadges';
 
 export function Taskbar({ scope }: { scope: Record<string, any> }) {
   const {
@@ -15,6 +16,8 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
     dailyLaunchCount,
     draggedTaskbarId,
     emptyEditForm,
+    favoriteIds,
+    getAppCategoryLabel,
     getUncategorizedStorageName,
     handleContextMenu,
     handleLaunchApp,
@@ -99,6 +102,17 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
               const isTaskbarContextActive = contextMenu?.app?.id === app.id;
               const isBeingDragged = draggedTaskbarId === app.id;
               const isTaskbarLaunching = launchingAppIds.has(app.id);
+              const taskbarBadges = buildAppBadges({
+                isFavorite: favoriteIds.includes(app.id),
+                isAdmin: !!app.isAdmin,
+                missing: brokenAppIds.get(app.id) ?? null,
+              }, {
+                favorite: t('tooltip_in_favorites'),
+                admin: t('app_admin_badge'),
+                missing: t('missing_shortcut_title'),
+                missingUwp: t('missing_uwp_title'),
+              });
+              const taskbarBadgeRows = appBadgeTooltipRows(taskbarBadges);
               return (
                 <Reorder.Item
                   as="div"
@@ -131,7 +145,19 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                     }, 350);
                   }}
                 >
-                  <Tooltip label={app.name} placement="top" delay={0}>
+                  <Tooltip
+                    placement="top"
+                    delay={0}
+                    label={
+                      <span className="flex flex-col items-center gap-0.5">
+                        <span>{app.name}</span>
+                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cl-tooltip-muted)' }}>
+                          {getAppCategoryLabel(app.category)}
+                        </span>
+                      </span>
+                    }
+                    rows={taskbarBadgeRows}
+                  >
                     <button 
                       type="button"
                       data-taskbar-btn
@@ -160,7 +186,7 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
                         {isTaskbarLaunching ? (
                           <LoaderCircle role="status" aria-label={`${t('launch_starting')} ${app.name}`} className="w-4 h-4 animate-spin text-cyan-300" />
                         ) : (
-                          <AppIcon app={app} adminLabel={t('app_admin_badge')} broken={brokenAppIds.has(app.id)} brokenLabel={brokenAppIds.get(app.id) === 'uwp' ? t('missing_uwp_title') : t('missing_shortcut_title')} className={`w-5 h-5 drop-shadow-md transition-transform duration-100 ${isTaskbarContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : ''}`} />
+                          <AppIcon app={app} showAdminBadge={false} showBrokenBadge={false} broken={brokenAppIds.has(app.id)} className={`w-5 h-5 drop-shadow-md transition-transform duration-100 ${isTaskbarContextActive || isBeingDragged ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : ''}`} />
                         )}
                       </div>
                       <div

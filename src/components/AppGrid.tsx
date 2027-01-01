@@ -379,6 +379,7 @@ export function AppGrid({
                   key={`app-${viewMode}-${scopeKey}-${app.id}`}
                   {...motionProps}
                   data-app-card="true"
+                  data-app-highlighted={isAppHighlighted ? 'true' : 'false'}
                   data-app-id={app.id}
                   data-no-hide="true"
                   data-nav-app-index={index}

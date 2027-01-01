@@ -7038,6 +7038,8 @@ export default function App() {
     dailyLaunchCount,
     draggedTaskbarId,
     emptyEditForm,
+    favoriteIds,
+    getAppCategoryLabel,
     getUncategorizedStorageName,
     handleContextMenu,
     handleLaunchApp,

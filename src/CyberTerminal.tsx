@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { Terminal as TerminalIcon, FolderOpen, Copy, Check, ClipboardPaste, ExternalLink, Trash2, X, RotateCcw, Square } from 'lucide-react';
+import { Terminal as TerminalIcon, FolderOpen, Copy, Check, ClipboardPaste, ExternalLink, Trash2, LogOut, RotateCcw, Square } from 'lucide-react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -272,10 +272,10 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             <TerminalIcon className="w-4 h-4 text-emerald-400" />
             <span className="text-xs font-cyber font-bold text-emerald-400 tracking-wider">{t('terminal_title')}</span>
           </div>
-          <div className="flex items-center bg-scrim/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
+          <div className="cl-terminal-shell-toggle flex items-center bg-scrim/50 border border-emerald-500/20 rounded-lg p-0.5 text-[11px] font-cyber">
             {(['powershell', 'cmd'] as const).map(option => (
               <button key={option} type="button" onClick={() => onShellChange(option)} aria-pressed={shell === option} aria-keyshortcuts={option === 'cmd' ? 'Alt+2' : 'Alt+1'}
-                className={`px-2 py-0.5 rounded transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${shell === option ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`}>
+                className={`cl-terminal-shell-option px-2 py-0.5 rounded border border-transparent transition-colors cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2 ${shell === option ? 'bg-emerald-500/20 text-emerald-300 font-bold border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`}>
                 {option === 'cmd' ? 'CMD' : 'PowerShell'}
               </button>
             ))}
@@ -288,7 +288,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
             </button>
           </Tooltip>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           <span role="status" className="flex items-center gap-1.5 px-2 py-0.5 bg-black/40 border border-white/5 rounded-md text-[11px] text-slate-400 font-cyber">
             <span className={`w-2 h-2 rounded-full ${status === 'ready' ? 'bg-emerald-500' : status === 'starting' ? 'bg-amber-400 animate-pulse' : 'bg-red-400'}`} />
             {status === 'ready' ? t('terminal_status_online') : status === 'starting' ? t('terminal_status_connecting') : t('terminal_status_closed')}
@@ -303,7 +303,7 @@ export default function CyberTerminal({ shell, cwd, onShellChange, onCwdChange, 
           <button type="button" onClick={() => void paste()} aria-label={t('terminal_paste')} aria-keyshortcuts="Alt+V" disabled={status !== 'ready'} className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-white/10 disabled:opacity-30 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><ClipboardPaste className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={() => void openExternal()} aria-label={t('terminal_open_external')} aria-keyshortcuts="Alt+E" className="p-1.5 text-slate-400 hover:text-cyan-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><ExternalLink className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={clear} aria-label={t('terminal_clear')} aria-keyshortcuts="Alt+L" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><Trash2 className="w-3.5 h-3.5" /></button>
-          <button type="button" onClick={onClose} aria-label={t('terminal_close')} aria-keyshortcuts="Alt+Q" className="p-1.5 text-slate-400 hover:text-red-300 rounded-lg hover:bg-white/10 focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><X className="w-3.5 h-3.5" /></button>
+          <button type="button" data-terminal-exit="true" onClick={onClose} aria-label={t('terminal_close')} aria-keyshortcuts="Alt+Q" className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-200 transition-colors text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"><LogOut className="w-3.5 h-3.5" aria-hidden="true" /><span>{t('terminal_close')}</span></button>
         </div>
       </div>
       {error && <div role="alert" className="text-xs text-red-300 mb-2">{t('terminal_start_failed')}: {error}</div>}
