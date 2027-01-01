@@ -48,6 +48,7 @@ const dontShowWrap = dontShowCheckbox && typeof dontShowCheckbox.closest === 'fu
 const gotItBtn = document.getElementById('gotItBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsBtnLabel = document.getElementById('settingsBtnLabel');
+const gotItBtnLabel = document.getElementById('gotItBtnLabel');
 const closeBtn = document.getElementById('closeBtn');
 
 let latestData;
@@ -129,7 +130,7 @@ function updateUI(data) {
   const automatic = data.automatic === true;
   dontShowCheckbox.checked = automatic;
   if (dontShowWrap) dontShowWrap.style.display = automatic ? '' : 'none';
-  gotItBtn.textContent = t.gotIt;
+  gotItBtnLabel.textContent = t.gotIt;
   settingsBtnLabel.textContent = t.openSettings;
   // "Close" wording, standardized suite-wide for the X button.
   closeBtn.setAttribute('aria-label', t.close);
