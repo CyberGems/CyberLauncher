@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BrushCleaning, Check, ChevronDown, ChevronLeft, ChevronRight, File, FileText, Folder, FolderSearch,
@@ -14,7 +15,7 @@ import { StoreImporterCard } from './StoreImporterCard';
 import { ShortcutActionButton } from './ShortcutActionButton';
 import { EnterKeyBadge, EscKeyBadge } from '../KeyBadge';
 
-export function AppDrawer({ scope }: { scope: Record<string, any> }) {
+function AppDrawerComponent({ scope }: { scope: Record<string, any> }) {
   const {
     adminTargetChecking,
     adminTargetSupported,
@@ -103,10 +104,13 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
               className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl max-sm:hidden ${advancedOptionsOpen ? 'border-l border-cyan-500/15' : ''}`}
             >
               <div className="w-[300px] h-full flex flex-col overflow-hidden">
-                <div className="px-4 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <SlidersHorizontal className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <h3 className="text-xs font-cyber font-bold text-white tracking-widest truncate">{t('app_advanced_title')}</h3>
+                <div className="px-4 py-4 border-b border-cyan-500/20 flex items-start justify-between shrink-0 gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <SlidersHorizontal className="mt-0.5 w-4 h-4 text-cyan-400 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-xs font-cyber font-bold text-white tracking-widest leading-snug truncate">{t('app_advanced_title')}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('app_advanced_subtitle')}</p>
+                    </div>
                   </div>
                   <Tooltip label={t('app_advanced_hide')} placement="bottom">
                     <button
@@ -751,3 +755,5 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
     </>
   );
 }
+
+export const AppDrawer = memo(AppDrawerComponent);

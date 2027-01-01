@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import {
@@ -18,7 +18,7 @@ import { useMenuKeyboard } from './useMenuKeyboard';
 
 const TITLEBAR_TOOL_CLASS = 'relative flex items-center justify-center shrink-0 rounded-md cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-cyan-400';
 
-export function RightSidebar({ scope }: { scope: Record<string, any> }) {
+function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
   const {
     apps,
     brokenAppIds,
@@ -27,8 +27,8 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     closeTerminal,
     contextMenu,
     copyDiagnosticInfo,
-    cyberBot,
-    cyberBotFarewell,
+    cyberBotEnabled,
+    cyberBotFarewellConfirm,
     favoriteIds,
     getAppCategoryLabel,
     getAppCategoryColor,
@@ -95,7 +95,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     toolsMenuButtonRef,
     toolsMenuRef,
     triggerPinFlash,
-    updateNotice,
+    updateNoticePending,
     withShortcut,
   } = scope;
   const rightTitlebarButtonClass = isRightSidebarRailCollapsed ? 'w-7 h-7' : 'w-6 h-6';
@@ -124,7 +124,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
   }, [isRightSidebarRailCollapsed, rightSidebarWidth]);
 
   const isCompactTitlebar = !isRightSidebarRailCollapsed && measuredWidth < RIGHT_SIDEBAR_COMPACT_BREAKPOINT;
-  const hasSecondaryAttention = Boolean(updateNotice.pending) || isTerminalOpen || scheduledTasks.length > 0;
+  const hasSecondaryAttention = Boolean(updateNoticePending) || isTerminalOpen || scheduledTasks.length > 0;
   const buildAccessBadges = (app: any) => buildAppBadges({
     isFavorite: favoriteIds.includes(app.id),
     isAdmin: !!app.isAdmin,
@@ -192,15 +192,15 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                   : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:scale-110 transition-transform" />}
               </button>
             </Tooltip>
-            {!isCompactTitlebar && updateNotice.pending && (
-              <Tooltip label={withShortcut(t('update_titlebar_button', { version: updateNotice.pending.release.version }), 'Ctrl+U')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
+            {!isCompactTitlebar && updateNoticePending && (
+              <Tooltip label={withShortcut(t('update_titlebar_button', { version: updateNoticePending.release.version }), 'Ctrl+U')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
                 <button
                   type="button"
-                  aria-label={t('update_titlebar_button', { version: updateNotice.pending.release.version })}
+                  aria-label={t('update_titlebar_button', { version: updateNoticePending.release.version })}
                   onClick={() => openUpdateNotice()}
                   className={`flex items-center justify-center ${rightTitlebarButtonClass} rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 transition-all group cursor-pointer`}
                 >
-                  <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 transition-transform duration-200 motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110 ${updateNotice.pending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
+                  <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 transition-transform duration-200 motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110 ${updateNoticePending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
                 </button>
               </Tooltip>
             )}
@@ -299,21 +299,21 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                           }}
                           className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
                         >
-                          {cyberBot.enabled ? (
+                          {cyberBotEnabled ? (
                             <Bot aria-hidden="true" className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                           ) : (
                             <BotOff aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
                           )}
                           <span className="flex-1 truncate">{t('more_tools_cyberbot')}</span>
                           <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full border ${
-                            cyberBot.enabled
+                            cyberBotEnabled
                               ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
                               : 'bg-white/5 text-slate-400 border-white/10'
                           }`}>
-                            {cyberBot.enabled ? t('more_tools_state_active') : t('more_tools_state_inactive')}
+                            {cyberBotEnabled ? t('more_tools_state_active') : t('more_tools_state_inactive')}
                           </span>
                         </button>
-                        {updateNotice.pending && (
+                        {updateNoticePending && (
                           <>
                             <div className="h-px bg-white/10 my-1 mx-1.5" />
                             <button
@@ -327,10 +327,10 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                               }}
                               className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-cyan-500/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
                             >
-                              <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 shrink-0 motion-safe:group-hover:scale-110 transition-transform ${updateNotice.pending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
+                              <ArrowDown aria-hidden="true" className={`w-3.5 h-3.5 text-cyan-400 shrink-0 motion-safe:group-hover:scale-110 transition-transform ${updateNoticePending.state === 'downloading' ? 'motion-safe:animate-bounce' : ''}`} />
                               <span className="flex-1 truncate">{t('update_available')}</span>
                               <span className="text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 px-1.5 py-0.5 rounded-full tabular-nums">
-                                v{updateNotice.pending.release.version}
+                                v{updateNoticePending.release.version}
                               </span>
                               <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+U</kbd>
                             </button>
@@ -365,22 +365,22 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                   {/* CyberBot Companion Quick Toggle */}
                   <div className="relative">
                     <Tooltip
-                      label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
+                      label={cyberBotEnabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
                       placement={titlebarTooltipPlacement}
                     >
                       <button
                         type="button"
                         onClick={event => {
-                          if (!cyberBot.enabled && event.currentTarget.matches(':hover')) {
+                          if (!cyberBotEnabled && event.currentTarget.matches(':hover')) {
                             setSuppressCyberBotHoverPreview(true);
                           }
                           handleCyberBotToggle();
                         }}
                         onPointerEnter={() => setSuppressCyberBotHoverPreview(false)}
-                        aria-label={cyberBot.enabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
-                        aria-pressed={cyberBot.enabled}
+                        aria-label={cyberBotEnabled ? t('cyberbot_toggle_active') : t('cyberbot_toggle_inactive')}
+                        aria-pressed={cyberBotEnabled}
                         className={`${TITLEBAR_TOOL_CLASS} ${rightTitlebarButtonClass} group/cyberbot-toggle ${
-                          cyberBot.enabled
+                          cyberBotEnabled
                             ? 'text-cyan-400 bg-cyan-500/15 hover:bg-cyan-500/25'
                             : 'text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10'
                         }`}
@@ -394,7 +394,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                         )}
                       </button>
                     </Tooltip>
-                    {cyberBotFarewell.state.confirmation && !isSettingsOpen && (
+                    {cyberBotFarewellConfirm && !isSettingsOpen && (
                       <span role="status" className="absolute top-full right-0 mt-2 whitespace-nowrap rounded-lg border border-cyan-500/30 bg-slate-950 px-3 py-2 text-xs text-slate-300 pointer-events-none">
                         {t('cyberbot_disabled_confirmation')}
                       </span>
@@ -1095,3 +1095,5 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
     </>
   );
 }
+
+export const RightSidebar = memo(RightSidebarComponent);

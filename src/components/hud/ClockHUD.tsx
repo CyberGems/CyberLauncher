@@ -287,10 +287,13 @@ export const ClockHUD = ({
               className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl max-sm:hidden ${statusPanelOpen ? 'border-l border-cyan-500/15' : ''}`}
             >
               <div className="w-[300px] h-full flex flex-col overflow-hidden">
-                <div className="px-4 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Timer className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <h3 className="text-xs font-cyber font-bold text-white tracking-widest truncate">{t('hud_clock_status_title')}</h3>
+                <div className="px-4 py-4 border-b border-cyan-500/20 flex items-start justify-between shrink-0 gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <Timer className="mt-0.5 w-4 h-4 text-cyan-400 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-xs font-cyber font-bold text-white tracking-widest leading-snug truncate">{t('hud_clock_status_title')}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('hud_clock_status_subtitle')}</p>
+                    </div>
                   </div>
                   <Tooltip label={t('hud_clock_status_hide')} placement="bottom">
                     <button
