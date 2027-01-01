@@ -2312,7 +2312,7 @@ function ensureTrayPinTipWin(): BrowserWindow {
   return trayPinTipWin;
 }
 
-function trayPinTipGeometry(anchor: any, windowW = 428, windowH = 360) {
+function trayPinTipGeometry(anchor: any, windowW = 468, windowH = 360) {
   let b = (anchor && typeof anchor.x === 'number' && (anchor.width || anchor.height))
     ? { x: anchor.x, y: anchor.y, width: anchor.width || 0, height: anchor.height || 0 }
     : null;
@@ -2336,7 +2336,7 @@ function trayPinTipGeometry(anchor: any, windowW = 428, windowH = 360) {
 
   // Transparent bleed around the card, matching .shell padding in tray-pin-tip.css.
   const pad = 44;
-  const cardW = 340;
+  const cardW = 380;
   const gap = 6;
 
   const dBottom = (bounds.y + bounds.height) - cy;
@@ -2948,7 +2948,7 @@ ipcMain.on('tray-pin-tip-ready', (_event, size) => {
     }
     const cur = trayPinTipWin.getBounds();
     const h = Math.min(Math.max(size.height, 180), 528);
-    const w = Math.min(Math.max(size.width, 340), 500);
+    const w = Math.min(Math.max(size.width, 380), 500);
     if (Math.abs(cur.height - h) > 4 || Math.abs(cur.width - w) > 4) {
       const geo = trayPinTipGeometry(tray && !tray.isDestroyed() ? tray.getBounds() : null, w, h);
       trayPinTipWin.setBounds({ x: geo.x, y: geo.y, width: geo.width, height: geo.height });

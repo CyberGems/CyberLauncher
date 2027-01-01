@@ -174,6 +174,8 @@ test('public tray menu and pin tip replace their text and metadata on a live loc
         assert.equal(inline.className, 'overflow-inline');
         assert.ok(inline.children[0].innerHTML.includes('overflow-badge'));
         assert.equal(inline.children[1].textContent, translations[code].native_pin_bodyPunct);
+        assert.equal(nodes.get('gotItBtnLabel').textContent, translations[code].native_pin_gotIt);
+        assert.equal(nodes.get('settingsBtnLabel').textContent, translations[code].native_pin_openSettings);
       }
     }
   }
