@@ -436,7 +436,7 @@ export const ClockHUD = ({
             {/* Main panel: schedule form */}
             <div data-clock-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Tooltip label={statusPanelOpen ? t('hud_clock_status_hide') : t('hud_clock_status_show')} placement="bottom">
                     <button
                       type="button"
@@ -452,9 +452,12 @@ export const ClockHUD = ({
                         : <ChevronLeft className="w-4 h-4" />}
                     </button>
                   </Tooltip>
-                  <h2 id="clock-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate">
-                    {t('hud_clock_title')}
-                  </h2>
+                  <div className="min-w-0 flex-1">
+                    <h2 id="clock-hud-title" className="text-sm font-cyber font-bold text-white tracking-widest leading-snug truncate">
+                      {t('hud_clock_title')}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('hud_clock_subtitle')}</p>
+                  </div>
                 </div>
                 <Tooltip label={t('tooltip_close')} placement="bottom">
                   <button 

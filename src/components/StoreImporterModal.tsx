@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowDownAZ, ArrowUpZA, LoaderCircle, PackagePlus, RefreshCw, Search, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpZA, LoaderCircle, PackagePlus, RefreshCw, Search, Store, X } from 'lucide-react';
 import type { TranslationKey } from '../locales';
 import type { StoreAppDiscoveryProgress } from '../../shared/storeApps';
 import Tooltip from '../Tooltip';
@@ -274,8 +274,11 @@ export function StoreImporterModal({
                   </div>
                 </div>
               ) : (
-                <div className="custom-scrollbar flex min-h-0 flex-1 flex-col items-center justify-safe-center gap-4 overflow-y-auto p-5 text-center">
-                  <p role={discovery.status === 'error' ? 'alert' : 'status'} className="max-w-xs text-sm leading-relaxed text-slate-300">
+                <div className="custom-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-6 text-center">
+                  <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+                    <Store className="size-10" strokeWidth={1.5} aria-hidden="true" />
+                  </span>
+                  <p role={discovery.status === 'error' ? 'alert' : 'status'} className="max-w-sm text-sm leading-relaxed text-slate-300">
                     {t(discovery.status === 'error' ? 'uwp_load_error' : discovery.status === 'ready' ? 'uwp_no_apps' : 'uwp_req_desc')}
                   </p>
                   <button type="button" onClick={discoverApps} className="rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20">

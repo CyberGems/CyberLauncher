@@ -143,9 +143,9 @@ async function readTooltipCategoryLed(page) {
 
 async function checkHudWidths(page, locale) {
   await dismissCyberBotBubble(page, locale);
-  for (const [label, titleId] of [
-    [locale.hud_system, 'system-hud-title'],
-    [locale.hud_storage, 'storage-hud-title'],
+  for (const [label, titleId, titleKey, subtitleKey] of [
+    [locale.hud_system, 'system-hud-title', 'hud_system_title', 'hud_system_subtitle'],
+    [locale.hud_storage, 'storage-hud-title', 'hud_storage_title', 'hud_storage_subtitle'],
   ]) {
     const trigger = page.locator(`[data-resource-badge="true"][aria-label=${JSON.stringify(label)}]`).first();
     await trigger.waitFor({ state: 'visible', timeout: 5000 });
@@ -154,6 +154,17 @@ async function checkHudWidths(page, locale) {
     await dialog.waitFor({ state: 'visible', timeout: 5000 });
     const box = await waitForBoxWidth(dialog, 460, `${titleId} to settle at 460px`);
     assert.ok(box.width <= 460.5, `${titleId} must stay within its responsive 460px cap`);
+    await waitFor(
+      () => dialog.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return Math.abs(window.innerWidth - rect.right) < 1;
+      }),
+      `${titleId} to finish sliding in`,
+      5000,
+    );
+    assert.equal((await dialog.locator(`#${titleId}`).textContent())?.trim(), locale[titleKey]);
+    assert.ok(await dialog.getByText(locale[subtitleKey], { exact: true }).isVisible(),
+      `${titleId} must show its subtitle`);
     await dialog.getByRole('button', { name: locale.tooltip_close, exact: true }).click();
     await dialog.waitFor({ state: 'hidden', timeout: 5000 });
   }
@@ -544,6 +555,9 @@ async function checkAdminShortcutUi(page, locale) {
   await menu.getByRole('menuitem').filter({ hasText: locale.ctx_edit_app }).click();
   const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
   await drawer.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal((await drawer.locator('#app-drawer-title').textContent())?.trim(), locale.app_edit_title);
+  assert.ok(await drawer.getByText(locale.app_edit_subtitle, { exact: true }).isVisible(),
+    'edit shortcut header must show its subtitle');
   const showAdvanced = drawer.getByRole('button', { name: locale.app_advanced_show });
   if (await showAdvanced.count()) await showAdvanced.click();
   const exeSwitch = drawer.getByRole('switch', { name: locale.app_admin_title });
@@ -1376,6 +1390,9 @@ async function main() {
     const drawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
     await drawer.waitFor({ state: 'visible', timeout: 15000 });
     await waitForBoxWidth(drawer.locator('[data-app-form-panel="true"]'), 480, 'app drawer right section to settle at 480px');
+    assert.equal((await drawer.locator('#app-drawer-title').textContent())?.trim(), locale.app_add_title);
+    assert.ok(await drawer.getByText(locale.app_add_subtitle, { exact: true }).isVisible(),
+      'add shortcut header must show its subtitle');
 
     const storeTrigger = drawer.getByRole('button').filter({ hasText: locale.uwp_header_title }).first();
     await storeTrigger.click();
@@ -1406,6 +1423,36 @@ async function main() {
     assert.equal(storeGeometry.radius, '0px', 'store importer must adopt the sharp drawer corners');
     assert.ok(Math.abs(storeGeometry.width - 480) < 1.5, 'store importer must use the 480px drawer width');
     assert.ok(Math.abs(storeGeometry.rightGap) < 1.5, 'store importer drawer must align with the right edge');
+    const storeInitial = await storePanel.evaluate((panel) => {
+      const tile = panel.querySelector('[class~="size-20"]');
+      const text = panel.querySelector('p[role="status"]');
+      const group = tile?.parentElement;
+      if (!tile || !text || !group) return null;
+      const tileRect = tile.getBoundingClientRect();
+      const textRect = text.getBoundingClientRect();
+      const groupRect = group.getBoundingClientRect();
+      const childRects = [...group.children].map((child) => child.getBoundingClientRect());
+      const contentTop = Math.min(...childRects.map((rect) => rect.top));
+      const contentBottom = Math.max(...childRects.map((rect) => rect.bottom));
+      const title = panel.querySelector('#store-importer-title');
+      return {
+        tileWidth: tileRect.width,
+        tileAboveText: tileRect.bottom <= textRect.top,
+        horizontalOffset: Math.abs((tileRect.left + tileRect.right) / 2 - (groupRect.left + groupRect.right) / 2),
+        verticalOffset: Math.abs((contentTop + contentBottom) / 2 - (groupRect.top + groupRect.bottom) / 2),
+        title: title?.textContent?.trim() ?? '',
+        subtitle: title?.nextElementSibling?.textContent?.trim() ?? '',
+        titleTransform: title ? getComputedStyle(title).textTransform : '',
+      };
+    });
+    assert.ok(storeInitial, 'the store initial view must show its large icon tile and prompt');
+    assert.ok(storeInitial.tileWidth >= 72, 'the store initial icon must be large enough to anchor the empty view');
+    assert.equal(storeInitial.tileAboveText, true, 'the store initial icon must sit above the prompt text');
+    assert.ok(storeInitial.horizontalOffset < 2, 'the store initial content must be horizontally centered');
+    assert.ok(storeInitial.verticalOffset < 2, 'the store initial content must be vertically centered');
+    assert.equal(storeInitial.title, locale.uwp_header_title);
+    assert.equal(storeInitial.subtitle, locale.uwp_header_desc, 'the store header must keep its subtitle');
+    assert.equal(storeInitial.titleTransform, 'none', 'the store panel title must not be forced uppercase');
     await storeDialog.getByRole('button', { name: locale.tooltip_close, exact: true }).click();
     await storeDialog.waitFor({ state: 'hidden', timeout: 5000 });
     await drawer.waitFor({ state: 'visible', timeout: 5000 });
@@ -1451,9 +1498,52 @@ async function main() {
     );
 
     // ---- Phase 5: change a setting through the Settings panel ----
+    await page.evaluate(() => {
+      window.__settingsFirstOpenSamples = [];
+      window.__settingsFirstOpenStop = false;
+      const sample = () => {
+        if (window.__settingsFirstOpenStop) return;
+        const panel = document.querySelector('.settings-panel');
+        if (panel) {
+          const content = panel.querySelector('[data-settings-content]');
+          window.__settingsFirstOpenSamples.push({
+            content: content?.getAttribute('data-settings-content') ?? null,
+            opacity: Number(getComputedStyle(panel).opacity),
+          });
+        }
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
     await page.keyboard.press('Control+,');
     const settings = page.locator('[role="dialog"][aria-labelledby="settings-title"]');
     await settings.waitFor({ state: 'visible', timeout: 15000 });
+    await waitFor(
+      () => settings.evaluate((element) => {
+        const content = element.querySelector('[data-settings-content]');
+        return content?.getAttribute('data-settings-content') === 'ready'
+          && Number(getComputedStyle(element).opacity) > 0.99;
+      }),
+      'the first Settings open to finish fading with its content mounted',
+      5000,
+    );
+    const firstOpenSamples = await page.evaluate(() => {
+      window.__settingsFirstOpenStop = true;
+      return window.__settingsFirstOpenSamples ?? [];
+    });
+    assert.ok(firstOpenSamples.length > 0, 'the first Settings open must produce animation frames');
+    assert.equal(
+      firstOpenSamples.some((sample) => sample.content === 'pending' && sample.opacity > 0.01),
+      false,
+      'the Settings panel must stay hidden while its content is mounting',
+    );
+    assert.ok(
+      firstOpenSamples.some((sample) => sample.content === 'ready' && sample.opacity > 0.01),
+      'the Settings panel must fade in only after its content is ready',
+    );
+    assert.equal((await settings.locator('#settings-title').textContent())?.trim(), locale.settings_title);
+    assert.ok(await settings.getByText(locale.settings_subtitle, { exact: true }).isVisible(),
+      'settings header must show its subtitle');
     const settingsBackdrop = await settings.evaluate((element) => getComputedStyle(element).backdropFilter);
     assert.equal(settingsBackdrop, 'none', 'the settings drawer must not pay for a backdrop blur');
     const settingsWillChange = await settings.evaluate((element) => getComputedStyle(element).willChange);
@@ -1676,13 +1766,14 @@ async function main() {
     }
     assert.equal(lightHalos.accentGlow, 'transparent', 'Light accent glow token must be disabled');
     assert.equal(lightHalos.amberGlow, 'transparent', 'Light amber checkbox glow token must be disabled');
-    const normalChip = lightHalos.chips.find((chip) => chip.tone === 'normal') ?? lightHalos.chips[0];
-    assert.equal(normalChip.color, 'rgb(21, 94, 117)', 'Light normal resource chip ink must use accent-strong');
-    assert.notEqual(normalChip.background, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible tint');
-    assert.notEqual(normalChip.border, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible border');
-    const warningChip = lightHalos.chips.find((chip) => chip.tone === 'warning');
-    if (warningChip) {
-      assert.equal(warningChip.color, 'rgb(146, 64, 14)', 'Light warning resource chip ink must use amber-700');
+    for (const chip of lightHalos.chips) {
+      if (chip.tone === 'normal') {
+        assert.equal(chip.color, 'rgb(21, 94, 117)', 'Light normal resource chip ink must use accent-strong');
+      } else if (chip.tone === 'warning') {
+        assert.equal(chip.color, 'rgb(146, 64, 14)', 'Light warning resource chip ink must use amber-700');
+      }
+      assert.notEqual(chip.background, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible tint');
+      assert.notEqual(chip.border, 'rgba(0, 0, 0, 0)', 'Light resource chips must keep a visible border');
     }
     assert.ok(lightHalos.indicatorShadow !== null, 'the taskbar indicator must be rendered');
     assert.equal(hasVisibleBoxShadow(lightHalos.indicatorShadow), false,
@@ -1704,6 +1795,9 @@ async function main() {
     const clockHud = page.locator('[role="dialog"][aria-labelledby="clock-hud-title"]');
     await clockHud.waitFor({ state: 'visible', timeout: 10000 });
     await waitForBoxWidth(clockHud.locator('[data-clock-form-panel="true"]'), 480, 'task scheduler right section to settle at 480px');
+    assert.equal((await clockHud.locator('#clock-hud-title').textContent())?.trim(), locale.hud_clock_title);
+    assert.ok(await clockHud.getByText(locale.hud_clock_subtitle, { exact: true }).isVisible(),
+      'task scheduler header must show its subtitle');
     const clockWatermark = await clockHud.evaluate((dialog) => {
       const svg = [...dialog.querySelectorAll('svg')].find((node) => node.getAttribute('viewBox') === '0 0 1164 1164');
       const fills = svg ? [...svg.querySelectorAll('path')].map((path) => getComputedStyle(path).fill) : [];

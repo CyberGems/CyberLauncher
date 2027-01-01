@@ -249,7 +249,7 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
             {/* Main form panel */}
             <div data-app-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Tooltip label={advancedOptionsOpen ? t('app_advanced_hide') : t('app_advanced_show')} placement="bottom">
                     <button
                       type="button"
@@ -265,9 +265,14 @@ export function AppDrawer({ scope }: { scope: Record<string, any> }) {
                         : <ChevronLeft className="w-4 h-4" />}
                     </button>
                   </Tooltip>
-                  <h2 id="app-drawer-title" className="text-sm font-cyber font-bold text-white tracking-widest truncate">
-                    {isAddingApp ? t('app_add_title') : t('app_edit_title')}
-                  </h2>
+                  <div className="min-w-0 flex-1">
+                    <h2 id="app-drawer-title" className="text-sm font-cyber font-bold text-white tracking-widest leading-snug truncate">
+                      {isAddingApp ? t('app_add_title') : t('app_edit_title')}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                      {isAddingApp ? t('app_add_subtitle') : t('app_edit_subtitle')}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <Tooltip label={t('confirm_reset_btn_cancel')} placement="bottom">

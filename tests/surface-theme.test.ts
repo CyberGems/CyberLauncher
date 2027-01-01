@@ -594,6 +594,8 @@ test('Light sidebar dropdown menus use a soft neutral shadow without backdrop bl
 test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
   const panelSource = fs.readFileSync(new URL('../src/components/AppSettingsPanel.tsx', import.meta.url), 'utf8');
   assert.ok(panelSource.includes('bg-surface-3 will-change-[opacity]'));
+  assert.ok(panelSource.includes('animate={{ opacity: settingsContentReady ? 1 : 0 }}'),
+    'settings panel must wait for its content before fading in, so the first open never shows an empty shell');
   assert.equal(panelSource.includes('bg-surface-3/95 backdrop-blur-2xl'), false, 'settings panel must not animate a 40px backdrop blur');
   assert.equal(panelSource.includes("'bg-scrim/60 backdrop-blur-sm'"), false, 'settings overlay must not animate a backdrop blur');
   assert.ok(panelSource.includes("isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'"));
@@ -643,6 +645,46 @@ test('Store importer uses the shared right-side slide-out drawer', () => {
   assert.equal(source.includes('items-center justify-center bg-scrim/70'), false, 'the store importer must not render as a centered dialog');
   assert.equal(source.includes('rounded-2xl border border-cyan-500/25 bg-surface-4'), false,
     'the store importer must adopt the drawer surface instead of the centered card');
+  assert.equal(source.includes('justify-safe-center'), false, 'the initial store view must center its content vertically');
+  assert.ok(source.includes('justify-center gap-5 overflow-y-auto p-6 text-center'));
+  assert.ok(source.includes('flex size-20 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300'));
+  assert.ok(source.includes('<Store className="size-10" strokeWidth={1.5} aria-hidden="true" />'));
+  assert.ok(source.includes("uwp_header_desc"));
+});
+
+test('Panels share a subtitle header and titles use normal capitalization', () => {
+  const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const headers: Array<[string, string]> = [
+    ['src/components/AppSettingsPanel.tsx', 'settings_subtitle'],
+    ['src/components/AppDrawer.tsx', 'app_add_subtitle'],
+    ['src/components/AppDrawer.tsx', 'app_edit_subtitle'],
+    ['src/components/hud/SystemHUD.tsx', 'hud_system_subtitle'],
+    ['src/components/hud/StorageHUD.tsx', 'hud_storage_subtitle'],
+    ['src/components/hud/ClockHUD.tsx', 'hud_clock_subtitle'],
+    ['src/components/StoreImporterModal.tsx', 'uwp_header_desc'],
+  ];
+  for (const [file, key] of headers) {
+    assert.ok(read(file).includes(`t('${key}')`), `${file} must render the ${key} header subtitle`);
+  }
+
+  const confirm = read('src/components/UwpImportConfirmModal.tsx');
+  const confirmTitleStart = confirm.indexOf('<h2 id="store-import-confirm-title"');
+  const confirmTitleTag = confirm.slice(confirmTitleStart, confirm.indexOf('>', confirmTitleStart) + 1);
+  assert.ok(confirmTitleStart > 0 && !confirmTitleTag.includes('uppercase'), 'the import confirm title must not force uppercase');
+
+  const titleKeys = [
+    'settings_title', 'app_add_title', 'app_edit_title', 'app_advanced_title',
+    'hud_system_title', 'hud_storage_title', 'hud_clock_title', 'hud_clock_status_title',
+    'uwp_header_title', 'uwp_confirm_title', 'shortcuts_sheet_title', 'onboarding_title',
+  ];
+  for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
+    const catalog = JSON.parse(fs.readFileSync(new URL(`../shared/i18n/locales/${code}.json`, import.meta.url), 'utf8'));
+    for (const key of titleKeys) {
+      const value = catalog[key];
+      assert.equal(typeof value, 'string', `${code}.${key} must exist`);
+      assert.notEqual(value, value.toLocaleUpperCase(code), `${code}.${key} must use normal capitalization`);
+    }
+  }
 });
 
 test('Settings open work is split and the heavy app grid is memoized', () => {

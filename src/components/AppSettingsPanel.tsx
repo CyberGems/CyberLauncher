@@ -247,8 +247,9 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
     () => getSliderPeekHandlers(triggerPeek, stopPeek),
     [triggerPeek, stopPeek],
   );
-  // Mount the heavy tab content one frame after the drawer shell: the opening
-  // click paints the overlay and panel immediately, then the content follows.
+  // Mount the heavy tab content one frame after opening, and keep the panel
+  // hidden until then so the fade always reveals the complete panel instead of
+  // an empty shell (which made the first open look like it was forming).
   const [settingsContentReady, setSettingsContentReady] = useState(false);
   useEffect(() => {
     if (!isSettingsOpen) {
@@ -308,7 +309,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
               aria-labelledby="settings-title"
               tabIndex={-1}
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{ opacity: settingsContentReady ? 1 : 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
               data-no-hide
@@ -318,10 +319,13 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                 isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
               }`}
             >
-              <div className="px-6 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-3">
-                  <Settings className="w-5 h-5 text-cyan-400" />
-                  <h2 id="settings-title" className="text-sm font-brand font-bold text-white tracking-widest text-left">{t('settings_title')}</h2>
+              <div className="px-6 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <Settings className="mt-0.5 w-5 h-5 shrink-0 text-cyan-400" />
+                  <div className="min-w-0 flex-1">
+                    <h2 id="settings-title" className="text-sm font-brand font-bold text-white tracking-widest text-left">{t('settings_title')}</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400 text-left">{t('settings_subtitle')}</p>
+                  </div>
                 </div>
                 <Tooltip label={t('tooltip_close')} placement="bottom">
                   <button 
