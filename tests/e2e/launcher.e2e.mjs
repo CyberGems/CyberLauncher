@@ -1702,7 +1702,9 @@ async function main() {
 
     const initialViewportWidth = await page.evaluate(() => window.innerWidth);
     if (initialViewportWidth < 1150) {
-      const zoom = Math.max(0.25, Math.min(0.95, (initialViewportWidth * 0.98) / 1160));
+      // Zoom just enough to cross the rail-collapse breakpoint so the row stays
+      // close to the painted area on narrow CI displays.
+      const zoom = Math.max(0.25, Math.min(0.95, initialViewportWidth / 1152));
       await app.evaluate(({ BrowserWindow }, factor) => {
         const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('index.html'));
         win?.webContents.setZoomFactor(factor);
@@ -1726,7 +1728,11 @@ async function main() {
       'context menu tooltip gate to clear',
       5000,
     );
-    await recentRow.hover();
+    const recentRowBox = await recentRow.boundingBox();
+    assert.ok(recentRowBox, 'the recent row must have a bounding box');
+    // Hover the leading edge of the row: after zooming out on a narrow display
+    // the row center can fall into the unpainted margin of the window.
+    await page.mouse.move(recentRowBox.x + 32, recentRowBox.y + recentRowBox.height / 2);
     await waitFor(
       async () => (await accessTooltipRows.count()) === 2,
       'the recent row tooltip to list both badge details',
