@@ -219,7 +219,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                     >
                       <Wrench aria-hidden="true" className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
                       {hasSecondaryAttention && (
-                        <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_5px_rgba(34,211,238,0.8)]" />
+                        <span aria-hidden="true" className="cl-status-dot absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_5px_rgba(34,211,238,0.8)]" />
                       )}
                     </button>
                   </Tooltip>
@@ -249,7 +249,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                         >
                           <TerminalSquare aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 transition-colors ${isTerminalOpen ? 'text-emerald-300' : 'text-slate-400 group-hover:text-emerald-300'}`} />
                           <span className="flex-1 truncate">{t('more_menu_terminal')}</span>
-                          <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${isTerminalOpen ? 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.8)]' : 'bg-slate-600'}`} />
+                          <span aria-hidden="true" className={`cl-status-dot w-1.5 h-1.5 rounded-full shrink-0 ${isTerminalOpen ? 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.8)]' : 'bg-slate-600'}`} />
                           <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+J</kbd>
                         </button>
                         <button
@@ -341,7 +341,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       aria-label={t('hud_clock')} aria-keyshortcuts="Control+T">
                       <Timer aria-hidden="true" className="w-3.5 h-3.5" />
                       {scheduledTasks.length > 0 && (
-                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
+                        <span className="cl-status-badge absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-cyan-500 text-slate-950 font-digits font-bold text-[11px] rounded-full flex items-center justify-center shadow-[0_0_6px_rgba(34,211,238,0.8)]">
                           {scheduledTasks.length}
                         </span>
                       )}
@@ -796,6 +796,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
             <Tooltip label={withShortcut(isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on'), 'Alt+P')} placement={isRightSidebarRailCollapsed ? 'left' : 'bottom'}>
               <button 
                 type="button"
+                data-pin-button="true"
                 aria-label={isAlwaysOnTop ? t('tooltip_pin_off') : t('tooltip_pin_on')}
                 aria-pressed={isAlwaysOnTop}
                 aria-keyshortcuts="Alt+P"
@@ -878,7 +879,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
               {mostUsed.length === 0 ? (
                 <div className="flex-1 min-h-0 flex items-center justify-center px-2 py-2">
                   <div className="w-full rounded-xl border border-dashed border-cyan-500/20 bg-white/[0.02] px-3 py-4 flex flex-col items-center text-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.12)]">
+                    <div className="cl-empty-state-icon w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.12)]">
                       <Activity className="w-4 h-4 text-cyan-400/85" strokeWidth={1.75} />
                     </div>
                     <p className="text-[11px] font-medium text-slate-300 leading-snug">
@@ -902,6 +903,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       key={`most-used-${app.id}`}
                       type="button"
                       data-access-marquee-card="true"
+                      data-access-row-active={isMostUsedContextActive ? 'true' : 'false'}
                       disabled={isMostUsedLaunching}
                       aria-busy={isMostUsedLaunching}
                       onContextMenu={(e) => handleContextMenu(e, app, 'most-used')}
@@ -1000,6 +1002,7 @@ export function RightSidebar({ scope }: { scope: Record<string, any> }) {
                       key={`recent-${item.id}`}
                       type="button"
                       data-access-marquee-card="true"
+                      data-access-row-active={isRecentContextActive ? 'true' : 'false'}
                       onClick={() => handleLaunchHistoryItem(item)}
                       onContextMenu={(e) => {
                         e.preventDefault();

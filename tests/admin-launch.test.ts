@@ -500,3 +500,20 @@ test('AppBadges ids and labels are valid markup, and tooltip rows mirror the sta
   assert.ok(markup.includes('Runs as administrator'));
   assert.ok(markup.includes('Microsoft Store app not found'));
 });
+
+test('Taskbar icons omit status badge overlays and expose badge details in their tooltip', () => {
+  const source = readFileSync('src/components/Taskbar.tsx', 'utf8');
+  const icons = source.match(/<AppIcon\b[\s\S]*?\/>/g) ?? [];
+  assert.ok(icons.length >= 1, 'expected a taskbar AppIcon call site');
+  for (const tag of icons) {
+    assert.ok(tag.includes('showAdminBadge={false}'), `taskbar icon must hide the admin overlay: ${tag}`);
+    assert.ok(tag.includes('showBrokenBadge={false}'), `taskbar icon must hide the broken overlay: ${tag}`);
+  }
+  assert.equal(source.includes('data-app-badge-stack'), false, 'taskbar icons must not render badge stacks');
+  assert.ok(source.includes('buildAppBadges('));
+  assert.ok(source.includes('favoriteIds.includes(app.id)'));
+  assert.ok(source.includes('isAdmin: !!app.isAdmin'));
+  assert.ok(source.includes('appBadgeTooltipRows(taskbarBadges)'));
+  assert.ok(source.includes('rows={taskbarBadgeRows}'));
+  assert.ok(source.includes('getAppCategoryLabel(app.category)'), 'taskbar tooltips must show the category like favorites');
+});

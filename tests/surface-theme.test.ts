@@ -514,3 +514,66 @@ test('renderer source uses palette tokens instead of literal hex utility classes
   }
   assert.deepEqual(offenders, [], `literal hex utilities remain in: ${offenders.join(', ')}`);
 });
+
+test('Light cards brighten on hover instead of darkening with inverted white ink', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const cardHover = css.match(/\[data-surface="light"\] \[data-app-card="true"\]\[data-app-highlighted="false"\]:hover\s*\{([^}]*)\}/s);
+  assert.ok(cardHover, 'Light app card hover override must exist');
+  assert.match(cardHover[1], /background-color:\s*rgb\(255 255 255 \/ 0\.72\);/);
+  assert.equal(cardHover[1].includes('31 41 51'), false, 'Light card hover must not use the inverted dark ink wash');
+  const highlighted = css.match(/\[data-surface="light"\] \[data-app-card="true"\]\[data-app-highlighted="true"\]\s*\{([^}]*)\}/s);
+  assert.ok(highlighted, 'Light highlighted app card override must exist');
+  assert.match(highlighted[1], /background-color:\s*rgb\(var\(--color-accent-rgb\) \/ 0\.1\);/);
+  const favoriteHover = css.match(/\[data-surface="light"\] \[data-fav-card="true"\]:not\(\[data-fav-active="true"\]\):not\(\[data-fav-dragging="true"\]\):hover\s*\{([^}]*)\}/s);
+  assert.ok(favoriteHover, 'Light favorite card hover override must exist');
+  assert.match(favoriteHover[1], /background-color:\s*rgb\(255 255 255 \/ 0\.72\);/);
+  const favoriteActive = css.match(/\[data-surface="light"\] \[data-fav-card="true"\]\[data-fav-active="true"\]\s*\{([^}]*)\}/s);
+  assert.ok(favoriteActive, 'Light active favorite card override must exist');
+  assert.match(favoriteActive[1], /background-color:\s*rgb\(var\(--color-accent-rgb\) \/ 0\.12\);/);
+
+  const appGridSource = fs.readFileSync(new URL('../src/components/AppGrid.tsx', import.meta.url), 'utf8');
+  assert.ok(appGridSource.includes("data-app-highlighted={isAppHighlighted ? 'true' : 'false'}"));
+  assert.ok(appGridSource.includes('hover:bg-white/[0.07]'), 'Default and Gray keep the original hover overlay');
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.ok(appSource.includes('hover:bg-white/[0.07]'), 'Default and Gray favorites keep the original hover overlay');
+});
+
+test('Light terminal shell toggle keeps AA contrast and exposes a labelled exit control', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const toggle = css.match(/\[data-surface="light"\] \.cl-terminal-shell-toggle\s*\{([^}]*)\}/s);
+  assert.ok(toggle, 'Light terminal shell toggle track override must exist');
+  assert.match(toggle[1], /background-color:\s*#eaf0f5;/);
+  assert.ok(contrastRatio('#475569', '#eaf0f5') >= 4.5, 'Light inactive shell option contrast');
+  const activeOption = css.match(/\[data-surface="light"\] \.cl-terminal-shell-option\[aria-pressed="true"\]\s*\{([^}]*)\}/s);
+  assert.ok(activeOption, 'Light active terminal shell option override must exist');
+  assert.match(activeOption[1], /background-color:\s*#ffffff;/);
+  assert.match(activeOption[1], /color:\s*#065f46;/);
+  assert.ok(contrastRatio('#065f46', '#ffffff') >= 7, 'Light active shell option contrast');
+
+  const terminalSource = fs.readFileSync(new URL('../src/CyberTerminal.tsx', import.meta.url), 'utf8');
+  assert.ok(terminalSource.includes('cl-terminal-shell-toggle'));
+  assert.ok(terminalSource.includes('cl-terminal-shell-option'));
+  assert.ok(terminalSource.includes('data-terminal-exit="true"'));
+  assert.ok(terminalSource.includes('aria-label={t(\'terminal_close\')}'));
+  assert.ok(terminalSource.includes('aria-keyshortcuts="Alt+Q"'));
+  assert.ok(terminalSource.includes('<LogOut'));
+  assert.ok(terminalSource.includes('<span>{t(\'terminal_close\')}</span>'), 'exit button must show a visible localized label');
+});
+
+test('Light removes search and sidebar status glows while keeping crisp state cues', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-surface="light"\] \.launcher-search-scope\s*\{[^}]*box-shadow:\s*none;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-search-underline\s*\{[^}]*box-shadow:\s*none;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-status-dot\s*\{[^}]*box-shadow:\s*none\s*!important;/);
+  assert.match(css, /\[data-surface="light"\] \.cl-status-badge,\s*\[data-surface="light"\] \.cl-empty-state-icon,\s*\[data-surface="light"\] \[data-pin-button="true"\]\s*\{[^}]*box-shadow:\s*none;/s);
+  assert.match(css, /\[data-surface="light"\] \[data-access-row-active="true"\]\s*\{[^}]*--tw-shadow:\s*0 0 #0000;/);
+
+  const leftSource = fs.readFileSync(new URL('../src/components/LeftSidebar.tsx', import.meta.url), 'utf8');
+  assert.equal((leftSource.match(/cl-status-dot/g) ?? []).length, 2, 'both logo update dots must be marked as status dots');
+  const rightSource = fs.readFileSync(new URL('../src/components/RightSidebar.tsx', import.meta.url), 'utf8');
+  assert.equal((rightSource.match(/cl-status-dot/g) ?? []).length, 2, 'More and terminal status dots must be marked');
+  assert.ok(rightSource.includes('cl-status-badge'));
+  assert.ok(rightSource.includes('data-pin-button="true"'));
+  assert.ok(rightSource.includes('cl-empty-state-icon'));
+  assert.equal((rightSource.match(/data-access-row-active=/g) ?? []).length, 2, 'recent and most-used active rows must be marked');
+});

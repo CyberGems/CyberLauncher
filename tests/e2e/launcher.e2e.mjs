@@ -120,6 +120,26 @@ function hasVisibleBoxShadow(value) {
   });
 }
 
+function relativeLuminanceCss(value) {
+  const match = String(value).match(/rgba?\(([^)]+)\)/);
+  if (!match) return NaN;
+  const channels = match[1].split(/[,\s/]+/).filter(Boolean).slice(0, 3).map(Number);
+  if (channels.length < 3 || channels.some(Number.isNaN)) return NaN;
+  const linear = channels.map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatioCss(foreground, background) {
+  const foregroundLuminance = relativeLuminanceCss(foreground);
+  const backgroundLuminance = relativeLuminanceCss(background);
+  if (Number.isNaN(foregroundLuminance) || Number.isNaN(backgroundLuminance)) return NaN;
+  return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+    / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05);
+}
+
 function readConfig(configPath) {
   try {
     return JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -429,6 +449,33 @@ async function checkAdminShortcutUi(page, locale) {
   assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'favorite tooltip badge detail must include its icon');
   await page.mouse.move(0, 0);
   await waitFor(async () => (await tooltipRows.count()) === 0, 'the favorite tooltip to close', 5000);
+
+  const taskbarArea = page.locator('[data-cl-drop="taskbar"]');
+  await taskbarArea.waitFor({ state: 'visible', timeout: 5000 });
+  const taskbarSeeded = taskbarArea.getByRole('button', { name: SEEDED_APP.name, exact: true });
+  await taskbarSeeded.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(
+    await taskbarSeeded.locator('[data-app-badge-stack="true"], [data-app-badge], [data-admin-badge]').count(),
+    0,
+    'taskbar icons must omit status badges',
+  );
+  await taskbarSeeded.hover();
+  await waitFor(
+    async () => (await tooltipRows.count()) === 2,
+    'the taskbar tooltip to list both badge details',
+    5000,
+  );
+  assert.deepEqual(
+    (await tooltipRows.allTextContents()).map((text) => text.trim()),
+    [locale.tooltip_in_favorites, locale.app_admin_badge],
+  );
+  const taskbarTooltipCard = tooltipRows.first().locator('..');
+  const taskbarTooltipText = (await taskbarTooltipCard.textContent()) ?? '';
+  assert.ok(taskbarTooltipText.includes(SEEDED_APP.name), 'taskbar tooltip must keep the app name');
+  assert.ok(taskbarTooltipText.includes(locale.cat_uncategorized), 'taskbar tooltip must show the category like favorites');
+  assert.equal(await tooltipRows.first().locator('svg').count(), 1, 'taskbar badge detail rows must include their icons');
+  await page.mouse.move(0, 0);
+  await waitFor(async () => (await tooltipRows.count()) === 0, 'the taskbar tooltip to close', 5000);
 
   await waitFor(
     async () => (await folderCard.getByRole('img', { name: locale.app_admin_badge }).count()) === 0,
@@ -1240,6 +1287,10 @@ async function main() {
         },
       ],
       favoriteIds: [1700000000001],
+      taskbarAppIds: [...new Set([
+        ...(Array.isArray(initial.taskbarAppIds) ? initial.taskbarAppIds : []),
+        1700000000001,
+      ])],
     };
     fs.writeFileSync(configPath, JSON.stringify(seededConfig, null, 2), 'utf8');
     const searchProbeRoot = createSearchProbe(path.join(dataDir, 'search-probe'));
@@ -1499,6 +1550,11 @@ async function main() {
         favoriteHeight: favRect.height,
         iconWidth: iconRect.width,
         iconHeight: iconRect.height,
+        accentRgb: getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-accent-rgb')
+          .trim()
+          .split(/\s+/)
+          .join(', '),
       };
     });
     assert.ok(lightChrome, 'Light sidebars and a resting favorite card must be rendered');
@@ -1582,15 +1638,51 @@ async function main() {
     await page.keyboard.press('Escape');
     await clockHud.waitFor({ state: 'hidden', timeout: 5000 });
     const lightMenu = page.getByRole('menu', { name: locale.ctx_menu_label });
+    const lightCard = page.locator('[data-app-card="true"]').filter({ hasText: NON_ADMIN_EXE_APP.name });
+    await lightCard.waitFor({ state: 'visible', timeout: 10000 });
+    await page.mouse.move(0, 0);
+    await lightCard.hover();
+    await waitFor(
+      async () => (await lightCard.evaluate((element) => getComputedStyle(element).backgroundColor)) === 'rgba(255, 255, 255, 0.72)',
+      'Light app card hover to brighten the card',
+      5000,
+    );
+    const lightCardHover = await lightCard.evaluate((element) => ({
+      highlighted: element.getAttribute('data-app-highlighted'),
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).borderTopColor,
+    }));
+    assert.equal(lightCardHover.highlighted, 'false');
+    assert.notEqual(lightCardHover.border, 'rgba(0, 0, 0, 0)', 'Light app card hover must keep a visible border');
+    await page.mouse.move(0, 0);
+
     const favoriteCard = page.locator('[data-fav-card="true"]').first();
+    await favoriteCard.hover();
+    await waitFor(
+      async () => (await favoriteCard.evaluate((element) => getComputedStyle(element).backgroundColor)) === 'rgba(255, 255, 255, 0.72)',
+      'Light favorite card hover to brighten the card',
+      5000,
+    );
     await favoriteCard.click({ button: 'right' });
     await lightMenu.waitFor({ state: 'visible', timeout: 5000 });
+    const expectedActiveBackground = `rgba(${lightChrome.accentRgb}, 0.12)`;
+    await waitFor(
+      async () => (await favoriteCard.evaluate((element) => getComputedStyle(element).backgroundColor)) === expectedActiveBackground,
+      'Light active favorite card to settle on its accent tint',
+      5000,
+    );
     const activeFavorite = await favoriteCard.evaluate((element) => ({
       active: element.getAttribute('data-fav-active'),
       shadow: getComputedStyle(element).boxShadow,
+      background: getComputedStyle(element).backgroundColor,
     }));
     assert.equal(activeFavorite.active, 'true', 'the favorite card must enter its active state');
     assert.equal(activeFavorite.shadow, lightChrome.favoriteShadow, 'Light active favorite cards must keep only the soft card shadow');
+    assert.equal(
+      activeFavorite.background,
+      expectedActiveBackground,
+      'Light active favorite cards must use a light accent tint instead of dark ink',
+    );
     await page.keyboard.press('Escape');
     await lightMenu.waitFor({ state: 'hidden', timeout: 5000 });
     const taskbarButton = page.locator('[data-taskbar-btn]').first();
@@ -1605,6 +1697,55 @@ async function main() {
       `Light active taskbar buttons must not draw a halo: ${activeTaskbar.shadow}`);
     await page.keyboard.press('Escape');
     await lightMenu.waitFor({ state: 'hidden', timeout: 5000 });
+
+    const initialViewportWidth = await page.evaluate(() => window.innerWidth);
+    if (initialViewportWidth < 1150) {
+      const zoom = Math.max(0.25, Math.min(0.95, (initialViewportWidth * 0.98) / 1160));
+      await app.evaluate(({ BrowserWindow }, factor) => {
+        const win = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed() && candidate.webContents.getURL().includes('index.html'));
+        win?.webContents.setZoomFactor(factor);
+      }, zoom);
+      await waitFor(
+        async () => (await page.evaluate(() => window.innerWidth)) >= 1150,
+        'zoomed viewport to widen for right sidebar rows',
+        5000,
+      );
+    }
+    const recentRow = page.locator('[data-access-marquee-card="true"]').first();
+    await recentRow.waitFor({ state: 'visible', timeout: 5000 });
+    await recentRow.click({ button: 'right' });
+    await waitFor(
+      async () => (await recentRow.getAttribute('data-access-row-active')) === 'true',
+      'recent row to enter its active state',
+      5000,
+    );
+    const activeRecentShadow = await recentRow.evaluate((element) => getComputedStyle(element).boxShadow);
+    assert.equal(activeRecentShadow.includes('10px'), false, `Light active recent rows must not glow: ${activeRecentShadow}`);
+    assert.ok(activeRecentShadow.includes('1px'), 'Light active recent rows must keep their crisp ring');
+    await page.keyboard.press('Escape');
+    await waitFor(
+      async () => (await recentRow.getAttribute('data-access-row-active')) === 'false',
+      'recent row context menu to close',
+      5000,
+    );
+
+    const searchScope = page.locator('.launcher-search-scope');
+    await page.getByRole('button', { name: locale.scope_launcher, exact: true }).click();
+    await waitFor(
+      async () => (await searchScope.textContent()).trim() === locale.scope_system,
+      'search scope to switch to system for the Light check',
+      5000,
+    );
+    const systemScopeShadow = await searchScope.evaluate((element) => getComputedStyle(element).boxShadow);
+    assert.equal(hasVisibleBoxShadow(systemScopeShadow), false, `Light system search scope must not glow: ${systemScopeShadow}`);
+    await page.getByRole('button', { name: locale.scope_system, exact: true }).click();
+    await waitFor(
+      async () => (await searchScope.textContent()).trim() === locale.scope_launcher,
+      'search scope to return to launcher',
+      5000,
+    );
+    const searchUnderlineShadow = await page.locator('.cl-search-underline').evaluate((element) => getComputedStyle(element).boxShadow);
+    assert.equal(hasVisibleBoxShadow(searchUnderlineShadow), false, `Light search underline must not glow: ${searchUnderlineShadow}`);
     await waitForConfig(configPath, (config) => config.showHeaderClock === true, 'showHeaderClock persisted');
     await waitForConfig(configPath, (config) => config.surfaceTheme === 'light', 'surfaceTheme persisted');
     log('settings changed, applied and persisted');
@@ -1651,6 +1792,38 @@ async function main() {
       'true',
       'a fresh profile must start the terminal in PowerShell',
     );
+    const shellToggle = await terminal.locator('.cl-terminal-shell-toggle').evaluate((element) => {
+      const options = [...element.querySelectorAll('.cl-terminal-shell-option')];
+      const active = options.find((option) => option.getAttribute('aria-pressed') === 'true');
+      const inactive = options.find((option) => option.getAttribute('aria-pressed') !== 'true');
+      return {
+        count: options.length,
+        trackBackground: getComputedStyle(element).backgroundColor,
+        activeBackground: active ? getComputedStyle(active).backgroundColor : '',
+        activeColor: active ? getComputedStyle(active).color : '',
+        inactiveColor: inactive ? getComputedStyle(inactive).color : '',
+      };
+    });
+    assert.equal(shellToggle.count, 2, 'PowerShell and CMD options must both render');
+    assert.equal(shellToggle.trackBackground, 'rgb(234, 240, 245)', 'Light shell toggle must use a pale track');
+    assert.equal(shellToggle.activeBackground, 'rgb(255, 255, 255)', 'Light active shell option must use a white pill');
+    assert.ok(
+      contrastRatioCss(shellToggle.activeColor, shellToggle.activeBackground) >= 7,
+      `Light active shell option contrast is too low: ${shellToggle.activeColor} on ${shellToggle.activeBackground}`,
+    );
+    assert.ok(
+      contrastRatioCss(shellToggle.inactiveColor, shellToggle.trackBackground) >= 4.5,
+      `Light inactive shell option contrast is too low: ${shellToggle.inactiveColor} on ${shellToggle.trackBackground}`,
+    );
+    const exitButton = terminal.locator('[data-terminal-exit="true"]');
+    await exitButton.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal((await exitButton.textContent())?.trim(), locale.terminal_close, 'terminal exit button must carry a visible localized label');
+    assert.equal(await exitButton.locator('svg').count(), 1, 'terminal exit button must include an icon');
+    const exitBox = await exitButton.boundingBox();
+    const terminalBox = await terminal.boundingBox();
+    assert.ok(exitBox && terminalBox, 'terminal and exit button must have layout boxes');
+    assert.ok(exitBox.x + exitBox.width > terminalBox.x + terminalBox.width * 0.75, 'terminal exit button must sit at the top right');
+    assert.ok(exitBox.y < terminalBox.y + 80, 'terminal exit button must sit in the top toolbar');
     const terminalShadow = await terminal.evaluate((element) => getComputedStyle(element).boxShadow);
     assert.ok(terminalShadow.includes('10px 22px'), 'Light terminal frame must use the reduced shadow');
     assert.equal(terminalShadow.includes('50px'), false, 'Light terminal frame must not use shadow-2xl');
@@ -1707,9 +1880,10 @@ async function main() {
     );
     log('terminal survived a minimize/restore and still accepts input');
 
-    await page.keyboard.press('Control+j');
+    await exitButton.click();
     await terminal.waitFor({ state: 'detached', timeout: 15000 });
-    log('terminal toggled closed');
+    await page.locator('[data-app-card="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
+    log('terminal exit button returned to the main panel');
 
     log('PASS');
   } catch (error) {
