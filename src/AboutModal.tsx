@@ -87,6 +87,7 @@ export default function AboutModal({
     { slug: 'cybermanager', name: 'CyberManager', pitch: t('about_suite_manager') },
     { slug: 'cybernotes', name: 'CyberNotes', pitch: t('about_suite_notes') },
     { slug: 'cyberpaste', name: 'CyberPaste', pitch: t('about_suite_paste') },
+    { slug: 'cyberpdf', name: 'CyberPDF', pitch: t('about_suite_pdf') },
     { slug: 'cybersnap', name: 'CyberSnap', pitch: t('about_suite_snap') },
     { slug: 'cybertray', name: 'CyberTray', pitch: t('about_suite_tray') },
     { slug: 'cyberviewer', name: 'CyberViewer', pitch: t('about_suite_viewer') },
@@ -94,7 +95,7 @@ export default function AboutModal({
   ];
 
   const [suitePick] = useState<string[]>(() => {
-    const pool = ['cyberclock', 'cyberfeeds', 'cybermanager', 'cybernotes', 'cyberpaste', 'cybersnap', 'cybertray', 'cyberviewer', 'cyberwall'];
+    const pool = ['cyberclock', 'cyberfeeds', 'cybermanager', 'cybernotes', 'cyberpaste', 'cyberpdf', 'cybersnap', 'cybertray', 'cyberviewer', 'cyberwall'];
     const picks: string[] = [];
     while (picks.length < 4 && pool.length > 0) {
       const [slug] = pool.splice(Math.floor(Math.random() * pool.length), 1);

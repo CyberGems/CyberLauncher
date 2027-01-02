@@ -79,6 +79,7 @@ export function suiteDescriptions(language: LanguageCode): Record<string, string
     cybermanager: translate(language, 'native_suite_cybermanager'),
     cybernotes: translate(language, 'native_suite_cybernotes'),
     cyberpaste: translate(language, 'native_suite_cyberpaste'),
+    cyberpdf: translate(language, 'native_suite_cyberpdf'),
     cybersnap: translate(language, 'native_suite_cybersnap'),
     cybertray: translate(language, 'native_suite_cybertray'),
     cyberviewer: translate(language, 'native_suite_cyberviewer'),
