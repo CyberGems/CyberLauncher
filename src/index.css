@@ -613,6 +613,24 @@ body,
 [data-surface="light"] .update-notice-version { color: var(--color-accent-strong); }
 /* Light keeps icon artwork crisp: no drop shadow or glow behind icons. */
 [data-surface="light"] .cl-icon-shadow { filter: none !important; }
+/* Light sidebar headers keep their labels, controls and collapse chevrons crisp. */
+[data-surface="light"] .launcher-titlebar button.text-slate-400,
+[data-surface="light"] .launcher-titlebar button svg.text-slate-400,
+[data-surface="light"] [data-sidebar-header="true"] button.text-slate-400,
+[data-surface="light"] [data-sidebar-header="true"] button svg.text-slate-400,
+[data-surface="light"] [data-sidebar-header="true"] > span,
+[data-surface="light"] [data-sidebar-heading="true"] {
+  color: #334155;
+}
+[data-surface="light"] [data-sidebar-heading="true"] { filter: none; }
+[data-surface="light"] .launcher-titlebar button.text-slate-400:hover,
+[data-surface="light"] .launcher-titlebar button:hover svg.text-slate-400,
+[data-surface="light"] [data-sidebar-header="true"] button.text-slate-400:hover,
+[data-surface="light"] [data-sidebar-header="true"] button:hover svg.text-slate-400 {
+  color: #1f2733;
+}
+/* Light card status badges soften their opacity a touch while keeping neutral ink. */
+[data-surface="light"] [data-app-badge] { opacity: 0.82; }
 .cl-terminal-frame { box-shadow: var(--cl-terminal-shadow); }
 [data-cyberbot-floor] { backdrop-filter: blur(64px); }
 /* Light favorites cards keep their soft shadow without active/drag halos. */

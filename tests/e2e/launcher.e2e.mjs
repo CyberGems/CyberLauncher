@@ -379,51 +379,52 @@ async function applyHelpAppearance(app, page, configPath, copy, lang, surface, {
   await dismissCyberBotBubble(page, copy);
 }
 
+function trayPages(app) {
+  return app
+    .windows()
+    .filter((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html'));
+}
+
 async function openTrayHelpWindow(app) {
   await app.evaluate(() => globalThis.__cyberLauncherShots?.showTrayMenu());
-  const tray = await waitFor(
-    () =>
-      app
-        .windows()
-        .find((candidate) => !candidate.isClosed() && candidate.url().includes('tray-menu.html')),
-    'the tray menu window',
-    20000,
-  );
-  await tray.waitForLoadState('domcontentloaded');
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  await waitFor(() => trayPages(app).length > 0, 'the tray menu window', 20000);
+  // A hidden prewarmed tray window can coexist briefly with the shown one.
+  // Reveal the active window and wait for whichever tray page actually comes
+  // on-stage with its localized Help rows.
+  const deadline = Date.now() + 20000;
+  for (;;) {
+    for (const candidate of trayPages(app)) {
+      await candidate.waitForLoadState('domcontentloaded').catch(() => {});
+      const ready = await candidate
+        .evaluate(() => {
+          const stage = document.getElementById('stage');
+          return Boolean(
+            stage &&
+              !stage.classList.contains('is-offscreen') &&
+              document.querySelectorAll('#flyoutHelp .item-label').length > 0,
+          );
+        })
+        .catch(() => false);
+      if (ready) return candidate;
+    }
     await app.evaluate(() => globalThis.__cyberLauncherShots?.revealTrayMenu());
-    const ready = await tray
-      .evaluate(() => {
-        const stage = document.getElementById('stage');
-        return Boolean(
-          stage &&
-            !stage.classList.contains('is-offscreen') &&
-            document.querySelectorAll('#flyoutHelp .item-label').length > 0,
-        );
-      })
-      .catch(() => false);
-    if (ready) break;
-    await sleep(250);
+    if (Date.now() > deadline) throw new Error('Timed out: the tray menu window to reveal');
+    await sleep(150);
   }
-  await tray.waitForFunction(
-    () => {
-      const stage = document.getElementById('stage');
-      return Boolean(
-        stage &&
-          !stage.classList.contains('is-offscreen') &&
-          document.querySelectorAll('#flyoutHelp .item-label').length > 0,
-      );
-    },
-    undefined,
-    { timeout: 10000 },
-  );
-  return tray;
 }
 
 async function hideTrayHelpWindow(app) {
   await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
   await waitFor(
-    () => app.windows().every((candidate) => candidate.isClosed() || !candidate.url().includes('tray-menu.html')),
+    async () => {
+      for (const candidate of trayPages(app)) {
+        const offscreen = await candidate
+          .evaluate(() => document.getElementById('stage')?.classList.contains('is-offscreen') ?? true)
+          .catch(() => true);
+        if (!offscreen) return false;
+      }
+      return true;
+    },
     'the tray menu window to close',
     10000,
   );
@@ -744,6 +745,89 @@ async function checkSystemSearchUi(page, locale) {
   log('system search UI paginated, showed exact counts and filtered by type');
 }
 
+async function checkMoreNewSubmenu(page, locale) {
+  const moreButton = page.getByRole('button', { name: locale.tooltip_more, exact: true }).first();
+  const moreMenu = page.locator('[role="menu"]').filter({ has: page.locator('button.more-menu-item') }).first();
+  const newSubmenu = page.getByRole('menu', { name: locale.more_menu_new, exact: true });
+  const storeDialog = page.locator('[role="dialog"][aria-labelledby="store-importer-title"]');
+  const appDrawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
+
+  await moreButton.click();
+  await moreMenu.waitFor({ state: 'visible', timeout: 5000 });
+  await moreMenu.getByRole('menuitem', { name: locale.more_menu_new, exact: true }).hover();
+  await newSubmenu.waitFor({ state: 'visible', timeout: 5000 });
+  const labels = (await newSubmenu.getByRole('menuitem').allTextContents()).map((text) => text.trim());
+  assert.deepEqual(labels, [locale.more_menu_new_shortcut, locale.more_menu_import_store]);
+  assert.ok((await newSubmenu.locator('svg').count()) >= 2, 'New submenu rows must show their icons');
+  await newSubmenu.getByRole('menuitem', { name: locale.more_menu_import_store, exact: true }).click();
+  await storeDialog.waitFor({ state: 'visible', timeout: 5000 });
+  await waitFor(async () => (await moreMenu.count()) === 0, 'More menu to close after Store import', 5000);
+  await page.keyboard.press('Escape');
+  await storeDialog.waitFor({ state: 'hidden', timeout: 5000 });
+
+  await moreButton.click();
+  await moreMenu.waitFor({ state: 'visible', timeout: 5000 });
+  await moreMenu.getByRole('menuitem', { name: locale.more_menu_new, exact: true }).hover();
+  await newSubmenu.waitFor({ state: 'visible', timeout: 5000 });
+  await newSubmenu.getByRole('menuitem', { name: locale.more_menu_new_shortcut, exact: true }).click();
+  await appDrawer.waitFor({ state: 'visible', timeout: 5000 });
+  await waitFor(async () => (await moreMenu.count()) === 0, 'More menu to close after New shortcut', 5000);
+  await page.keyboard.press('Escape');
+  await appDrawer.waitFor({ state: 'hidden', timeout: 5000 });
+  log('More New submenu opens shortcut creation and Store import');
+}
+
+async function checkTrayNewSubmenu(app, page, locale) {
+  const openNewFlyout = async (tray) => {
+    await tray.evaluate(() => document.querySelector('[data-flyout-trigger="new"]')?.click());
+    await waitFor(
+      () => tray.evaluate(() => document.getElementById('flyoutNew')?.classList.contains('is-open')),
+      'tray New submenu to open',
+      5000,
+    );
+    return tray.evaluate(() => ({
+      trigger: document.querySelector('[data-flyout-trigger="new"] .item-label')?.textContent?.trim() ?? '',
+      rows: [...document.querySelectorAll('#flyoutNew .item-label')].map((node) => node.textContent?.trim() ?? ''),
+      icons: document.querySelectorAll('#flyoutNew .item-ico svg').length,
+    }));
+  };
+  const clickNewRow = async (tray, label) => {
+    await tray.evaluate((rowLabel) => {
+      const button = [...document.querySelectorAll('#flyoutNew button.item')]
+        .find((node) => node.textContent?.includes(rowLabel));
+      button?.click();
+    }, label);
+  };
+
+  let tray = await openTrayHelpWindow(app);
+  try {
+    const snapshot = await openNewFlyout(tray);
+    assert.equal(snapshot.trigger, locale.native_menu_new);
+    assert.deepEqual(snapshot.rows, [locale.native_menu_newAccess, locale.native_menu_importStore]);
+    assert.equal(snapshot.icons, 2, 'tray New submenu rows must show their icons');
+    await clickNewRow(tray, locale.native_menu_newAccess);
+    const appDrawer = page.locator('[role="dialog"][aria-labelledby="app-drawer-title"]');
+    await appDrawer.waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await appDrawer.waitFor({ state: 'hidden', timeout: 5000 });
+  } finally {
+    await hideTrayHelpWindow(app);
+  }
+
+  tray = await openTrayHelpWindow(app);
+  try {
+    await openNewFlyout(tray);
+    await clickNewRow(tray, locale.native_menu_importStore);
+    const storeDialog = page.locator('[role="dialog"][aria-labelledby="store-importer-title"]');
+    await storeDialog.waitFor({ state: 'visible', timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await storeDialog.waitFor({ state: 'hidden', timeout: 5000 });
+  } finally {
+    await hideTrayHelpWindow(app);
+  }
+  log('tray New submenu opens shortcut creation and Store import');
+}
+
 async function checkTrayRecentAdminAction(app, locale) {
   const tray = await openTrayHelpWindow(app);
   try {
@@ -861,7 +945,7 @@ async function measureMoreHelp(page, copy, lang, surface) {
   // The row opens on pointer hover and the click toggles, so a real mouse
   // click both opens (mouseenter) and closes it again. Activate the click
   // handler without moving the pointer over the row.
-  await moreMenu.locator('button[aria-haspopup="menu"]').first().evaluate((button) => button.click());
+  await moreMenu.locator('button[aria-haspopup="menu"]').filter({ hasText: copy.more_menu_help }).first().evaluate((button) => button.click());
   const flyout = page
     .locator('[role="menu"]')
     .filter({ has: page.locator('.help-submenu-item') })
@@ -1385,7 +1469,9 @@ async function main() {
       initial.language ?? lang,
       initial.surfaceTheme ?? 'default',
     );
+    await checkMoreNewSubmenu(page, locale);
     await checkTrayRecentAdminAction(app, locale);
+    await checkTrayNewSubmenu(app, page, locale);
 
     // ---- Phase 3: add a shortcut through real UI events ----
     await page.keyboard.press('Control+n');
@@ -1767,6 +1853,31 @@ async function main() {
     assert.equal(lightFooter.backgroundColor, 'rgb(244, 247, 251)', 'Light footer must be a solid pale bar');
     assert.equal(lightFooter.backdropFilter, 'none', 'Light footer must not rely on a blurred scrim');
     assert.notEqual(lightFooter.borderTopColor, 'rgba(0, 0, 0, 0)', 'Light footer must keep a visible top edge');
+    const lightHeaderBadges = await page.evaluate(() => {
+      const left = document.querySelector('aside:not(.launcher-right-sidebar)');
+      const right = document.querySelector('aside.launcher-right-sidebar');
+      const leftChevron = left?.querySelector('[data-sidebar-header="true"] svg.text-slate-400');
+      const rightChevron = right?.querySelector('.launcher-titlebar svg.text-slate-400');
+      const leftHeading = left?.querySelector('[data-sidebar-header="true"] > span');
+      const rightHeading = right?.querySelector('[data-sidebar-heading="true"]');
+      const badge = document.querySelector('[data-app-card="true"] [data-app-badge]');
+      return {
+        leftChevron: leftChevron ? getComputedStyle(leftChevron).color : '',
+        rightChevron: rightChevron ? getComputedStyle(rightChevron).color : '',
+        leftHeading: leftHeading ? getComputedStyle(leftHeading).color : '',
+        rightHeading: rightHeading ? getComputedStyle(rightHeading).color : '',
+        badgeOpacity: badge ? getComputedStyle(badge).opacity : '',
+      };
+    });
+    assert.equal(lightHeaderBadges.leftChevron, 'rgb(51, 65, 85)', 'Light left sidebar chevron must use strong header ink');
+    assert.equal(lightHeaderBadges.rightChevron, 'rgb(51, 65, 85)', 'Light right sidebar chevron must use strong header ink');
+    if (lightHeaderBadges.leftHeading) {
+      assert.equal(lightHeaderBadges.leftHeading, 'rgb(51, 65, 85)', 'Light left sidebar header label must stay crisp');
+    }
+    if (lightHeaderBadges.rightHeading) {
+      assert.equal(lightHeaderBadges.rightHeading, 'rgb(51, 65, 85)', 'Light right sidebar headings must stay crisp');
+    }
+    assert.equal(lightHeaderBadges.badgeOpacity, '0.82', 'Light card badges must soften their opacity a touch');
     const lightChrome = await page.evaluate(() => {
       const left = document.querySelector('aside:not(.launcher-right-sidebar)');
       const right = document.querySelector('aside.launcher-right-sidebar');

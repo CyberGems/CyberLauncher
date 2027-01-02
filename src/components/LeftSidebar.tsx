@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, Pencil, Plus } from 'lucide-react';
 import { ALL_CATEGORY_ID, UNCATEGORIZED_ID } from '../../shared/categories';
@@ -6,7 +7,7 @@ import Tooltip from '../Tooltip';
 import { BrandWordmark } from './BrandIcon';
 import { CyberLogo } from './CyberLogo';
 
-export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
+function LeftSidebarComponent({ scope }: { scope: Record<string, any> }) {
   const {
     activeCategory,
     apps,
@@ -35,7 +36,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
     startResizingLeft,
     t,
     updateCategoryScrollState,
-    updateNotice,
+    updateNoticePending,
   } = scope;
 
   return (
@@ -47,7 +48,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
           style={{ ...getGlassStyle(0.8), width: isLeftSidebarRailCollapsed ? LEFT_SIDEBAR_RAIL_WIDTH : leftSidebarWidth }}
         >
     {!isLeftSidebarRailCollapsed ? (
-      <div className="pt-3 pb-2 px-3 flex items-center justify-between min-w-0">
+      <div className="pt-3 pb-2 px-3 flex items-center justify-between min-w-0" data-sidebar-header="true">
         <button
           type="button"
           aria-label={t('tooltip_about')}
@@ -57,7 +58,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
         >
           <span className="relative flex-shrink-0">
             <CyberLogo className="brand-logo cl-icon-shadow w-[26.6px] h-[26.6px]" />
-            {updateNotice.pending && (
+            {updateNoticePending && (
               <span aria-hidden="true" className="cl-status-dot absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
             )}
           </span>
@@ -74,7 +75,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
         </button>
       </div>
     ) : (
-      <div className="pt-3 pb-1 flex flex-col items-center gap-1 shrink-0 px-1">
+      <div className="pt-3 pb-1 flex flex-col items-center gap-1 shrink-0 px-1" data-sidebar-header="true">
         <button
           type="button"
           aria-label={t('tooltip_about')}
@@ -83,7 +84,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
           className="brand-trigger group relative flex items-center justify-center w-7 h-7 cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-cyan-400 focus-visible:outline-offset-2"
         >
           <CyberLogo className="brand-logo cl-icon-shadow w-[22.8px] h-[22.8px]" />
-          {updateNotice.pending && (
+          {updateNoticePending && (
             <span aria-hidden="true" className="cl-status-dot absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.8)] animate-pulse" />
           )}
         </button>
@@ -101,7 +102,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
     )}
 
     {!isLeftSidebarRailCollapsed ? (
-      <div className="px-3 pb-2 flex items-center justify-between">
+      <div className="px-3 pb-2 flex items-center justify-between" data-sidebar-header="true">
         <span className="text-[11px] font-cyber font-semibold text-slate-400/80 tracking-wider">
           {t('title_categories')}
         </span>
@@ -119,7 +120,7 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
         </button>
       </div>
     ) : (
-      <div className="pb-1.5 flex justify-center">
+      <div className="pb-1.5 flex justify-center" data-sidebar-header="true">
         <button
           type="button"
           onClick={() => {
@@ -404,3 +405,5 @@ export function LeftSidebar({ scope }: { scope: Record<string, any> }) {
     </>
   );
 }
+
+export const LeftSidebar = memo(LeftSidebarComponent);

@@ -192,6 +192,11 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.on('open-add-app', handler);
     return () => { ipcRenderer.removeListener('open-add-app', handler); };
   },
+  onOpenStoreImporter: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on('open-store-importer', handler);
+    return () => { ipcRenderer.removeListener('open-store-importer', handler); };
+  },
   onOpenSettings: (callback: () => void) => {
     const handler = () => callback();
     ipcRenderer.on('open-settings', handler);

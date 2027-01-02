@@ -99,6 +99,7 @@ export interface ElectronAPI {
   onShellExit: (callback: (data: { id: string; exitCode: number; cwd?: string }) => void) => () => void;
   onAlwaysOnTopBlurAttempt: (callback: (reason: 'blur' | 'hide-attempt') => void) => () => void;
   onOpenAddApp?: (callback: () => void) => () => void;
+  onOpenStoreImporter?: (callback: () => void) => () => void;
   onOpenSettings: (callback: () => void) => () => void;
   onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
   onOpenShortcuts?: (callback: () => void) => () => void;

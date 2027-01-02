@@ -2767,28 +2767,53 @@ export default function App() {
     }
   }, [triggerPinFlash, cancelPendingPinBlurReminder]);
 
+  const openAddAppDrawer = useCallback(() => {
+    setIsSettingsOpen(false);
+    setIsAboutOpen(false);
+    setIsSystemHUDOpen(false);
+    setIsStorageHUDOpen(false);
+    setIsStoreImporterOpen(false);
+    setEditingCategory(null);
+    setCategoryToDelete(null);
+    setConfirmResetType(null);
+    setContextMenu(null);
+    setSystemContextMenu(null);
+    setCategoryContextMenu(null);
+    setEditingApp(null);
+    setEditForm(emptyEditForm());
+    setIsResolvingIcon(false);
+    setIsAddingApp(true);
+    setOpenedViaDrop(false);
+  }, []);
+
+  const openStoreImporterDrawer = useCallback(() => {
+    setIsSettingsOpen(false);
+    setIsAboutOpen(false);
+    setIsSystemHUDOpen(false);
+    setIsStorageHUDOpen(false);
+    setEditingCategory(null);
+    setCategoryToDelete(null);
+    setConfirmResetType(null);
+    setContextMenu(null);
+    setSystemContextMenu(null);
+    setCategoryContextMenu(null);
+    setEditingApp(null);
+    setEditForm(emptyEditForm());
+    setIsResolvingIcon(false);
+    setIsAddingApp(false);
+    setOpenedViaDrop(false);
+    openStoreImporter();
+  }, [openStoreImporter]);
+
   // Listen to tray Nuevo acceso / Configuración / Acerca de
   useEffect(() => {
     if (!isElectron || !window.electronAPI) return;
     const unsubs: Array<() => void> = [];
     if (window.electronAPI.onOpenAddApp) {
-      unsubs.push(window.electronAPI.onOpenAddApp(() => {
-        setIsSettingsOpen(false);
-        setIsAboutOpen(false);
-        setIsSystemHUDOpen(false);
-        setIsStorageHUDOpen(false);
-        setEditingCategory(null);
-        setCategoryToDelete(null);
-        setConfirmResetType(null);
-        setContextMenu(null);
-        setSystemContextMenu(null);
-        setCategoryContextMenu(null);
-        setEditingApp(null);
-        setEditForm(emptyEditForm());
-        setIsResolvingIcon(false);
-        setIsAddingApp(true);
-        setOpenedViaDrop(false);
-      }));
+      unsubs.push(window.electronAPI.onOpenAddApp(openAddAppDrawer));
+    }
+    if (window.electronAPI.onOpenStoreImporter) {
+      unsubs.push(window.electronAPI.onOpenStoreImporter(openStoreImporterDrawer));
     }
     if (window.electronAPI.onOpenSettings) {
       unsubs.push(window.electronAPI.onOpenSettings(() => {
@@ -2809,7 +2834,7 @@ export default function App() {
       }));
     }
     return () => unsubs.forEach((u) => u());
-  }, [openShortcutsSheet]);
+  }, [openAddAppDrawer, openShortcutsSheet, openStoreImporterDrawer]);
 
   // Synchronize dynamic custom app shortcuts with Electron main process
   useEffect(() => {
@@ -3946,7 +3971,7 @@ export default function App() {
     };
   }, [t]);
 
-  const startResizingLeft = (e: React.MouseEvent) => {
+  const startResizingLeft = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     suppressDeadSpotHideRef.current = true;
@@ -3976,7 +4001,7 @@ export default function App() {
 
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
-  };
+  }, [leftSidebarWidth]);
 
   const startResizingRight = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -7391,7 +7416,7 @@ export default function App() {
     taskbarAppIds,
   };
 
-  const leftSidebarScope = {
+  const leftSidebarScope = useMemo(() => ({
     activeCategory,
     apps,
     categoriesScrollRef,
@@ -7419,8 +7444,37 @@ export default function App() {
     startResizingLeft,
     t,
     updateCategoryScrollState,
-    updateNotice,
-  };
+    updateNoticePending,
+  }), [
+    activeCategory,
+    apps,
+    categoriesScrollRef,
+    categoriesWithCount,
+    categoryContextMenu,
+    categoryMaskClass,
+    getCatDisplayName,
+    getGlassStyle,
+    isDraggingLeft,
+    isLeftSidebarRailCollapsed,
+    leftAsideRef,
+    leftSidebarWidth,
+    setActiveCategory,
+    setCategoryContextMenu,
+    setContextMenu,
+    setEditCategoryForm,
+    setEditingCategory,
+    setIsAboutOpen,
+    setIsAddingCategory,
+    setLeftSidebarCollapsed,
+    setNewCategoryForm,
+    setSidebarStatsCollapsed,
+    setSystemContextMenu,
+    sidebarStatsCollapsed,
+    startResizingLeft,
+    t,
+    updateCategoryScrollState,
+    updateNoticePending,
+  ]);
 
   const rightSidebarScope = useMemo(() => ({
     apps,
@@ -7462,6 +7516,7 @@ export default function App() {
     moreMenuButtonRef,
     moreMenuRef,
     mostUsed,
+    openAddAppDrawer,
     openExternalUrl,
     openShortcutsSheet,
     openStoreImporter,
@@ -7539,6 +7594,7 @@ export default function App() {
     moreMenuButtonRef,
     moreMenuRef,
     mostUsed,
+    openAddAppDrawer,
     openExternalUrl,
     openShortcutsSheet,
     openStoreImporter,
@@ -9683,6 +9739,35 @@ export default function App() {
         [data-categories-scroll]::-webkit-scrollbar,
         .custom-scrollbar[class*="px-4"][class*="space-y-0"]::-webkit-scrollbar {
           width: 3px;
+        }
+
+        /* Light scrollbars keep pale track caps and darker thumb ink for contrast. */
+        [data-surface="light"] .custom-scrollbar {
+          scrollbar-color: transparent transparent;
+        }
+        [data-surface="light"] .custom-scrollbar.scrollbar-active,
+        [data-surface="light"] .custom-scrollbar.scrolling {
+          scrollbar-color: rgba(14, 116, 144, 0.55) rgba(71, 85, 105, 0.18);
+        }
+        [data-surface="light"] .custom-scrollbar.scrollbar-active::-webkit-scrollbar-track,
+        [data-surface="light"] .custom-scrollbar.scrolling::-webkit-scrollbar-track {
+          background: rgba(71, 85, 105, 0.18);
+          box-shadow: none;
+        }
+        [data-surface="light"] .custom-scrollbar.scrollbar-active::-webkit-scrollbar-thumb,
+        [data-surface="light"] .custom-scrollbar.scrolling::-webkit-scrollbar-thumb {
+          background: linear-gradient(180deg, #0891b2 0%, #4f46e5 50%, #a21caf 100%);
+          border-color: rgba(14, 116, 144, 0.35);
+          animation: none;
+        }
+        [data-surface="light"] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(180deg, #0e7490 0%, #4338ca 50%, #86198f 100%);
+          border-color: rgba(14, 116, 144, 0.5);
+          box-shadow: none;
+        }
+        [data-surface="light"] .custom-scrollbar::-webkit-scrollbar-thumb:active {
+          background: linear-gradient(180deg, #155e75 0%, #3730a3 50%, #701a75 100%);
+          box-shadow: none;
         }
       `}</style>
     </div>

@@ -2755,6 +2755,13 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
     return;
   }
 
+  if (action === 'import-store') {
+    showMainWindow();
+    mainWindow?.webContents.send('open-store-importer');
+    applyRendererThrottling();
+    return;
+  }
+
   if (action === 'settings') {
     showMainWindow();
     mainWindow?.webContents.send('open-settings');
