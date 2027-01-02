@@ -6423,11 +6423,12 @@ export default function App() {
           setViewMode('list');
           return;
         }
-        if (e.code === 'KeyI') {
-          e.preventDefault();
-          setIconOnly(prev => !prev);
-          return;
-        }
+      }
+
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !isAnyModalOpen && e.code === 'KeyI') {
+        e.preventDefault();
+        setIconOnly(prev => !prev);
+        return;
       }
 
       // Title-bar menu, pin and the left rail use a single Alt modifier, the suite convention.
