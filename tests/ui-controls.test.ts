@@ -999,9 +999,11 @@ test('Settings sections share one wrapping header and accent-token selection sta
 
   assert.equal(settingsRegion.includes('blue-'), false, 'Settings panel must not hardcode blue utilities');
   assert.equal(settingsRegion.includes('rgba(59,130,246'), false, 'Settings panel must not hardcode blue glow literals');
-  for (const className of ['settings-preset-selected', 'settings-preset-overlay', 'settings-accent-solid', 'settings-recording-state']) {
+  for (const className of ['settings-preset-selected', 'settings-accent-solid', 'settings-recording-state']) {
     assert.ok(settingsRegion.includes(className), `${className} must drive the panel selection and recording states`);
   }
+  assert.equal(settingsRegion.includes('settings-preset-overlay'), false,
+    'selected background thumbnails must not tint the original image');
   assert.ok(settingsRegion.includes('settings-section-header'));
   assert.ok(settingsRegion.includes('settings-section-heading'));
   assert.ok(settingsRegion.includes('settings-section-desc'));
@@ -1023,13 +1025,20 @@ test('Settings sections share one wrapping header and accent-token selection sta
   const sectionTitleIconBlock = css.slice(sectionTitleIconStart, css.indexOf('}', sectionTitleIconStart));
   assert.ok(sectionTitleIconBlock.includes('--color-accent'), 'section title icons must use accent tokens');
   assert.ok(sectionTitleIconBlock.includes('background-color'), 'section title icons must sit in a visible chip');
-  for (const selector of ['.settings-preset-selected', '.settings-preset-overlay', '.settings-accent-solid', '.settings-recording-state']) {
+  for (const selector of ['.settings-preset-selected', '.settings-accent-solid', '.settings-recording-state']) {
     const start = css.indexOf(`${selector} {`);
     assert.ok(start > 0, `${selector} must be styled`);
     const block = css.slice(start, css.indexOf('}', start));
     assert.ok(block.includes('--color-accent'), `${selector} must use accent tokens`);
     assert.equal(block.includes('blue-'), false, `${selector} must not use blue utilities`);
   }
+  const selectedPreset = css.slice(
+    css.indexOf('.settings-preset-selected {'),
+    css.indexOf('}', css.indexOf('.settings-preset-selected {')),
+  );
+  assert.match(selectedPreset, /box-shadow:\s*0 0 12px rgb\(var\(--color-accent-rgb\) \/ 0\.34\);/,
+    'selected background thumbnails keep a softened glow outline');
+  assert.equal(css.includes('.settings-preset-overlay'), false, 'selected backgrounds must not keep an overlay rule');
 });
 
 test('Settings navigation stacks into a tab bar on narrow windows', () => {
