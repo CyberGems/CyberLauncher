@@ -1458,10 +1458,12 @@ test('AppGrid virtualizes large collections, scrolls to the end and mounts keybo
   const props = {
     apps,
     viewMode: 'grid' as const,
+    iconOnly: false,
     cardScale: 100,
     scopeKey: 'all',
     t: (key: keyof typeof translations.en) => translations.en[key] ?? key,
     getAppCategoryLabel: () => 'Tools',
+    getAppCategoryColor: () => '#38bdf8',
     favoriteIds: [] as number[],
     brokenAppIds: new Map<number, 'uwp' | 'normal'>(),
     launchingAppIds: new Set<number>(),
@@ -1499,6 +1501,42 @@ test('AppGrid virtualizes large collections, scrolls to the end and mounts keybo
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
     assert.ok(host.querySelector('[data-app-id="121"]'), 'keyboard navigation mounts its target row');
     assert.ok(scrollEl.scrollTop > 0, 'keyboard navigation moves the scroll viewport');
+
+    await act(async () => {
+      scrollEl.scrollTop = 0;
+      root.render(React.createElement(AppGrid, {
+        ...props,
+        iconOnly: true,
+        favoriteIds: apps.map(app => app.id),
+      } as any));
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
+    const iconOnlyColumns = Number(gridRef.current!.dataset.gridColumns);
+    assert.ok(iconOnlyColumns > columns, 'icon-only grid fits more compact cards per row');
+    const iconOnlyCards = host.querySelectorAll('[data-app-card="true"]');
+    assert.ok(iconOnlyCards.length > 0, 'icon-only grid renders cards');
+    assert.equal(host.querySelector('h4'), null, 'icon-only grid hides app names');
+    assert.equal(host.querySelector('p'), null, 'icon-only grid hides category labels');
+    assert.equal(host.querySelector('[data-app-badge-stack]'), null, 'icon-only grid hides badges');
+    assert.ok(iconOnlyCards[0].getAttribute('aria-label')?.startsWith('App '), 'icon-only cards keep an accessible name');
+
+    await act(async () => {
+      root.render(React.createElement(AppGrid, {
+        ...props,
+        viewMode: 'list',
+        iconOnly: true,
+        favoriteIds: apps.map(app => app.id),
+      } as any));
+      await new Promise(resolve => setTimeout(resolve, 40));
+    });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 40)); });
+    const listIconCards = host.querySelectorAll('[data-app-card="true"]');
+    assert.ok(listIconCards.length > 0, 'icon-only list renders cards');
+    assert.equal(host.querySelector('h4'), null, 'icon-only list hides app names');
+    assert.equal(host.querySelector('p'), null, 'icon-only list hides category labels');
+    assert.equal(host.querySelector('[data-app-badge-stack]'), null, 'icon-only list hides badges');
+    assert.ok(listIconCards[0].getAttribute('aria-label')?.startsWith('App '), 'icon-only list cards keep an accessible name');
   } finally {
     await act(async () => root.unmount());
     for (const [key, descriptor] of previous) {
@@ -1506,6 +1544,42 @@ test('AppGrid virtualizes large collections, scrolls to the end and mounts keybo
       else delete (globalThis as any)[key];
     }
     win.close();
+  }
+});
+
+test('All Apps toolbar puts add actions first and offers a persisted icon-only view', () => {
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const settingsSource = readFileSync('src/components/AppSettingsPanel.tsx', 'utf8');
+  const gridSource = readFileSync('src/components/AppGrid.tsx', 'utf8');
+  const gridIndex = appSource.indexOf('<AppGrid');
+  const toolbarStart = appSource.lastIndexOf('<div className="flex items-center gap-2">', gridIndex);
+  assert.ok(toolbarStart >= 0 && toolbarStart < gridIndex, 'All Apps toolbar should use the grouped layout');
+  const toolbar = appSource.slice(toolbarStart, gridIndex);
+  const addAccess = toolbar.indexOf("t('tooltip_add_app')");
+  const storeImport = toolbar.indexOf("t('uwp_import_tooltip')");
+  const viewGrid = toolbar.indexOf("t('tooltip_view_grid')");
+  const viewList = toolbar.indexOf("t('tooltip_view_list')");
+  const iconOnly = toolbar.indexOf("t('view_mode_icons')");
+  assert.ok(addAccess >= 0 && addAccess < storeImport, 'Add shortcut comes before Store import');
+  assert.ok(storeImport < viewGrid && viewGrid < viewList && viewList < iconOnly,
+    'add-access group comes first, then view/sort controls and the icon-only toggle');
+
+  assert.ok(appSource.includes("localStorage.getItem('app_launcher_icon_only')"));
+  assert.ok(appSource.includes("localStorage.setItem('app_launcher_icon_only', String(iconOnly))"));
+  assert.ok(appSource.includes("e.code === 'KeyI'"));
+  assert.ok(appSource.includes('setIconOnly(prev => !prev)'));
+  assert.ok(appSource.includes('aria-pressed={iconOnly}'));
+  assert.ok(appSource.includes('aria-keyshortcuts="Control+I"'));
+  assert.ok(appSource.includes('iconOnly={iconOnly}'));
+  assert.ok(appSource.includes('getAppCategoryColor={getAppCategoryColor}'));
+  assert.ok(settingsSource.includes("t('view_mode_icons')"));
+  assert.ok(settingsSource.includes('checked={iconOnly}'));
+  assert.ok(settingsSource.includes('setIconOnly(!iconOnly)'));
+  assert.ok(gridSource.includes('AppTooltipLabel'), 'icon-only cards reveal their details in the shared tooltip');
+  for (const locale of ['en', 'es', 'de', 'fr', 'it', 'pt'] as const) {
+    assert.ok(translations[locale].view_mode_icons, `${locale} view label`);
+    assert.ok(translations[locale].view_mode_icons_tooltip, `${locale} view description`);
+    assert.ok(translations[locale].shortcuts_sheet_toggle_icons, `${locale} shortcut label`);
   }
 });
 

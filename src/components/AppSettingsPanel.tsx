@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Settings, X, Globe, Trash2, Keyboard, BrushCleaning, RotateCcw, Monitor, HelpCircle, MousePointer2, Layers, Check, Palette, LayoutGrid, Eye, Clock, Power, ChevronRight, Calendar, Wallpaper, Image as ImageIcon, FolderSearch, Link, Shrink, RefreshCw, History, Sparkles, Pin, ExternalLink, Activity, HardDrive, Cpu, Bot, User, Timer, Moon, SlidersHorizontal, Info, Zap, FileJson, Download, Upload, Archive, FolderOpen, Database, Folder, Terminal, AlertTriangle, Plus, ChevronUp } from 'lucide-react';
+import { Settings, X, Globe, Trash2, Keyboard, BrushCleaning, RotateCcw, Monitor, HelpCircle, MousePointer2, Layers, Check, Palette, LayoutGrid, Grid2X2, Eye, Clock, Power, ChevronRight, Calendar, Wallpaper, Image as ImageIcon, FolderSearch, Link, Shrink, RefreshCw, History, Sparkles, Pin, ExternalLink, Activity, HardDrive, Cpu, Bot, User, Timer, Moon, SlidersHorizontal, Info, Zap, FileJson, Download, Upload, Archive, FolderOpen, Database, Folder, Terminal, AlertTriangle, Plus, ChevronUp } from 'lucide-react';
 import Tooltip from '../Tooltip';
 import { SettingsSearch } from './SettingsSearch';
 import { SETTINGS_TABS, SETTINGS_TAB_IDS } from '../settingsTabs';
@@ -139,6 +139,7 @@ function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
     hotspotCorners,
     hotspotDelay,
     hotspotsDisableInFullscreen,
+    iconOnly,
     iconRefreshFeedback,
     indexerSettings,
     indexerStats,
@@ -189,6 +190,7 @@ function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
     setHotspotCorners,
     setHotspotDelay,
     setHotspotsDisableInFullscreen,
+    setIconOnly,
     setIndexerSettings,
     setIsAboutOpen,
     setIsFactoryResetModalOpen,
@@ -877,6 +879,24 @@ function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
                       </div>
                     </div>
                     <div className="space-y-2">
+                      {/* Icon-only view toggle */}
+                      <div className="flex items-center justify-between gap-6 settings-card">
+                        <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
+                          <div className="settings-icon" aria-hidden="true">
+                            <Grid2X2 />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="settings-row-title">{t('view_mode_icons')}</h4>
+                            <p className="settings-row-desc">{t('view_mode_icons_tooltip')}</p>
+                          </div>
+                        </div>
+                        <ToggleSwitch
+                          checked={iconOnly}
+                          onChange={() => setIconOnly(!iconOnly)}
+                          ariaLabel={t('view_mode_icons')}
+                        />
+                      </div>
+
                       {/* Header Clock Toggle */}
                       <div className="flex items-center justify-between gap-6 settings-card">
                         <div className="flex items-center gap-3 flex-1 min-w-0 pr-4">
