@@ -5,7 +5,7 @@ import type { LauncherApp } from '../../shared/defaultApps';
 import type { TranslationKey } from '../locales';
 import { computeVirtualWindow } from '../virtualWindow';
 import { AppIcon } from './AppIcon';
-import { AppBadgeStack, buildAppBadges, appBadgeTooltipRows } from './AppBadges';
+import { AppBadgeStack, AppTooltipLabel, buildAppBadges, appBadgeTooltipRows } from './AppBadges';
 import Tooltip from '../Tooltip';
 import { OverflowMarquee } from './OverflowMarquee';
 
@@ -64,19 +64,22 @@ export function buildAppGridRows(apps: LauncherApp[], columns: number, viewMode:
   return { rows, appIndexToRow };
 }
 
-function estimateRowHeight(row: AppGridRow, viewMode: 'grid' | 'list', cardScale: number): number {
+function estimateRowHeight(row: AppGridRow, viewMode: 'grid' | 'list', cardScale: number, iconOnly = false): number {
   if (row.kind === 'header') return 36;
   const scale = cardScale / 100;
+  if (iconOnly) return viewMode === 'grid' ? 60 * scale : 44 * scale;
   return viewMode === 'grid' ? 98 * scale + 4 : 57 * scale;
 }
 
 export interface AppGridProps {
   apps: LauncherApp[];
   viewMode: 'grid' | 'list';
+  iconOnly: boolean;
   cardScale: number;
   scopeKey: string;
   t: Translator;
   getAppCategoryLabel: (category: string) => string;
+  getAppCategoryColor: (category: string) => string;
   favoriteIds: number[];
   brokenAppIds: Map<number, 'uwp' | 'normal'>;
   launchingAppIds: Set<number>;
@@ -93,10 +96,12 @@ export interface AppGridProps {
 function AppGridComponent({
   apps,
   viewMode,
+  iconOnly,
   cardScale,
   scopeKey,
   t,
   getAppCategoryLabel,
+  getAppCategoryColor,
   favoriteIds,
   brokenAppIds,
   launchingAppIds,
@@ -169,12 +174,19 @@ function AppGridComponent({
     };
   }, [gridRef, scrollRootRef, readViewport]);
 
-  const minColumnWidth = viewMode === 'grid'
-    ? 100 * (cardScale / 100)
-    : 180 * (Math.max(cardScale, 50) / 100);
-  const gap = viewMode === 'grid'
-    ? 12 * (cardScale / 100)
-    : 8 * (cardScale / 100);
+  const scale = cardScale / 100;
+  const iconOnlyGridSize = 60 * scale;
+  const iconOnlyListWidth = 52 * scale;
+  const minColumnWidth = iconOnly
+    ? (viewMode === 'grid' ? iconOnlyGridSize : iconOnlyListWidth)
+    : viewMode === 'grid'
+      ? 100 * scale
+      : 180 * (Math.max(cardScale, 50) / 100);
+  const gap = iconOnly
+    ? Math.max(4, (viewMode === 'grid' ? 8 : 6) * scale)
+    : viewMode === 'grid'
+      ? 12 * scale
+      : 8 * scale;
   const columns = Math.max(1, Math.floor((viewport.width + gap) / (minColumnWidth + gap)));
 
   const { rows, appIndexToRow } = useMemo(
@@ -182,13 +194,13 @@ function AppGridComponent({
     [apps, columns, viewMode]
   );
 
-  const layoutKey = `${viewMode}:${columns}:${cardScale}`;
+  const layoutKey = `${viewMode}:${columns}:${cardScale}:${iconOnly ? 'icons' : 'full'}`;
   const rowSpecs = useMemo(
     () => rows.map(row => ({
       key: `${layoutKey}|${row.key}`,
-      estimatedHeight: estimateRowHeight(row, viewMode, cardScale),
+      estimatedHeight: estimateRowHeight(row, viewMode, cardScale, iconOnly),
     })),
-    [rows, layoutKey, viewMode, cardScale]
+    [rows, layoutKey, viewMode, cardScale, iconOnly]
   );
 
   const targetAppIndex = useMemo(() => {
@@ -304,8 +316,12 @@ function AppGridComponent({
   ]);
 
   const gridTemplateColumns = viewMode === 'grid'
-    ? `repeat(auto-fill, minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr))`
-    : `repeat(auto-fill, minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr))`;
+    ? iconOnly
+      ? `repeat(auto-fill, minmax(min(${iconOnlyGridSize}px, 100%), 1fr))`
+      : `repeat(auto-fill, minmax(min(${100 * (cardScale / 100)}px, 100%), 1fr))`
+    : iconOnly
+      ? `repeat(auto-fill, minmax(min(${iconOnlyListWidth}px, 100%), 1fr))`
+      : `repeat(auto-fill, minmax(min(${180 * (Math.max(cardScale, 50) / 100)}px, 100%), 1fr))`;
   const visibleRows = rows.slice(renderStart, renderEnd);
 
   return (
@@ -384,6 +400,7 @@ function AppGridComponent({
                   data-no-hide="true"
                   data-nav-app-index={index}
                   role="button"
+                  aria-label={app.name}
                   aria-busy={isAppLaunching}
                   aria-disabled={isAppLaunching}
                   tabIndex={0}
@@ -402,6 +419,11 @@ function AppGridComponent({
                     }
                   }}
                   style={{
+                    ...(iconOnly
+                      ? viewMode === 'grid'
+                        ? { width: `${iconOnlyGridSize}px`, height: `${iconOnlyGridSize}px`, justifySelf: 'center' as const }
+                        : { width: `${iconOnlyListWidth}px`, height: `${44 * scale}px`, justifySelf: 'center' as const }
+                      : {}),
                     padding: viewMode === 'grid'
                       ? `${12 * (cardScale / 100)}px`
                       : `${8 * (cardScale / 100)}px ${12 * (cardScale / 100)}px`,
@@ -409,7 +431,11 @@ function AppGridComponent({
                       ? `${16 * (cardScale / 100)}px`
                       : `${12 * (cardScale / 100)}px`,
                     contentVisibility: 'auto' as const,
-                    containIntrinsicSize: viewMode === 'grid' ? '120px' : '56px',
+                    containIntrinsicSize: iconOnly
+                      ? viewMode === 'grid'
+                        ? `${iconOnlyGridSize}px`
+                        : `${44 * scale}px`
+                      : viewMode === 'grid' ? '120px' : '56px',
                     // Keep each hovered card on its own compositor layer so the
                     // scale/translate sweep does not repaint the shadow and icon.
                     willChange: 'transform',
@@ -420,7 +446,7 @@ function AppGridComponent({
                           ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.01] -translate-y-0.5 z-20"
                           : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:scale-[1.01] hover:-translate-y-0.5 hover:z-10"
                       } active:scale-[0.98] transition-[transform,border-color,background-color] duration-100 ease-out shadow-xl shadow-black/30 cursor-pointer overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400`
-                    : `flex items-center justify-between bg-black/30 border ${
+                    : `flex items-center ${iconOnly ? 'justify-center' : 'justify-between'} bg-black/30 border ${
                         isAppHighlighted
                           ? "border-cyan-300/75 ring-1 ring-cyan-300/55 shadow-[0_4px_14px_rgba(0,0,0,0.35)] bg-white/[0.11] scale-[1.005] z-20"
                           : "border-white/5 hover:bg-white/[0.07] hover:border-white/25 hover:scale-[1.005] hover:-translate-y-0.5"
@@ -429,11 +455,13 @@ function AppGridComponent({
                 >
                   {viewMode === 'grid' ? (
                     <>
-                      <AppBadgeStack
-                        badges={cardBadges}
-                        size={13 * (cardScale / 100)}
-                        className="absolute top-[8px] right-[8px]"
-                      />
+                      {!iconOnly && (
+                        <AppBadgeStack
+                          badges={cardBadges}
+                          size={13 * (cardScale / 100)}
+                          className="absolute top-[8px] right-[8px]"
+                        />
+                      )}
                       <div
                         className="flex flex-col items-center justify-center text-center h-full relative z-10"
                         style={{ gap: `${8 * (cardScale / 100)}px` }}
@@ -453,20 +481,22 @@ function AppGridComponent({
                             strokeWidth={1.5}
                           />
                         )}
-                        <div className="w-full">
-                          <h4
-                            className="font-semibold text-slate-100 leading-tight mb-0.5 drop-shadow-sm truncate w-full cursor-pointer"
-                            style={{ fontSize: `${12 * (cardScale / 100)}px` }}
-                          >
-                            <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
-                          </h4>
-                          <p
-                            className="text-slate-400 truncate w-full cursor-pointer"
-                            style={{ fontSize: `${10 * (cardScale / 100)}px` }}
-                          >
-                            {getAppCategoryLabel(app.category)}
-                          </p>
-                        </div>
+                        {!iconOnly && (
+                          <div className="w-full">
+                            <h4
+                              className="font-semibold text-slate-100 leading-tight mb-0.5 drop-shadow-sm truncate w-full cursor-pointer"
+                              style={{ fontSize: `${12 * (cardScale / 100)}px` }}
+                            >
+                              <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
+                            </h4>
+                            <p
+                              className="text-slate-400 truncate w-full cursor-pointer"
+                              style={{ fontSize: `${10 * (cardScale / 100)}px` }}
+                            >
+                              {getAppCategoryLabel(app.category)}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </>
                   ) : (
@@ -487,33 +517,49 @@ function AppGridComponent({
                             strokeWidth={1.5}
                           />
                         )}
-                        <div className="flex flex-col justify-center min-w-0 pr-2">
-                          <h4
-                            className="font-medium text-slate-100 truncate cursor-pointer"
-                            style={{ fontSize: `${14 * (cardScale / 100)}px` }}
-                          >
-                            <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
-                          </h4>
-                          <p
-                            className="text-slate-400 truncate cursor-pointer"
-                            style={{ fontSize: `${12 * (cardScale / 100)}px` }}
-                          >
-                            {getAppCategoryLabel(app.category)}
-                          </p>
-                        </div>
+                        {!iconOnly && (
+                          <div className="flex flex-col justify-center min-w-0 pr-2">
+                            <h4
+                              className="font-medium text-slate-100 truncate cursor-pointer"
+                              style={{ fontSize: `${14 * (cardScale / 100)}px` }}
+                            >
+                              <OverflowMarquee className="w-full">{app.name}</OverflowMarquee>
+                            </h4>
+                            <p
+                              className="text-slate-400 truncate cursor-pointer"
+                              style={{ fontSize: `${12 * (cardScale / 100)}px` }}
+                            >
+                              {getAppCategoryLabel(app.category)}
+                            </p>
+                          </div>
+                        )}
                       </div>
-                      <AppBadgeStack
-                        badges={cardBadges}
-                        size={14 * (cardScale / 100)}
-                        className="ml-2 shrink-0 self-start"
-                      />
+                      {!iconOnly && (
+                        <AppBadgeStack
+                          badges={cardBadges}
+                          size={14 * (cardScale / 100)}
+                          className="ml-2 shrink-0 self-start"
+                        />
+                      )}
                     </>
                   )}
                 </CardShell>
               );
-              if (badgeRows.length === 0) return cardNode;
+              if (!iconOnly && badgeRows.length === 0) return cardNode;
               return (
-                <Tooltip key={`app-tooltip-${viewMode}-${scopeKey}-${app.id}`} rows={badgeRows} placement="bottom" delay={350}>
+                <Tooltip
+                  key={`app-tooltip-${viewMode}-${scopeKey}-${app.id}`}
+                  rows={badgeRows}
+                  label={iconOnly ? (
+                    <AppTooltipLabel
+                      name={app.name}
+                      category={getAppCategoryLabel(app.category)}
+                      categoryColor={getAppCategoryColor(app.category)}
+                    />
+                  ) : undefined}
+                  placement="bottom"
+                  delay={iconOnly ? 0 : 350}
+                >
                   {cardNode}
                 </Tooltip>
               );

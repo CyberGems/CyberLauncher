@@ -57,6 +57,7 @@ export const SHORTCUT_SHEET_GROUPS: ShortcutSheetGroup[] = [
       { id: 'new-category', labelKey: 'shortcuts_sheet_item_new_category', chords: ['Ctrl+Shift+N'] },
       { id: 'grid-view', labelKey: 'shortcuts_sheet_item_grid_view', chords: ['Ctrl+G', 'Ctrl+1'] },
       { id: 'list-view', labelKey: 'shortcuts_sheet_item_list_view', chords: ['Ctrl+L', 'Ctrl+2'] },
+      { id: 'icon-only-view', labelKey: 'shortcuts_sheet_toggle_icons', chords: ['Ctrl+I'] },
       { id: 'left-sidebar', labelKey: 'shortcuts_sheet_item_left_sidebar', chords: ['Alt+B'] },
       { id: 'right-sidebar', labelKey: 'shortcuts_sheet_item_right_sidebar', chords: ['Ctrl+B'] },
       { id: 'always-on-top', labelKey: 'shortcuts_sheet_item_always_on_top', chords: ['Alt+P'] },

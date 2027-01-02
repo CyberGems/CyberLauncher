@@ -111,7 +111,7 @@ import { motion, AnimatePresence, Reorder } from 'motion/react';
 import CommandPalette, { type CommandPaletteItem } from './CommandPalette';
 import {
   Terminal, Globe, Lock, MousePointer2, Star,
-  Search, Grid, List as ListIcon, Plus, Clock, History, Settings, Layers,
+  Search, Grid, Grid2X2, List as ListIcon, Plus, Clock, History, Settings, Layers,
   Minus, Square, X, ChevronRight, ChevronDown, ChevronLeft, LayoutGrid, Image as ImageIcon,
   Palette, Wallpaper, Link, Keyboard, PenBox, Pencil, Trash2,
   BatteryMedium, Volume2, Info, Monitor, Upload, Cpu,
@@ -719,6 +719,12 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('app_launcher_view_mode', viewMode);
   }, [viewMode]);
+
+  const [iconOnly, setIconOnly] = useState(() => localStorage.getItem('app_launcher_icon_only') === 'true');
+
+  useEffect(() => {
+    localStorage.setItem('app_launcher_icon_only', String(iconOnly));
+  }, [iconOnly]);
 
   const [appsSortOrder, setAppsSortOrder] = useState<'asc' | 'desc'>(() => {
     const saved = localStorage.getItem('app_launcher_sort_order');
@@ -4461,6 +4467,7 @@ export default function App() {
     setRightSidebarCollapsed(false);
     setSidebarStatsCollapsed(false);
     setViewMode('grid');
+    setIconOnly(false);
     setAppsSortOrder('asc');
     setSearchTypeFilter('all');
     setSearchSortOrder('asc');
@@ -4746,6 +4753,7 @@ export default function App() {
       taskbarAppIds,
       launchHistory,
       viewMode,
+      iconOnly,
       cardScale,
       onboardingCompleted,
       scheduledTasks,
@@ -4816,7 +4824,7 @@ export default function App() {
       URL.revokeObjectURL(url);
     }
   }, [
-    apps, categories, favoriteIds, taskbarAppIds, launchHistory, viewMode, cardScale,
+    apps, categories, favoriteIds, taskbarAppIds, launchHistory, viewMode, iconOnly, cardScale,
     onboardingCompleted, scheduledTasks, bgType, bgImage, customImageUrl, customSlotImage,
     bgGradient, glassIntensity, bgOpacity, surfaceTheme, accentTint, startWithWindows, startMinimized,
     leftSidebarWidth, leftSidebarCollapsed, rightSidebarWidth, rightSidebarCollapsed,
@@ -4871,6 +4879,7 @@ export default function App() {
         }
       }
       if (data.viewMode) setViewMode(data.viewMode);
+      if (typeof s.iconOnly === 'boolean') setIconOnly(s.iconOnly);
       if (data.cardScale !== undefined) setCardScale(data.cardScale);
       if (data.cyberBotSettings) cyberBot.restoreSettings(data.cyberBotSettings);
       if (s.cyberBot) cyberBot.restoreSettings(s.cyberBot);
@@ -6416,6 +6425,12 @@ export default function App() {
         }
       }
 
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !isAnyModalOpen && e.code === 'KeyI') {
+        e.preventDefault();
+        setIconOnly(prev => !prev);
+        return;
+      }
+
       // Title-bar menu, pin and the left rail use a single Alt modifier, the suite convention.
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
         const altKey = e.key.toLowerCase();
@@ -7052,6 +7067,7 @@ export default function App() {
     handleToggleIndexer,
     hideOnBlur,
     hideOnClickDeadSpot,
+    iconOnly,
     hotspotCorners,
     hotspotDelay,
     hotspotsDisableInFullscreen,
@@ -7105,6 +7121,7 @@ export default function App() {
     setHotspotCorners,
     setHotspotDelay,
     setHotspotsDisableInFullscreen,
+    setIconOnly,
     setIndexerSettings,
     setIsAboutOpen,
     setIsFactoryResetModalOpen,
@@ -7209,6 +7226,7 @@ export default function App() {
     handleToggleIndexer,
     hideOnBlur,
     hideOnClickDeadSpot,
+    iconOnly,
     hotspotCorners,
     hotspotDelay,
     hotspotsDisableInFullscreen,
@@ -7261,6 +7279,7 @@ export default function App() {
     setHotspotCorners,
     setHotspotDelay,
     setHotspotsDisableInFullscreen,
+    setIconOnly,
     setIndexerSettings,
     setIsAboutOpen,
     setIsFactoryResetModalOpen,
@@ -8706,106 +8725,132 @@ export default function App() {
                   })()}
               </h3>
               
-              <div className="flex items-center bg-black/30 backdrop-blur-md rounded-lg p-1 border border-white/5">
-                <Tooltip 
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <span>{t('tooltip_view_grid')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+1</kbd>
-                    </span>
-                  } 
-                  placement="bottom"
-                >
-                  <button 
-                    onClick={() => setViewMode('grid')}
-                    aria-pressed={viewMode === 'grid'}
-                    aria-label={`${t('tooltip_view_grid')} (Ctrl+1)`}
-                    aria-keyshortcuts="Control+1"
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewMode === 'grid' ? 'bg-white/10 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center bg-black/30 backdrop-blur-md rounded-lg p-1 border border-white/5">
+                  <Tooltip 
+                    label={
+                      <span className="flex items-center gap-1.5">
+                        <span>{t('tooltip_add_app')}</span>
+                        <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+N</kbd>
+                      </span>
+                    } 
+                    placement="bottom"
                   >
-                    <Grid className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-                <Tooltip 
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <span>{t('tooltip_view_list')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+2</kbd>
-                    </span>
-                  } 
-                  placement="bottom"
-                >
-                  <button 
-                    onClick={() => setViewMode('list')}
-                    aria-pressed={viewMode === 'list'}
-                    aria-label={`${t('tooltip_view_list')} (Ctrl+2)`}
-                    aria-keyshortcuts="Control+2"
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewMode === 'list' ? 'bg-white/10 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+                    <button 
+                      onClick={() => {
+                        setOpenedViaDrop(false);
+                        setEditForm(emptyEditForm(getUncategorizedStorageName()));
+                        setIsResolvingIcon(false);
+                        setIsAddingApp(true);
+                      }}
+                      aria-label={`${t('tooltip_add_app')} (Ctrl+N)`}
+                      aria-keyshortcuts="Control+N"
+                      className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer" 
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label={t('uwp_import_tooltip')} placement="bottom">
+                    <button
+                      type="button"
+                      onClick={openStoreImporter}
+                      aria-label={t('uwp_import_tooltip')}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-colors cursor-pointer"
+                    >
+                      <PackagePlus className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                  <div className="w-px h-4 bg-white/10 mx-2" />
+                  <Tooltip 
+                    label={
+                      <span className="flex items-center gap-1.5">
+                        <span>{t('tooltip_view_grid')}</span>
+                        <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+1</kbd>
+                      </span>
+                    } 
+                    placement="bottom"
                   >
-                    <ListIcon className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-                <Tooltip 
-                  label={appsSortOrder === 'asc' ? t('tooltip_sort_order_asc') : t('tooltip_sort_order_desc')} 
-                  placement="bottom"
-                >
-                  <button 
-                    onClick={() => setAppsSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-                    aria-pressed={appsSortOrder === 'desc'}
-                    aria-label={appsSortOrder === 'asc' ? t('tooltip_sort_order_asc') : t('tooltip_sort_order_desc')}
-                    className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+                    <button 
+                      onClick={() => setViewMode('grid')}
+                      aria-pressed={viewMode === 'grid'}
+                      aria-label={`${t('tooltip_view_grid')} (Ctrl+1)`}
+                      aria-keyshortcuts="Control+1"
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewMode === 'grid' ? 'bg-white/10 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+                    >
+                      <Grid className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip 
+                    label={
+                      <span className="flex items-center gap-1.5">
+                        <span>{t('tooltip_view_list')}</span>
+                        <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+2</kbd>
+                      </span>
+                    } 
+                    placement="bottom"
                   >
-                    {appsSortOrder === 'asc' ? (
-                      <ArrowDownAZ className="w-4 h-4" />
-                    ) : (
-                      <ArrowUpZA className="w-4 h-4" />
-                    )}
-                  </button>
-                </Tooltip>
-                <div className="w-px h-4 bg-white/10 mx-2" />
-                <Tooltip 
-                  label={
-                    <span className="flex items-center gap-1.5">
-                      <span>{t('tooltip_add_app')}</span>
-                      <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+N</kbd>
-                    </span>
-                  } 
-                  placement="bottom"
-                >
-                  <button 
-                    onClick={() => {
-                      setOpenedViaDrop(false);
-                      setEditForm(emptyEditForm(getUncategorizedStorageName()));
-                      setIsResolvingIcon(false);
-                      setIsAddingApp(true);
-                    }}
-                    aria-label={`${t('tooltip_add_app')} (Ctrl+N)`}
-                    aria-keyshortcuts="Control+N"
-                    className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer" 
+                    <button 
+                      onClick={() => setViewMode('list')}
+                      aria-pressed={viewMode === 'list'}
+                      aria-label={`${t('tooltip_view_list')} (Ctrl+2)`}
+                      aria-keyshortcuts="Control+2"
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewMode === 'list' ? 'bg-white/10 text-slate-100' : 'text-slate-400 hover:text-slate-200'}`}
+                    >
+                      <ListIcon className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip 
+                    label={appsSortOrder === 'asc' ? t('tooltip_sort_order_asc') : t('tooltip_sort_order_desc')} 
+                    placement="bottom"
                   >
-                    <Plus className="w-4 h-4" />
-                  </button>
-                </Tooltip>
-                <Tooltip label={t('uwp_import_tooltip')} placement="bottom">
-                  <button
-                    type="button"
-                    onClick={openStoreImporter}
-                    aria-label={t('uwp_import_tooltip')}
-                    className="p-1.5 rounded-md text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-colors cursor-pointer"
+                    <button 
+                      onClick={() => setAppsSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+                      aria-pressed={appsSortOrder === 'desc'}
+                      aria-label={appsSortOrder === 'asc' ? t('tooltip_sort_order_asc') : t('tooltip_sort_order_desc')}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-white/5 transition-colors cursor-pointer"
+                    >
+                      {appsSortOrder === 'asc' ? (
+                        <ArrowDownAZ className="w-4 h-4" />
+                      ) : (
+                        <ArrowUpZA className="w-4 h-4" />
+                      )}
+                    </button>
+                  </Tooltip>
+                </div>
+                <div className="flex items-center bg-black/30 backdrop-blur-md rounded-lg p-1 border border-white/5">
+                  <Tooltip 
+                    label={
+                      <span className="flex items-center gap-1.5">
+                        <span>{t('view_mode_icons')}</span>
+                        <kbd className="px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white/10 text-cyan-300 rounded border border-white/15 shadow-sm">Ctrl+I</kbd>
+                      </span>
+                    } 
+                    placement="bottom"
                   >
-                    <PackagePlus className="w-4 h-4" />
-                  </button>
-                </Tooltip>
+                    <button
+                      type="button"
+                      onClick={() => setIconOnly(prev => !prev)}
+                      aria-pressed={iconOnly}
+                      aria-label={`${t('view_mode_icons')} (Ctrl+I)`}
+                      aria-keyshortcuts="Control+I"
+                      className={`p-1.5 rounded-md transition-colors cursor-pointer ${iconOnly ? 'bg-white/10 text-slate-100' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'}`}
+                    >
+                      <Grid2X2 className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
+                </div>
               </div>
             </div>
 
             <AppGrid
               apps={filteredApps}
               viewMode={viewMode}
+              iconOnly={iconOnly}
               cardScale={cardScale}
               scopeKey={activeCategory}
               t={t}
               getAppCategoryLabel={getAppCategoryLabel}
+              getAppCategoryColor={getAppCategoryColor}
               favoriteIds={favoriteIds}
               brokenAppIds={brokenAppIds}
               launchingAppIds={launchingAppIds}
