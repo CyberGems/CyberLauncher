@@ -21,6 +21,8 @@ function parseArgs(argv) {
   const opts = {
     out: 'test-results/shots',
     langs: ['en', 'es'],
+    transparentFloats: false,
+    only: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -31,13 +33,17 @@ function parseArgs(argv) {
         .map((s) => s.trim().toLowerCase())
         .filter((s) => SUPPORTED_LANGS.includes(s));
     } else if (arg === '--webp' && argv[i + 1]) opts.webp = argv[++i];
+    else if (arg === '--transparent-floats') opts.transparentFloats = true;
+    else if (arg === '--only' && argv[i + 1]) opts.only = argv[++i].trim().toLowerCase();
   }
   if (!opts.langs.length) throw new Error(`No valid languages specified. Supported: ${SUPPORTED_LANGS.join(', ')}`);
   return opts;
 }
 
 /** Published gallery dimensions for the maximized workspace views. */
-export const WEBSITE_PUBLISH = { width: 1920, height: 1043 };
+export const WEBSITE_PUBLISH = { width: 1600, height: 900 };
+/** Exact 1600:856 ratio matching desktop-maximized above the 44px Windows 11 taskbar. */
+const MAXIMIZED_CAPTURE_BOUNDS = { width: 1536, height: 822 };
 /** Transparent float windows composite over the app's own canvas token. */
 const WEBSITE_CANVAS_COLOR = '#070b13';
 const WEBSITE_CANVAS_GRAY = '#09090b';
@@ -88,17 +94,21 @@ async function waitForWindowVisible(app, urlPart, timeoutMs = 10000) {
   }
 }
 
-/** Captures a transparent float window over the app canvas token. */
-async function captureFloatWindow(win, outDir, filename, lang, view, manifest, canvas = WEBSITE_CANVAS_COLOR) {
-  const alphaPath = path.join(outDir, `.alpha-${view}-${lang}.png`);
-  await win.screenshot({ path: alphaPath, omitBackground: true });
-  const sharp = (await import('sharp')).default;
+/** Captures a transparent float window, optionally keeping its alpha channel. */
+async function captureFloatWindow(win, outDir, filename, lang, view, manifest, canvas = WEBSITE_CANVAS_COLOR, transparent = false) {
   const finalPath = path.join(outDir, filename);
-  await sharp(alphaPath).flatten({ background: canvas }).png().toFile(finalPath);
-  fs.rmSync(alphaPath, { force: true });
+  if (transparent) {
+    await win.screenshot({ path: finalPath, omitBackground: true });
+  } else {
+    const alphaPath = path.join(outDir, `.alpha-${view}-${lang}.png`);
+    await win.screenshot({ path: alphaPath, omitBackground: true });
+    const sharp = (await import('sharp')).default;
+    await sharp(alphaPath).flatten({ background: canvas }).png().toFile(finalPath);
+    fs.rmSync(alphaPath, { force: true });
+  }
   const stat = fs.statSync(finalPath);
   manifest.push({ file: filename, lang, view, bytes: stat.size });
-  console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB)`);
+  console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB${transparent ? ', alpha' : ''})`);
 }
 
 /**
@@ -125,7 +135,7 @@ async function readStableBounds(app, fragment) {
   return previous;
 }
 
-async function captureDesktopCompanion(app, outDir, filename, lang, manifest, canvas = WEBSITE_CANVAS_COLOR) {
+async function captureDesktopCompanion(app, outDir, filename, lang, manifest, canvas = WEBSITE_CANVAS_COLOR, transparent = false) {
   const bubblePage = await waitForWindowBy(app, 'cyberbot-desktop.html#bubble', 10000);
   const avatarPage = await waitForWindowBy(app, 'cyberbot-desktop.html#avatar', 10000);
   await bubblePage.waitForLoadState('domcontentloaded');
@@ -181,14 +191,15 @@ async function captureDesktopCompanion(app, outDir, filename, lang, manifest, ca
     top: pixelOffsets[index].top,
   }));
   const finalPath = path.join(outDir, filename);
-  await sharp({ create: { width, height, channels: 4, background: canvas } })
+  const background = transparent ? { r: 0, g: 0, b: 0, alpha: 0 } : canvas;
+  await sharp({ create: { width, height, channels: 4, background } })
     .composite(layers)
     .png()
     .toFile(finalPath);
   for (const layer of layers) fs.rmSync(layer.input, { force: true });
   const stat = fs.statSync(finalPath);
   manifest.push({ file: filename, lang, view: 'cyberbot', bytes: stat.size, width, height });
-  console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB, ${width}x${height})`);
+  console.log(`Captured ${filename} (${Math.round(stat.size / 1024)} KB, ${width}x${height}${transparent ? ', alpha' : ''})`);
 }
 
 async function waitForMainWindow(app) {
@@ -256,9 +267,10 @@ async function assertSettingsGeneralScene(page, lang, locale) {
       pageTitle: panel.querySelector('.settings-page-title')?.textContent?.trim() || '',
       pageDesc: panel.querySelector('.settings-page-desc')?.textContent?.trim() || '',
       searchPlaceholder: search?.getAttribute('placeholder') || '',
-      selectedLanguage: panel.querySelector('#settings-panel-general .settings-choice-group button[aria-pressed="true"]')?.textContent?.trim() || '',
-      visible: panel.getBoundingClientRect().width > 0,
-    };
+    selectedLanguage: panel.querySelector('#settings-panel-general .settings-choice-group button[aria-pressed="true"]')?.textContent?.trim() || '',
+    visible: panel.getBoundingClientRect().width > 0,
+    openTooltips: [...document.querySelectorAll('[role="tooltip"]')].filter((el) => el.getClientRects().length > 0).length,
+  };
   });
   if (!state.ok) throw new Error(`Capture assertion failed: ${state.why}.`);
   const problems = [];
@@ -269,25 +281,58 @@ async function assertSettingsGeneralScene(page, lang, locale) {
   if (state.pageDesc !== locale.tab_general_desc) problems.push(`page description ${JSON.stringify(state.pageDesc)}`);
   if (state.searchPlaceholder !== locale.settings_search_placeholder) problems.push(`search placeholder ${JSON.stringify(state.searchPlaceholder)}`);
   if (state.selectedLanguage !== LANG_LABELS[lang]) problems.push(`selected language ${JSON.stringify(state.selectedLanguage)}`);
+  if (state.openTooltips > 0) problems.push(`${state.openTooltips} hover tooltip(s) are open`);
   if (problems.length) throw new Error(`Capture assertion failed: ${problems.join('; ')}.`);
 }
 
-/**
- * Switches the live surface and waits for the shell attribute (and its
- * first-paint token) to follow. The config file is patched directly: the
- * main process only broadcasts reload-config for external file changes
- * (its own saves are suppressed as self-triggered), so this takes the same
- * path a second instance changing the surface would. Fails loudly when
- * the switch is ignored, so a dark frame can never publish under a Light
- * or Gray name (CyberTray applyLiveSurface pattern).
- */
-async function applyLiveSurface(page, surface, configPath) {
+async function waitForShortcutIcons(page) {
+  const ok = await page.waitForFunction(
+    () => {
+      const imgs = [...document.querySelectorAll('[data-app-card="true"] img')];
+      return imgs.length >= 10 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+    },
+    null,
+    { timeout: 18000 },
+  ).then(() => true).catch(() => false);
+  const stats = await page.evaluate(() => {
+    const imgs = [...document.querySelectorAll('[data-app-card="true"] img')];
+    return { total: imgs.length, loaded: imgs.filter((i) => i.complete && i.naturalWidth > 0).length };
+  });
+  console.log(`waitForShortcutIcons -> ok=${ok} loaded=${stats.loaded}/${stats.total}`);
+  await page.waitForTimeout(800);
+}
+
+async function ensureCyberBotClearOfRail(page) {
+  const sidebarBox = await page.locator('.launcher-right-sidebar').boundingBox();
+  const avatarBox = await page.locator('[data-cyberbot-control]').first().boundingBox();
+  if (sidebarBox && avatarBox) {
+    const startX = avatarBox.x + avatarBox.width / 2;
+    const startY = avatarBox.y + avatarBox.height / 2;
+    const dx = sidebarBox.x - 12 - avatarBox.width / 2 - startX;
+    if (dx < -10) {
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      for (let step = 1; step <= 6; step++) {
+        await page.mouse.move(startX + (dx * step) / 6, startY, { steps: 2 });
+      }
+      await page.mouse.up();
+      await page.waitForTimeout(450);
+    }
+  }
+  await page.mouse.move(12, 12);
+  await page.waitForTimeout(200);
+}
+
+async function applyLiveSurface(page, surface, configPath, cyberBotEnabled = undefined, toggleLabels = null) {
   // The watcher drops file events that land while the app itself is saving,
   // so re-patch a few times instead of trusting a single write.
   let lastError;
   for (let attempt = 0; attempt < 3; attempt++) {
     const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     cfg.surfaceTheme = surface;
+    if (cyberBotEnabled !== undefined) {
+      cfg.cyberBotSettings = { ...(cfg.cyberBotSettings || {}), enabled: cyberBotEnabled };
+    }
     fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), 'utf8');
     try {
       await page.waitForFunction(
@@ -313,6 +358,43 @@ async function applyLiveSurface(page, surface, configPath) {
     'surface twin',
     surface,
   );
+  if (cyberBotEnabled === false) {
+    const hidden = await page.waitForFunction(
+      () => [...document.querySelectorAll('[data-cyberbot-control]')].every((el) => el.getClientRects().length === 0),
+      null,
+      { timeout: 2500 },
+    ).then(() => true).catch(() => false);
+    if (!hidden && toggleLabels?.active) {
+      const btn = page.locator(`button[aria-label="${toggleLabels.active}"]`).first();
+      if (await btn.isVisible().catch(() => false)) {
+        await btn.click();
+        await page.mouse.move(12, 12);
+        await page.waitForFunction(
+          () => [...document.querySelectorAll('[data-cyberbot-control]')].every((el) => el.getClientRects().length === 0),
+          null,
+          { timeout: 4000 },
+        );
+      }
+    }
+  } else if (cyberBotEnabled === true) {
+    const shown = await page.waitForFunction(
+      () => [...document.querySelectorAll('[data-cyberbot-control]')].some((el) => el.getClientRects().length > 0),
+      null,
+      { timeout: 2500 },
+    ).then(() => true).catch(() => false);
+    if (!shown && toggleLabels?.inactive) {
+      const btn = page.locator(`button[aria-label="${toggleLabels.inactive}"]`).first();
+      if (await btn.isVisible().catch(() => false)) {
+        await btn.click();
+        await page.mouse.move(12, 12);
+        await page.waitForFunction(
+          () => [...document.querySelectorAll('[data-cyberbot-control]')].some((el) => el.getClientRects().length > 0),
+          null,
+          { timeout: 4000 },
+        );
+      }
+    }
+  }
   await page.waitForTimeout(400);
 }
 
@@ -326,30 +408,47 @@ async function applyLiveSurface(page, surface, configPath) {
 function seedWorkspaceFor(lang) {
   const es = lang === 'es';
   const L = (en, esText) => (es ? esText : en);
+  // Include "All Items" / "Todos" plus 9 stock categories (4 core + 5 extra).
   const categories = [
+    { id: 'all', name: L('All Items', 'Todos'), color: '#a1a1aa' },
     { id: 'dev', name: L('Development', 'Desarrollo'), color: '#38bdf8' },
     { id: 'design', name: L('Design', 'Diseño'), color: '#ef4444' },
     { id: 'office', name: L('Office', 'Oficina'), color: '#a78bfa' },
     { id: 'utils', name: L('Utilities', 'Utilidades'), color: '#60a5fa' },
+    { id: 'browsers', name: L('Browsers', 'Navegadores'), color: '#f97316' },
+    { id: 'ai', name: L('AI', 'IA'), color: '#34d399' },
+    { id: 'comm', name: L('Communication', 'Comunicación'), color: '#6366f1' },
+    { id: 'ent', name: L('Entertainment', 'Entretenimiento'), color: '#22c55e' },
+    { id: 'gaming', name: L('Gaming', 'Juegos'), color: '#ec4899' },
   ];
+  // 24 real Windows built-ins = 3 full rows x 8 cols in Grid View, every category populated,
+  // and dense alphabetical groups (A, B, C, E) in List View.
   // [name, target, category id, icon, color, usage, favorite, admin]
   const rows = [
+    [L('Color Management', 'Administración del color'), 'colorcpl.exe', 'design', 'Palette', 'text-emerald-400', 2, false],
+    [L('Task Manager', 'Administrador de tareas'), 'taskmgr.exe', 'utils', 'Activity', 'text-emerald-400', 7, true],
+    [L('Installed Apps', 'Aplicaciones instaladas'), 'ms-settings:appsfeatures', 'utils', 'Package', 'text-fuchsia-400', 4, false],
+    [L('Game Bar', 'Barra de juegos'), 'ms-settings:gaming-gamebar', 'gaming', 'Package', 'text-pink-400', 2, false],
+    [L('Notepad', 'Bloc de notas'), 'notepad.exe', 'office', 'FileText', 'text-blue-400', 8, true],
+    [L('Bluetooth & Devices', 'Bluetooth y dispositivos'), 'ms-settings:bluetooth', 'comm', 'Wifi', 'text-indigo-400', 3, false],
+    [L('Search & AI', 'Búsqueda e IA'), 'ms-settings:search', 'ai', 'Cpu', 'text-emerald-400', 3, false],
     [L('Calculator', 'Calculadora'), 'calc.exe', 'utils', 'Calculator', 'text-amber-400', 9, true],
     [L('Settings', 'Configuración'), 'ms-settings:', 'utils', 'Settings', 'text-indigo-400', 6, true],
+    [L('System Configuration', 'Configuración del sistema'), 'msconfig.exe', 'dev', 'Settings', 'text-cyan-400', 3, false],
+    [L('Registry Editor', 'Editor del Registro'), 'regedit.exe', 'dev', 'Cpu', 'text-indigo-400', 2, false, true],
+    [L('Remote Desktop', 'Escritorio remoto'), 'mstsc.exe', 'comm', 'Cpu', 'text-sky-400', 4, false],
     [L('File Explorer', 'Explorador de archivos'), 'explorer.exe', 'utils', 'Folder', 'text-yellow-400', 12, true],
-    [L('Task Manager', 'Administrador de tareas'), 'taskmgr.exe', 'utils', 'Activity', 'text-emerald-400', 7, true],
     [L('System Information', 'Información del sistema'), 'msinfo32.exe', 'utils', 'Cpu', 'text-teal-400', 2, false],
-    [L('Control Panel', 'Panel de control'), 'control.exe', 'utils', 'Package', 'text-purple-400', 3, false],
-    [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'utils', 'Wifi', 'text-teal-400', 5, true],
-    [L('Installed Apps', 'Aplicaciones instaladas'), 'ms-settings:appsfeatures', 'utils', 'Package', 'text-fuchsia-400', 4, false],
-    [L('Windows Update', 'Windows Update'), 'ms-settings:windowsupdate', 'utils', 'Settings', 'text-sky-400', 3, false],
-    [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true, true],
-    [L('Command Prompt', 'Símbolo del sistema'), 'cmd.exe', 'dev', 'TerminalSquare', 'text-sky-400', 5, false, true],
-    [L('Resource Monitor', 'Monitor de recursos'), 'resmon.exe', 'dev', 'Activity', 'text-rose-400', 2, false],
-    [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, true],
-    [L('Character Map', 'Mapa de caracteres'), 'charmap.exe', 'design', 'Palette', 'text-violet-400', 1, false],
     [L('Magnifier', 'Lupa'), 'magnify.exe', 'design', 'Package', 'text-orange-400', 1, false],
-    [L('Notepad', 'Bloc de notas'), 'notepad.exe', 'office', 'FileText', 'text-blue-400', 8, true],
+    [L('Character Map', 'Mapa de caracteres'), 'charmap.exe', 'office', 'Palette', 'text-violet-400', 1, false],
+    [L('Resource Monitor', 'Monitor de recursos'), 'resmon.exe', 'dev', 'Activity', 'text-rose-400', 2, false],
+    [L('Media & Sound', 'Multimedia y sonido'), 'ms-settings:sound', 'ent', 'Activity', 'text-emerald-400', 3, false],
+    [L('Default Browser', 'Navegador predeterminado'), 'ms-settings:defaultapps', 'browsers', 'Settings', 'text-orange-400', 4, false],
+    [L('Paint', 'Paint'), 'mspaint.exe', 'design', 'Palette', 'text-pink-400', 4, true],
+    [L('Control Panel', 'Panel de control'), 'control.exe', 'utils', 'Package', 'text-purple-400', 3, false],
+    [L('PowerShell', 'PowerShell'), 'powershell.exe', 'dev', 'Terminal', 'text-cyan-400', 11, true, true],
+    [L('Snipping Tool', 'Recortes'), 'snippingtool.exe', 'design', 'Palette', 'text-rose-400', 3, false],
+    [L('Network & Wi-Fi', 'Red y Wi-Fi'), 'ms-settings:network', 'browsers', 'Wifi', 'text-teal-400', 5, true],
   ];
   const apps = rows.map(([name, path, categoryId, icon, color, usage, isFav, isAdmin], index) => ({
     id: 2001 + index,
@@ -389,7 +488,7 @@ function seedHistoryFor(apps) {
 }
 
 /** Hero scene contract shared by the Default capture and its surface twins. */
-function launcherSceneCheck(closeLabel) {
+function launcherSceneCheck({ closeLabel, expectCyberBot = true }) {
   const categories = document.querySelector('[data-categories-scroll="true"]');
   const cards = document.querySelectorAll('[data-app-card="true"]').length;
   const recentsBox = document.querySelector('[class~="group/recents"]');
@@ -398,6 +497,8 @@ function launcherSceneCheck(closeLabel) {
   const recents = document.querySelectorAll('[class~="group/recents"] button[data-access-marquee-card="true"]').length;
   const mostused = document.querySelectorAll('[class~="group/mostused"] button[data-access-marquee-card="true"]').length;
   if (!categories) return { ok: false, why: 'the categories sidebar is missing' };
+  const catButtons = categories.querySelectorAll('button').length;
+  if (catButtons < 10) return { ok: false, why: `expected All Items plus 9 categories (>=10 rows), found ${catButtons}` };
   if (cards < 1) return { ok: false, why: 'no shortcut card is rendered' };
   if (!recentsBox || !mostusedBox) return { ok: false, why: 'the recents or most-used panel is missing' };
   if (recents < 1) return { ok: false, why: 'the most-recent panel is empty' };
@@ -410,6 +511,19 @@ function launcherSceneCheck(closeLabel) {
   if (bubbleClose && bubbleClose.getClientRects().length > 0) {
     return { ok: false, why: 'the CyberBot speech bubble overlaps the capture' };
   }
+  const visibleBot = [...document.querySelectorAll('[data-cyberbot-control]')].find((el) => el.getClientRects().length > 0);
+  if (!expectCyberBot && visibleBot) {
+    return { ok: false, why: 'CyberBot must be hidden on Light-surface captures' };
+  }
+  if (expectCyberBot) {
+    if (!visibleBot) return { ok: false, why: 'CyberBot avatar is missing' };
+    const rail = document.querySelector('.launcher-right-sidebar')?.getBoundingClientRect();
+    if (rail && visibleBot.getBoundingClientRect().right > rail.left) {
+      return { ok: false, why: 'CyberBot avatar overlaps the right sidebar' };
+    }
+  }
+  const tooltips = [...document.querySelectorAll('[role="tooltip"]')].filter((el) => el.getClientRects().length > 0).length;
+  if (tooltips > 0) return { ok: false, why: `${tooltips} hover tooltip(s) are open` };
   const dialog = [...document.querySelectorAll('[role="dialog"]')].find((el) => el.getClientRects().length > 0);
   if (dialog) return { ok: false, why: 'an overlay dialog is open over the capture' };
   return { ok: true };
@@ -461,7 +575,7 @@ async function clickWithoutPointer(locator) {
   await locator.evaluate((el) => el.click()).catch(() => {});
 }
 
-async function captureLang(lang, outDir, manifest, webpOut) {
+async function captureLang(lang, outDir, manifest, webpOut, transparentFloats = false, onlyView = null) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), `cyberlauncher-shots-${lang}-`));
   let app;
 
@@ -475,10 +589,8 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     });
 
     let page = await waitForMainWindow(app);
-    // Publish size comes from the maximized window (CyberTray pattern): the
-    // three-column workspace is unreadable when squeezed into 1280px, and a
-    // maximized capture matches WEBSITE_PUBLISH with no aspect distortion.
-    await configureBounds(app, 1920, 1080);
+    // Match desktop-maximized work-area ratio (1600:856 above the 44px taskbar).
+    await configureBounds(app, MAXIMIZED_CAPTURE_BOUNDS.width, MAXIMIZED_CAPTURE_BOUNDS.height);
 
     // 1. Onboarding in target language.
     const onboarding = page.locator('[role="dialog"][aria-labelledby="onboarding-title"]');
@@ -544,14 +656,18 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       env,
     });
     page = await waitForMainWindow(app);
-    await configureBounds(app, 1920, 1080);
+    await configureBounds(app, MAXIMIZED_CAPTURE_BOUNDS.width, MAXIMIZED_CAPTURE_BOUNDS.height);
     await page.locator('[data-app-card="true"]').first().waitFor({ state: 'visible', timeout: 10000 });
-    await page.waitForTimeout(450);
+    await waitForShortcutIcons(page);
     // Dismiss any CyberBot speech bubble (greeting or a low-disk system alert
     // on the capture machine) so it never overlaps the featured capture.
     const earlyLocale = JSON.parse(
       fs.readFileSync(path.join(import.meta.dirname, '..', 'shared', 'i18n', 'locales', `${lang}.json`), 'utf8'),
     );
+    const botToggleLabels = {
+      active: earlyLocale.cyberbot_toggle_active,
+      inactive: earlyLocale.cyberbot_toggle_inactive,
+    };
     await dismissCyberBotMessages(page, earlyLocale.cyberbot_close_message);
 
     // The bubble's close button lives inside the avatar control, so its click
@@ -561,87 +677,137 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // Place the avatar left of the right column for the capture, the way a
     // user drags it out of the way. The offset lives for this session only,
     // so the app keeps its normal anchor after the capture profile closes.
-    const sidebarBox = await page.locator('.launcher-right-sidebar').boundingBox();
-    const avatarBox = await page.locator('[data-cyberbot-control]').first().boundingBox();
-    if (sidebarBox && avatarBox) {
-      const startX = avatarBox.x + avatarBox.width / 2;
-      const startY = avatarBox.y + avatarBox.height / 2;
-      const dx = sidebarBox.x - 12 - avatarBox.width / 2 - startX;
-      if (dx < -10) {
-        await page.mouse.move(startX, startY);
-        await page.mouse.down();
-        for (let step = 1; step <= 6; step++) {
-          await page.mouse.move(startX + (dx * step) / 6, startY, { steps: 2 });
-        }
-        await page.mouse.up();
-        await page.waitForTimeout(450);
-      }
-    }
-    const avatarClearsRail = await page.evaluate(() => {
-      const avatar = document.querySelector('[data-cyberbot-control]')?.getBoundingClientRect();
-      const rail = document.querySelector('.launcher-right-sidebar')?.getBoundingClientRect();
-      return !!(avatar && rail && avatar.right <= rail.left);
-    });
-    if (!avatarClearsRail) {
-      throw new Error('Capture assertion failed: the CyberBot avatar still overlaps the right sidebar after the drag.');
-    }
+    await ensureCyberBotClearOfRail(page);
 
     // The featured composition must show the categories sidebar, shortcut
     // cards, populated recents and most-used panels and the taskbar floor.
-    await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
-    await capture(page, outDir, `launcher-${lang}.png`, { lang, view: 'launcher' }, manifest);
+    await configureBounds(app, MAXIMIZED_CAPTURE_BOUNDS.width, MAXIMIZED_CAPTURE_BOUNDS.height);
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(250);
+    if (onlyView !== 'terminal') {
+      await assertScene(page, launcherSceneCheck, 'launcher scene', { closeLabel: earlyLocale.cyberbot_close_message, expectCyberBot: true });
+      await capture(page, outDir, `launcher-${lang}.png`, { lang, view: 'launcher' }, manifest);
 
-    // Keyboard shortcuts sheet in every surface; the Default shot is the wiki
-    // illustration. Verify the localized title, search placeholder and groups
-    // before saving pixels.
-    const captureShortcutsSheet = async (surface) => {
-      await page.keyboard.press('Control+/');
-      const shortcutsSheet = page.locator(
-        '[role="dialog"][aria-modal="true"][data-cyberbot-obstacle="center"]',
-      );
-      await shortcutsSheet.waitFor({ state: 'visible', timeout: 8000 });
-      const shortcutsTitle = (await shortcutsSheet.locator('h2').first().textContent())?.trim();
-      if (shortcutsTitle !== earlyLocale.shortcuts_sheet_title) {
-        throw new Error(
-          `Shortcuts sheet title failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_title}", got "${shortcutsTitle}"`,
-        );
-      }
-      const searchPlaceholder = await shortcutsSheet
-        .locator('input[type="search"]')
-        .getAttribute('placeholder');
-      if (searchPlaceholder !== earlyLocale.shortcuts_sheet_search_placeholder) {
-        throw new Error(
-          `Shortcuts search placeholder failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_search_placeholder}", got "${searchPlaceholder}"`,
-        );
-      }
-      const shortcutGroups = await shortcutsSheet.locator('section').count();
-      if (shortcutGroups < 5) {
-        throw new Error(`Shortcuts sheet shows only ${shortcutGroups} groups for ${lang} (${surface})`);
-      }
-      await capture(
+      // Log raw dimensions so staging knows the exact aspect ratio before desktop-maximized framing.
+      const sharpCheck = (await import('sharp')).default;
+      const launcherMeta = await sharpCheck(path.join(outDir, `launcher-${lang}.png`)).metadata();
+      console.log(`launcher-${lang}.png raw size: ${launcherMeta.width}x${launcherMeta.height} (ratio ${(launcherMeta.width / launcherMeta.height).toFixed(4)})`);
+
+      // List view capture (Ctrl+2) with Favorites collapsed for maximum panel density.
+      const favToggle = page.locator('button', { hasText: earlyLocale.title_favorites }).first();
+      await favToggle.click();
+      await page.locator('[data-cl-drop="favorites"]').waitFor({ state: 'hidden', timeout: 5000 });
+      const listBtn = page.locator('button[aria-keyshortcuts="Control+2"]').first();
+      const gridBtn = page.locator('button[aria-keyshortcuts="Control+1"]').first();
+      await listBtn.click();
+      await page.locator('button[aria-keyshortcuts="Control+2"][aria-pressed="true"]').waitFor({ state: 'visible', timeout: 5000 });
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        window.dispatchEvent(new Event('cyber-hide-tooltips'));
+      });
+      await page.mouse.move(12, 12);
+      await page.waitForTimeout(350);
+      await assertScene(
         page,
-        outDir,
-        `shortcuts-modal-${lang}-${surface}.png`,
-        { lang, surface, view: 'shortcuts-modal' },
-        manifest,
+        ({ closeLabel }) => {
+          const activeList = document.querySelector('button[aria-keyshortcuts="Control+2"]')?.getAttribute('aria-pressed') === 'true';
+          if (!activeList) return { ok: false, why: 'list view toggle is not active' };
+          const favGrid = document.querySelector('[data-cl-drop="favorites"]');
+          if (favGrid && favGrid.getClientRects().length > 0) {
+            return { ok: false, why: 'favorites section must be collapsed in list view' };
+          }
+          const cards = document.querySelectorAll('[data-app-card="true"]').length;
+          if (cards < 12) return { ok: false, why: `expected >= 12 list rows visible, found ${cards}` };
+          const visibleBot = [...document.querySelectorAll('[data-cyberbot-control]')].find((el) => el.getClientRects().length > 0);
+          if (!visibleBot) return { ok: false, why: 'CyberBot avatar is missing in list view' };
+          const rail = document.querySelector('.launcher-right-sidebar')?.getBoundingClientRect();
+          if (rail && visibleBot.getBoundingClientRect().right > rail.left) {
+            return { ok: false, why: 'CyberBot avatar overlaps the right sidebar in list view' };
+          }
+          const bubbleClose = document.querySelector(`button[aria-label="${closeLabel}"]`);
+          if (bubbleClose && bubbleClose.getClientRects().length > 0) {
+            return { ok: false, why: 'the CyberBot speech bubble overlaps list view' };
+          }
+          const tooltips = [...document.querySelectorAll('[role="tooltip"]')].filter((el) => el.getClientRects().length > 0).length;
+          if (tooltips > 0) return { ok: false, why: `${tooltips} hover tooltip(s) are open in list view` };
+          const dialog = [...document.querySelectorAll('[role="dialog"]')].find((el) => el.getClientRects().length > 0);
+          if (dialog) return { ok: false, why: 'an overlay dialog is open over list view' };
+          return { ok: true };
+        },
+        'list view scene',
+        { closeLabel: earlyLocale.cyberbot_close_message },
       );
-      await page.keyboard.press('Escape');
-      await shortcutsSheet.waitFor({ state: 'hidden', timeout: 5000 });
-    };
-    await captureShortcutsSheet('default');
+      await capture(page, outDir, `list-view-${lang}.png`, { lang, view: 'list-view' }, manifest);
+      await gridBtn.click();
+      await page.locator('button[aria-keyshortcuts="Control+1"][aria-pressed="true"]').waitFor({ state: 'visible', timeout: 5000 });
+      await favToggle.click();
+      await page.locator('[data-cl-drop="favorites"]').waitFor({ state: 'visible', timeout: 5000 });
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        window.dispatchEvent(new Event('cyber-hide-tooltips'));
+      });
+      await page.mouse.move(12, 12);
+      await page.waitForTimeout(350);
 
-    // Surface twins of the hero in the same session and scene (the website
-    // featured diagonal splits main/main-light): switch live, re-assert the
-    // scene, capture, then return to Default for every later shot.
-    for (const surface of ['light', 'gray']) {
-      await applyLiveSurface(page, surface, configPath);
-      await dismissCyberBotMessages(page, earlyLocale.cyberbot_close_message);
-      await closeOverlayIfOpen(page);
-      await assertScene(page, launcherSceneCheck, 'launcher scene', earlyLocale.cyberbot_close_message);
-      await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
-      await captureShortcutsSheet(surface);
+      // Keyboard shortcuts sheet in every surface; the Default shot is the wiki
+      // illustration. Verify the localized title, search placeholder and groups
+      // before saving pixels.
+      const captureShortcutsSheet = async (surface) => {
+        await page.keyboard.press('Control+/');
+        const shortcutsSheet = page.locator(
+          '[role="dialog"][aria-modal="true"][data-cyberbot-obstacle="center"]',
+        );
+        await shortcutsSheet.waitFor({ state: 'visible', timeout: 8000 });
+        const shortcutsTitle = (await shortcutsSheet.locator('h2').first().textContent())?.trim();
+        if (shortcutsTitle !== earlyLocale.shortcuts_sheet_title) {
+          throw new Error(
+            `Shortcuts sheet title failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_title}", got "${shortcutsTitle}"`,
+          );
+        }
+        const searchPlaceholder = await shortcutsSheet
+          .locator('input[type="search"]')
+          .getAttribute('placeholder');
+        if (searchPlaceholder !== earlyLocale.shortcuts_sheet_search_placeholder) {
+          throw new Error(
+            `Shortcuts search placeholder failed for ${lang}: expected "${earlyLocale.shortcuts_sheet_search_placeholder}", got "${searchPlaceholder}"`,
+          );
+        }
+        const shortcutGroups = await shortcutsSheet.locator('section').count();
+        if (shortcutGroups < 5) {
+          throw new Error(`Shortcuts sheet shows only ${shortcutGroups} groups for ${lang} (${surface})`);
+        }
+        await capture(
+          page,
+          outDir,
+          `shortcuts-modal-${lang}-${surface}.png`,
+          { lang, surface, view: 'shortcuts-modal' },
+          manifest,
+        );
+        await page.keyboard.press('Escape');
+        await shortcutsSheet.waitFor({ state: 'hidden', timeout: 5000 });
+      };
+      await captureShortcutsSheet('default');
+
+      // Surface twins of the hero in the same session and scene: hide CyberBot on
+      // Light surface per suite maintainer instruction until Light contrast is updated.
+      for (const surface of ['light', 'gray']) {
+        const expectCyberBot = surface !== 'light';
+        await applyLiveSurface(page, surface, configPath, expectCyberBot, botToggleLabels);
+        await dismissCyberBotMessages(page, earlyLocale.cyberbot_close_message);
+        await closeOverlayIfOpen(page);
+        if (expectCyberBot) await ensureCyberBotClearOfRail(page);
+        await page.evaluate(() => {
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          window.dispatchEvent(new Event('cyber-hide-tooltips'));
+        });
+        await page.mouse.move(12, 12);
+        await page.waitForTimeout(250);
+        await assertScene(page, launcherSceneCheck, 'launcher scene', { closeLabel: earlyLocale.cyberbot_close_message, expectCyberBot });
+        await capture(page, outDir, `launcher-${surface}-${lang}.png`, { lang, view: `main-${surface}` }, manifest);
+        await captureShortcutsSheet(surface);
+      }
+      await applyLiveSurface(page, 'default', configPath, true, botToggleLabels);
     }
-    await applyLiveSurface(page, 'default', configPath);
 
     // 2. Secondary gallery views: Cyber Terminal and the system/storage HUDs,
     // driven through the app's own controls (hotkey and header badges).
@@ -673,31 +839,50 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await page.evaluate(() => {
       document.querySelector('[data-cyber-terminal] .xterm-helper-textarea')?.focus();
     });
-    // Move off the home path first, then Clear-Host so no prompt line exposes
-    // the capture machine's profile path (SUITE-CAPTURES).
-    await page.keyboard.type('cd C:\\');
+    // Move into the repo root (unless it contains a private Users\<name> path),
+    // then Clear-Host so no prompt line exposes the capture machine's profile.
+    const repoRoot = path.resolve(import.meta.dirname, '..');
+    const safeCwd = /Users\\[^\\\s]+/i.test(repoRoot) ? 'C:\\' : repoRoot;
+    await page.keyboard.type(`cd "${safeCwd}"`);
     await page.keyboard.press('Enter');
     await page.waitForFunction(
-      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('PS C:\\>'),
-      null,
-      { timeout: 10000 },
+      (cwd) => (document.querySelector('[data-cyber-terminal]')?.textContent ?? '').toLowerCase().includes(`ps ${cwd.toLowerCase()}>`),
+      safeCwd,
+      { timeout: 15000 },
     );
     await page.keyboard.type('Clear-Host');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(300);
-    await page.keyboard.type('Get-Date -Format "yyyy-MM-dd HH:mm"; 1..3 | ForEach-Object { "step {0} ok" -f $_ }');
+    await page.waitForTimeout(500);
+    await page.keyboard.type('git log -n 4 --oneline');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(800);
+    await page.keyboard.type('npm run test:assets');
     await page.keyboard.press('Enter');
     await page.waitForFunction(
-      () => document.querySelector('[data-cyber-terminal]')?.textContent?.includes('step 3 ok'),
+      () => {
+        const text = document.querySelector('[data-cyber-terminal]')?.textContent ?? '';
+        return text.includes('pass 5') && text.includes('fail 0');
+      },
+      null,
+      { timeout: 25000 },
+    );
+    await page.keyboard.type('node -v; git status -sb | Select-Object -First 1');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () => (document.querySelector('[data-cyber-terminal]')?.textContent ?? '').includes('## '),
       null,
       { timeout: 10000 },
     );
+    await page.waitForTimeout(300);
     await assertScene(
       page,
       () => {
         const text = document.querySelector('[data-cyber-terminal]')?.textContent ?? '';
-        if (!text.includes('step 3 ok')) return { ok: false, why: 'the terminal command output is missing' };
-        if (/Users\\[^\\\s]+/.test(text)) return { ok: false, why: 'a private home path is visible in the terminal' };
+        if (!text.includes('pass 5') || !text.includes('fail 0')) {
+          return { ok: false, why: 'the npm run test:assets summary is missing' };
+        }
+        if (!text.includes('## ')) return { ok: false, why: 'the git status branch header is missing' };
+        if (/Users\\[^\\\s]+/i.test(text)) return { ok: false, why: 'a private home path is visible in the terminal' };
         return { ok: true };
       },
       'terminal scene',
@@ -706,7 +891,9 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     // the app's own parked state so the capture never shows the avatar.
     await page.waitForSelector('[data-cyberbot-context-parked="true"]', { state: 'attached', timeout: 8000 });
     await dismissToast();
+    await page.mouse.move(12, 12);
     await capture(page, outDir, `terminal-${lang}.png`, { lang, view: 'terminal' }, manifest);
+    if (onlyView === 'terminal') return;
     // The close hotkey is captured inside the container, so refocus it after
     // the bubble dismissal moved focus to the close button.
     await page.locator('[data-cyber-terminal]').click();
@@ -721,6 +908,8 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await page.getByText(title, { exact: true }).first().waitFor({ state: 'visible', timeout: 8000 });
       await page.waitForTimeout(600);
       await dismissToast();
+      await page.mouse.move(12, 12);
+      await page.waitForTimeout(200);
       await capture(page, outDir, filename, { lang, view: filename.split('-')[0] }, manifest);
       // Close the drawer through its own header button; the HUDs have no
       // scrim, and the bubble close shares the tooltip label only nowhere.
@@ -739,6 +928,8 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await settingsPanel.waitFor({ state: 'visible', timeout: 10000 });
     await settingsPanel.locator('[role="tab"][aria-selected="true"]').waitFor({ state: 'visible' });
     await dismissToast();
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(250);
     await assertSettingsGeneralScene(page, lang, locale);
     await capture(page, outDir, `settings-general-${lang}.png`, { lang, view: 'settings-general' }, manifest);
 
@@ -792,7 +983,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
     await app.evaluate(() => globalThis.__cyberLauncherShots?.openCompanionSearch());
     // openSearch expands the session: the avatar window also loads the page,
     // so wait for both windows (hash #bubble and #avatar) and composite them.
-    await captureDesktopCompanion(app, outDir, `cyberbot-${lang}.png`, lang, manifest);
+    await captureDesktopCompanion(app, outDir, `cyberbot-${lang}.png`, lang, manifest, WEBSITE_CANVAS_COLOR, transparentFloats);
     await app.evaluate(() => globalThis.__cyberLauncherShots?.toggleCompanion());
     await app.evaluate(() => globalThis.__cyberLauncherShots?.showLauncher());
     await page.waitForTimeout(400);
@@ -828,7 +1019,22 @@ async function captureLang(lang, outDir, manifest, webpOut) {
         await trayPage.hover('[data-flyout-trigger]').catch(() => {});
       });
       await trayPage.waitForSelector('#flyoutRecents:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
+      // Match installed release chrome: hide the dev-only header badge in published captures.
+      await trayPage.evaluate(() => {
+        document.querySelectorAll('.head-dev').forEach((el) => el.remove());
+      });
       await trayPage.waitForTimeout(450);
+      const stillOpen = await trayPage
+        .evaluate(() => {
+          const el = document.getElementById('flyoutRecents');
+          return !!el && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0;
+        })
+        .catch(() => false);
+      if (!stillOpen) {
+        await trayPage.hover('[data-flyout-trigger="recents"]');
+        await trayPage.waitForSelector('#flyoutRecents:not([aria-hidden="true"])', { state: 'visible', timeout: 5000 });
+        await trayPage.waitForTimeout(450);
+      }
       // SUITE-CAPTURES: the flyout must sit aligned with the row that opened
       // it (clamped inside its slot), never floating at the card edge. Measured
       // on the same basis the app positions with: its inline top and offsetHeight.
@@ -846,7 +1052,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       if (!alignment || alignment.actual === null || Math.abs(alignment.actual - alignment.expected) > 2) {
         throw new Error(`Capture assertion failed: tray flyout is not aligned with its trigger row (top ${alignment?.actual}px, expected ${alignment?.expected}px).`);
       }
-      await captureFloatWindow(trayPage, outDir, filename, lang, view, manifest, canvas);
+      await captureFloatWindow(trayPage, outDir, filename, lang, view, manifest, canvas, transparentFloats);
       await app.evaluate(() => globalThis.__cyberLauncherShots?.hideTrayMenu());
       await page.waitForTimeout(300);
     };
@@ -865,6 +1071,7 @@ async function captureLang(lang, outDir, manifest, webpOut) {
       await exportWebsiteWebp(outDir, webpOut, lang, 'main', `launcher-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'main-light', `launcher-light-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'main-gray', `launcher-gray-${lang}.png`);
+      await exportWebsiteWebp(outDir, webpOut, lang, 'list-view', `list-view-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'terminal', `terminal-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'system', `system-${lang}.png`);
       await exportWebsiteWebp(outDir, webpOut, lang, 'storage', `storage-${lang}.png`);
@@ -888,7 +1095,7 @@ async function main() {
   const manifest = [];
   const webpOut = opts.webp ? path.resolve(process.cwd(), opts.webp) : null;
   for (const lang of opts.langs) {
-    await captureLang(lang, outDir, manifest, webpOut);
+    await captureLang(lang, outDir, manifest, webpOut, opts.transparentFloats, opts.only);
   }
 
   fs.writeFileSync(

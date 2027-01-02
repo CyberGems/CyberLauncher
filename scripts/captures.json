@@ -1,0 +1,663 @@
+{
+  "schemaVersion": 1,
+  "app": "CyberLauncher",
+  "slug": "cyberlauncher",
+  "harness": {
+    "stack": "Electron · React · TypeScript",
+    "publishMode": "publish-helper",
+    "defaultCommand": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+    "profileIsolation": "Isolated throwaway CYBERLAUNCHER_USER_DATA_DIR temp directory passed to Electron via Playwright _electron.launch before app.requestSingleInstanceLock(); deleted in finally and never touches %APPDATA%.",
+    "backdrop": {
+      "default": "#070b13",
+      "gray": "#09090b",
+      "light": "#eef1f6"
+    },
+    "technicalNotes": [
+      "Workspace, terminal, HUD, and settings views resize to 1536x822 so their aspect ratio matches desktop-maximized (1600x856 above the 44px Windows 11 taskbar) with zero cropping.",
+      "Raw unframed main-{lang}.png in docs/screenshots/ feeds both the README and scripts/captures.mjs featured (preset: maximized).",
+      "Floating desktop CyberBot and tray menu captures run with --transparent-floats (omitBackground: true) and stage onto suite wallpapers with the Windows 11 taskbar via desktop-floating."
+    ]
+  },
+  "learned": [
+    {
+      "id": "CYBERLAUNCHER_NO_CYBERBOT_ON_LIGHT",
+      "date": "2026-12-31",
+      "scope": "main-light",
+      "rule": "Hide CyberBot (cyberBotSettings.enabled = false) in all Light-surface captures until Light-theme contrast for the CyberBot avatar is redesigned; keep CyberBot visible on Default and Gray surfaces.",
+      "reason": "Carlos explicitly requested hiding CyberBot in Light-theme captures while better contrast over light backgrounds is designed.",
+      "enforcedBy": "scripts/capture-shots.mjs applyLiveSurface + launcherSceneCheck"
+    },
+    {
+      "id": "CYBERLAUNCHER_SETTLED_ICONS_AND_NO_TOOLTIPS",
+      "date": "2026-12-31",
+      "scope": "all",
+      "rule": "Wait for seeded shortcut icons to finish loading before the first hero capture, park pointer at (12, 12) before capturing Settings/HUD/Terminal views, and assert zero open hover tooltips.",
+      "reason": "Prevents missing shortcut icons between surface twins and stray hover tooltips (such as 'Cerrar' on the Settings close button).",
+      "enforcedBy": "scripts/capture-shots.mjs waitForShortcutIcons + assertSettingsGeneralScene + launcherSceneCheck"
+    },
+    {
+      "id": "CYBERLAUNCHER_TRANSPARENT_FLOATS_ON_DESKTOP",
+      "date": "2026-12-31",
+      "scope": "cyberbot,tray-menu,tray-menu-light,tray-menu-gray",
+      "rule": "Capture floating desktop CyberBot and tray menu scenes with transparent alpha (omitBackground: true) and stage over suite wallpapers with Windows 11 taskbar via desktop-floating (never flattened on solid rectangles).",
+      "reason": "Matches the Stardock-inspired desktop framing standard and avoids stark dark or pale boxes floating in the gallery.",
+      "enforcedBy": "scripts/capture-shots.mjs --transparent-floats + captures.mjs stage"
+    },
+    {
+      "id": "CYBERLAUNCHER_TRAY_FIXED_RIGHT_FLYOUT",
+      "date": "2026-12-31",
+      "scope": "tray-menu,tray-menu-light,tray-menu-gray",
+      "rule": "Keep the suite-wide fixed tray orientation: main card left, Quick Launch flyout right, aligned vertically with its trigger row.",
+      "reason": "Maintains visual consistency across languages and suite tray captures (SUITE-CAPTURES).",
+      "enforcedBy": "electron/main.ts CYBERLAUNCHER_SHOTS_HOOK + scripts/capture-shots.mjs captureTrayScene alignment assertion"
+    },
+    {
+      "id": "CYBERLAUNCHER_NO_DEV_BADGE_IN_TRAY",
+      "date": "2026-12-31",
+      "scope": "tray-menu,tray-menu-light,tray-menu-gray",
+      "rule": "Hide the dev-only .head-dev header badge in tray menu captures so screenshots match the installed release build.",
+      "reason": "Previously established in CyberPaste and CyberManager tray captures: release builds do not show the Dev badge.",
+      "enforcedBy": "scripts/capture-shots.mjs captureTrayScene"
+    },
+    {
+      "id": "CYBERLAUNCHER_THREE_ROWS_GRID_SEED",
+      "date": "2027-01-01",
+      "scope": "main,main-light,main-gray,list-view",
+      "rule": "Seed 24 localized Windows built-in shortcuts (3 full rows of 8 cards at 1536x822) across the 9 categories so the main grid stays visually balanced without excessive empty space below the cards.",
+      "reason": "Carlos requested 3 rows of shortcuts in the normal grid view instead of 2 rows.",
+      "enforcedBy": "scripts/capture-shots.mjs seedWorkspaceFor"
+    },
+    {
+      "id": "CYBERLAUNCHER_ALL_CATEGORY_AND_NINE_GROUPS",
+      "date": "2027-01-02",
+      "scope": "main,main-light,main-gray,list-view",
+      "rule": "Include the 'All Items' / 'Todos' category entry plus 9 colorful populated categories (dev, design, office, utils, browsers, ai, comm, ent, gaming) in the left sidebar.",
+      "reason": "Carlos noticed 'Todos' was missing and asked for 5 additional example categories in the sidebar.",
+      "enforcedBy": "scripts/capture-shots.mjs seedWorkspaceFor + launcherSceneCheck"
+    },
+    {
+      "id": "CYBERLAUNCHER_LIST_VIEW_COLLAPSED_FAVORITES",
+      "date": "2027-01-02",
+      "scope": "list-view",
+      "rule": "Collapse the Favorites section before capturing List View so the dense alphabetical shortcut rows fill the entire center pane.",
+      "reason": "Carlos requested collapsed Favorites and a full shortcut panel in List View.",
+      "enforcedBy": "scripts/capture-shots.mjs list-view capture"
+    },
+    {
+      "id": "CYBERLAUNCHER_EXACT_MAXIMIZED_RATIO_NO_BOTTOM_CROP",
+      "date": "2027-01-02",
+      "scope": "main,main-light,main-gray,list-view,terminal,system,storage,settings",
+      "rule": "Pre-fit desktop-maximized raw captures to exact 1600x856 (fit: 'fill', lanczos3) before desktop-stage.html so object-fit: cover never crops CyberLauncher's bottom taskbar padding above the 44px Windows 11 taskbar.",
+      "reason": "Raw maximized captures at 125% DPI are 1920x1043 (1.8408 ratio), causing desktop-maximized (1600x856, 1.8692 ratio) to crop ~13px off the bottom edge and clip the taskbar.",
+      "enforcedBy": "staging pipeline before captures.mjs stage"
+    },
+    {
+      "id": "CYBERLAUNCHER_CYBERBOT_BRIGHT_WALLPAPER",
+      "date": "2027-01-02",
+      "scope": "cyberbot,tray-menu-light",
+      "rule": "Swap wallpapers so floating dark CyberBot stages over sunlit landscape-coast (strong contrast for the dark glowing avatar) and Light tray-menu-light stages over wave-bloom.",
+      "reason": "Carlos noted CyberBot still blended into wave-bloom and requested swapping its wallpaper with tray-menu-light's sea horizon.",
+      "enforcedBy": "scripts/captures.json views.cyberbot.framing.wallpaper + views.tray-menu-light.framing.wallpaper"
+    },
+    {
+      "id": "CYBERLAUNCHER_TERMINAL_REAL_WORKFLOW",
+      "date": "2027-01-02",
+      "scope": "terminal",
+      "rule": "Run a realistic CyberLauncher repo workflow in Cyber Terminal (git log, npm run test:assets, node -v, git status -sb) with zero Users\\<name> paths so the terminal looks actively used instead of nearly empty.",
+      "reason": "Carlos requested simulating more real work inside the Cyber Terminal capture instead of the minimal 3-line step loop.",
+      "enforcedBy": "scripts/capture-shots.mjs terminal capture block"
+    }
+  ],
+  "views": {
+    "main": {
+      "label": {
+        "en": "Main Workspace (Default)",
+        "es": "Espacio principal (Predeterminado)"
+      },
+      "status": "ready",
+      "targets": [
+        "website",
+        "readme"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "featured": {
+        "preset": "maximized",
+        "split": false,
+        "mainSrc": "CyberLauncher/docs/screenshots/main-{lang}.png"
+      },
+      "seed": "All Items/Todos plus 9 colorful categories and 24 seeded Windows shortcuts (3 full rows of 8 cards) with populated launch history, usage counts, favorites, taskbar pins, and CyberBot parked left of the right rail at 1536x822",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "launcher-{lang}.png",
+      "recipe": [
+        "Launch Electron against a throwaway CYBERLAUNCHER_USER_DATA_DIR with CYBERLAUNCHER_SHOTS_HOOK=1 at 1536x822.",
+        "Complete onboarding in the target language, seed 24 localized shortcuts (3 full rows) across 4 categories with launch history and usage counts, disable system alerts, and relaunch.",
+        "Dismiss CyberBot greetings, drag CyberBot clear of the right rail, wait for shortcut icons to settle, park pointer at (12, 12), assert hero scene and zero tooltips, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Full-screen dark launcher workspace with categories sidebar, favorites bar, shortcut grid, most used and most recent panels, live telemetry, CyberBot clear of the right rail, and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Populated categories sidebar, shortcut cards with loaded icons, most used and most recent lists.",
+        "CyberBot visible and clear of the right sidebar.",
+        "Windows 11 dark taskbar along the bottom edge."
+      ],
+      "mustNotSee": [
+        "Open CyberBot speech bubbles, stray hover tooltips, or cropped right rail."
+      ],
+      "assertions": [
+        "categories sidebar, shortcut cards, recents, most-used, and taskbar floor present",
+        "CyberBot avatar visible and right edge <= right sidebar left edge",
+        "zero open tooltips and zero overlay dialogs"
+      ]
+    },
+    "main-light": {
+      "label": {
+        "en": "Main Workspace (Light)",
+        "es": "Espacio principal (Claro)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "light",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "light"
+      },
+      "seed": "Identical workspace switched to Light surface with cyberBotSettings.enabled = false (CyberBot hidden for Light-theme contrast)",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "launcher-light-{lang}.png",
+      "recipe": [
+        "Switch surfaceTheme to light and cyberBotSettings.enabled to false via config patch.",
+        "Wait for light surface token #eef1f6 and confirm CyberBot avatar is absent.",
+        "Park pointer at (12, 12), assert hero scene with expectCyberBot=false, and stage with desktop-maximized light taskbar."
+      ],
+      "scene": [
+        "Full-screen Light launcher workspace with pale cards, warm off-white backdrop, no CyberBot avatar, and Windows 11 light taskbar."
+      ],
+      "mustSee": [
+        "Warm Light surface with crisp contrast and loaded icons.",
+        "Windows 11 light taskbar along the bottom edge."
+      ],
+      "mustNotSee": [
+        "CyberBot avatar on the Light surface.",
+        "Stray hover tooltips or leftover dark surface chrome."
+      ],
+      "assertions": [
+        "surface token matches #eef1f6",
+        "CyberBot avatar is hidden/absent",
+        "zero open tooltips and zero overlay dialogs"
+      ]
+    },
+    "main-gray": {
+      "label": {
+        "en": "Main Workspace (Gray)",
+        "es": "Espacio principal (Gris)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "gray",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "Identical workspace switched to Gray surface with CyberBot re-enabled and positioned clear of the right rail",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "launcher-gray-{lang}.png",
+      "recipe": [
+        "Switch surfaceTheme to gray and cyberBotSettings.enabled to true via config patch.",
+        "Wait for gray surface token #09090b, wait for CyberBot avatar, and ensure it clears the right rail.",
+        "Park pointer at (12, 12), assert hero scene with expectCyberBot=true, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Full-screen sober Gray launcher workspace with CyberBot visible clear of the right rail and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Sober gray panels with cyan kept on branding and status badges.",
+        "CyberBot visible and clear of the right sidebar."
+      ],
+      "mustNotSee": [
+        "Open CyberBot speech bubbles or stray hover tooltips."
+      ],
+      "assertions": [
+        "surface token matches #09090b",
+        "CyberBot avatar visible and right edge <= right sidebar left edge",
+        "zero open tooltips and zero overlay dialogs"
+      ]
+    },
+    "list-view": {
+      "label": {
+        "en": "List View",
+        "es": "Vista de lista"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "Identical 24-shortcut workspace switched to List View (Ctrl+2) with Favorites collapsed for maximum row density and CyberBot parked left of the right rail",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "list-view-{lang}.png",
+      "recipe": [
+        "From the settled Default workspace, collapse Favorites, click the List View toggle (Control+2), and wait for aria-pressed='true'.",
+        "Blur focus, dispatch cyber-hide-tooltips, park pointer at (12, 12), assert Favorites collapsed, >= 12 visible list rows, CyberBot clear of the right rail, zero tooltips, and zero speech bubbles.",
+        "Capture list-view-{lang}.png, restore Grid View (Control+1) and expanded Favorites, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Full-screen dark launcher workspace in List View with Favorites collapsed so dense alphabetically grouped shortcut rows fill the entire panel alongside live telemetry, CyberBot, and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "All Items/Todos plus 9 categories in the left sidebar.",
+        "Favorites collapsed and List View toggle active (Ctrl+2) with dense horizontal rows.",
+        "CyberBot visible and clear of the right sidebar.",
+        "Uncropped CyberLauncher bottom taskbar above Windows 11 dark taskbar."
+      ],
+      "mustNotSee": [
+        "Expanded Favorites grid in List View, stray hover tooltips, or cropped bottom taskbar."
+      ],
+      "assertions": [
+        "List View button has aria-pressed='true'",
+        "Favorites drop grid is hidden/collapsed",
+        "at least 12 list rows rendered",
+        "CyberBot avatar visible and right edge <= right sidebar left edge",
+        "zero open tooltips and zero overlay dialogs"
+      ]
+    },
+    "terminal": {
+      "label": {
+        "en": "Cyber Terminal",
+        "es": "Cyber Terminal"
+      },
+      "status": "ready",
+      "targets": [
+        "website",
+        "readme"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "Embedded Cyber Terminal opened via Ctrl+J in the CyberLauncher repo running git log, npm run test:assets, node -v, and git status -sb",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "terminal-{lang}.png",
+      "recipe": [
+        "Press Ctrl+J to open Cyber Terminal and wait for the PowerShell prompt.",
+        "Run cd C:\\CyberGems\\CyberLauncher and Clear-Host so zero private user home paths leak.",
+        "Run git log -n 4 --oneline, npm run test:assets, and node -v; git status -sb | Select-Object -First 1.",
+        "Wait for CyberBot to park, park pointer at (12, 12), capture, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Embedded Cyber Terminal running real git and asset-test commands inside the CyberLauncher workspace with Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Recent git log entries, passing npm run test:assets summary (pass 5, fail 0), Node version, and git status branch header.",
+        "CyberBot parked out of the terminal view."
+      ],
+      "mustNotSee": [
+        "Private user home paths, stray tooltips, or open speech bubbles."
+      ],
+      "assertions": [
+        "terminal output includes 'pass 5', 'fail 0', and '## '",
+        "no Users\\<name> path visible",
+        "CyberBot context-parked state attached"
+      ]
+    },
+    "system": {
+      "label": {
+        "en": "System Resources HUD",
+        "es": "HUD de Recursos del sistema"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "System Resources HUD drawer opened from the top-bar telemetry badge",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "system-{lang}.png",
+      "recipe": [
+        "Click the System HUD top-bar badge and wait for the drawer title.",
+        "Park pointer at (12, 12), dismiss any CyberBot message, capture, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "System Resources HUD drawer showing RAM usage, CPU model and core count, uptime, and launcher stats with Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Localized RAM, CPU, core count, and uptime metrics."
+      ],
+      "mustNotSee": [
+        "Stray hover tooltips or open CyberBot bubbles."
+      ],
+      "assertions": [
+        "System HUD title visible",
+        "zero open tooltips"
+      ]
+    },
+    "storage": {
+      "label": {
+        "en": "Storage HUD",
+        "es": "HUD de Almacenamiento"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "Storage HUD drawer opened from the top-bar disk usage badge",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "storage-{lang}.png",
+      "recipe": [
+        "Click the Storage HUD top-bar badge and wait for the drawer title.",
+        "Park pointer at (12, 12), dismiss any CyberBot message, capture, and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Storage HUD drawer showing every detected drive's usage bar, free space, and total capacity with Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Localized drive list with cyan/amber usage bars and free/total capacities."
+      ],
+      "mustNotSee": [
+        "Stray hover tooltips or open CyberBot bubbles."
+      ],
+      "assertions": [
+        "Storage HUD title visible",
+        "zero open tooltips"
+      ]
+    },
+    "cyberbot": {
+      "label": {
+        "en": "Floating CyberBot",
+        "es": "CyberBot flotante"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-floating",
+        "wallpaper": "landscape-coast",
+        "taskbar": true,
+        "taskbarTheme": "dark",
+        "showTrayIcon": true
+      },
+      "seed": "Floating desktop CyberBot companion bubble and avatar windows captured transparently at their real relative bounds",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "cyberbot-{lang}.png",
+      "recipe": [
+        "Hide the main launcher window and open floating CyberBot search via __cyberLauncherShots.openCompanionSearch().",
+        "Composite both transparent windows (#bubble and #avatar) at their real relative DIP-scaled bounds with omitBackground: true.",
+        "Stage onto sunlit landscape-coast (1600x900) with dark taskbar and tray icon so the dark glowing CyberBot avatar stands out clearly."
+      ],
+      "scene": [
+        "Floating desktop CyberBot companion bubble with search input, most used and recent shortcuts, and glowing avatar hovering over sunlit landscape-coast."
+      ],
+      "mustSee": [
+        "Both the search bubble and the CyberBot avatar aligned cleanly.",
+        "Desktop wallpaper and Windows 11 taskbar visible behind the companion."
+      ],
+      "mustNotSee": [
+        "Solid dark rectangular backing box around the bubble or avatar."
+      ],
+      "assertions": [
+        "both #bubble and #avatar windows captured at matching scales",
+        "transparent PNG alpha preserved"
+      ]
+    },
+    "tray-menu": {
+      "label": {
+        "en": "System Tray Menu (Default)",
+        "es": "Menú de bandeja (Predeterminado)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-floating",
+        "wallpaper": "landscape-aurora",
+        "taskbar": true,
+        "taskbarTheme": "dark",
+        "showTrayIcon": true,
+        "alignBottom": true
+      },
+      "seed": "Custom tray menu in Default surface with Quick Launch flyout open to the right and aligned with its trigger row",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "tray-menu-{lang}.png",
+      "recipe": [
+        "Hide main launcher, open tray menu via __cyberLauncherShots.showTrayMenu(), verify flyoutSide === 'right', hover Recents trigger.",
+        "Assert flyout vertical alignment (<= 2px delta) and capture with omitBackground: true.",
+        "Stage bottom-aligned onto landscape-aurora (1600x900) with dark taskbar and tray icon."
+      ],
+      "scene": [
+        "Default dark system tray menu on the left with the Quick Launch flyout open on the right over landscape-aurora and Windows 11 taskbar."
+      ],
+      "mustSee": [
+        "Main menu left, Quick Launch flyout right, aligned with its trigger row.",
+        "Clean transparent rounded corners over the wallpaper."
+      ],
+      "mustNotSee": [
+        "Flyout opening to the left or solid rectangular backing."
+      ],
+      "assertions": [
+        "flyoutSide === 'right'",
+        "flyout vertical alignment delta <= 2px"
+      ]
+    },
+    "tray-menu-light": {
+      "label": {
+        "en": "System Tray Menu (Light)",
+        "es": "Menú de bandeja (Claro)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "light",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-floating",
+        "wallpaper": "wave-bloom",
+        "taskbar": true,
+        "taskbarTheme": "light",
+        "showTrayIcon": true,
+        "alignBottom": true
+      },
+      "seed": "Custom tray menu in Light surface with Quick Launch flyout open to the right and aligned with its trigger row",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "tray-menu-light-{lang}.png",
+      "recipe": [
+        "Switch surfaceTheme to light, open tray menu with right-opening Quick Launch flyout.",
+        "Assert alignment, capture transparently, and stage bottom-aligned onto wave-bloom (1600x900) with light taskbar and tray icon."
+      ],
+      "scene": [
+        "Light system tray menu on the left with the Quick Launch flyout open on the right over wave-bloom and Windows 11 light taskbar."
+      ],
+      "mustSee": [
+        "Pale Light card and flyout with crisp dark labels and right-side orientation."
+      ],
+      "mustNotSee": [
+        "Flyout opening to the left or solid rectangular backing."
+      ],
+      "assertions": [
+        "flyoutSide === 'right'",
+        "flyout vertical alignment delta <= 2px"
+      ]
+    },
+    "tray-menu-gray": {
+      "label": {
+        "en": "System Tray Menu (Gray)",
+        "es": "Menú de bandeja (Gris)"
+      },
+      "status": "ready",
+      "targets": [
+        "website"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "gray",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-floating",
+        "wallpaper": "landscape-dusk",
+        "taskbar": true,
+        "taskbarTheme": "dark",
+        "showTrayIcon": true,
+        "alignBottom": true
+      },
+      "seed": "Custom tray menu in Gray surface with Quick Launch flyout open to the right and aligned with its trigger row",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "tray-menu-gray-{lang}.png",
+      "recipe": [
+        "Switch surfaceTheme to gray, open tray menu with right-opening Quick Launch flyout.",
+        "Assert alignment, capture transparently, and stage bottom-aligned onto landscape-dusk (1600x900) with dark taskbar and tray icon."
+      ],
+      "scene": [
+        "Sober Gray system tray menu on the left with the Quick Launch flyout open on the right over landscape-dusk and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "Sober gray cards with right-side flyout aligned with its trigger row."
+      ],
+      "mustNotSee": [
+        "Flyout opening to the left or solid rectangular backing."
+      ],
+      "assertions": [
+        "flyoutSide === 'right'",
+        "flyout vertical alignment delta <= 2px"
+      ]
+    },
+    "settings": {
+      "label": {
+        "en": "Settings (General)",
+        "es": "Configuración (General)"
+      },
+      "status": "ready",
+      "targets": [
+        "website",
+        "readme"
+      ],
+      "langs": [
+        "en",
+        "es"
+      ],
+      "theme": "dark",
+      "width": 1600,
+      "height": 900,
+      "framing": {
+        "mode": "desktop-maximized",
+        "taskbar": true,
+        "taskbarTheme": "dark"
+      },
+      "seed": "Settings drawer opened on the General tab with search input, interface language, activation hotkey, monitor and hot corners over the workspace",
+      "command": "node scripts/capture-shots.mjs --langs {lang} --transparent-floats --out \"{outDir}\"",
+      "outPattern": "settings-general-{lang}.png",
+      "recipe": [
+        "Open Settings via Ctrl+, in default surface, park pointer at (12, 12), dismiss any CyberBot toast.",
+        "Assert localized General title, search placeholder, selected language, and zero open tooltips.",
+        "Capture and stage with desktop-maximized dark taskbar."
+      ],
+      "scene": [
+        "Settings drawer on the General tab with searchable navigation, language selector, activation shortcut, monitor options, and Windows 11 dark taskbar."
+      ],
+      "mustSee": [
+        "All settings tabs, search field, and localized General cards with zero hover tooltips."
+      ],
+      "mustNotSee": [
+        "Stray 'Cerrar' or 'Close' hover tooltip over the close button."
+      ],
+      "assertions": [
+        "assertSettingsGeneralScene passes for target locale",
+        "zero open tooltips"
+      ]
+    }
+  }
+}
