@@ -79,7 +79,7 @@ export interface AppSettingsPanelProps {
   scope: Record<string, any>;
 }
 
-export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
+function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
   const {
     DEFAULT_ACTIVATION_SHORTCUT,
     DEFAULT_CYBERBOT_SHORTCUT,
@@ -106,7 +106,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
     customSlotImage,
     customSlotImgError,
     cyberBot,
-    cyberBotFarewell,
+    cyberBotFarewellConfirm,
     cyberBotNameDraft,
     cyberBotShortcut,
     defaultBackupsDir,
@@ -296,10 +296,8 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
             data-no-hide
-            className={`fixed inset-0 z-50 transition-all duration-200 ${
-              isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'
-            }`}
-            style={isPeeking ? { backgroundColor: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none' } : undefined}
+            className="fixed inset-0 z-50 bg-scrim/60 transition-[background-color] duration-200 ease-out"
+            style={isPeeking ? { backgroundColor: 'transparent' } : undefined}
             onClick={(e) => { e.stopPropagation(); setIsSettingsOpen(false); }}
           />
             <motion.div 
@@ -315,10 +313,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
               data-no-hide
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="right"
-              className={`fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3 will-change-[opacity] border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none transition-shadow duration-200 ${
-                isPeeking ? 'shadow-[-16px_0_48px_rgba(0,0,0,0.85)]' : 'shadow-2xl'
-              }`}
-            >
+              className="fixed right-0 top-0 bottom-0 w-full sm:w-[840px] max-w-[100vw] z-50 settings-panel bg-surface-3 will-change-[opacity] border-l border-cyan-500/20 overflow-hidden flex flex-col select-none outline-none shadow-2xl">
               <div className="px-6 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <Settings className="mt-0.5 w-5 h-5 shrink-0 text-cyan-400" />
@@ -1666,7 +1661,7 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-6 settings-card">
-                      <p role={cyberBotFarewell.state.confirmation ? 'status' : undefined} className="settings-row-desc">{t(cyberBotFarewell.state.confirmation ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
+                      <p role={cyberBotFarewellConfirm ? 'status' : undefined} className="settings-row-desc">{t(cyberBotFarewellConfirm ? 'cyberbot_disabled_confirmation' : 'cyberbot_settings_desc')}</p>
                       <ToggleSwitch
                         checked={cyberBot.enabled}
                         onChange={handleCyberBotToggle}
@@ -2775,4 +2770,5 @@ export function AppSettingsPanel({ scope }: AppSettingsPanelProps) {
   );
 }
 
+export const AppSettingsPanel = React.memo(AppSettingsPanelComponent);
 export default AppSettingsPanel;

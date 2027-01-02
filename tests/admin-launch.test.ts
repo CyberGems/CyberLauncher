@@ -23,6 +23,14 @@ import { trayMenuLabels } from '../shared/i18n/native';
 
 const codexTarget = 'OpenAI.Codex_2p2nqsd0c76g0!App';
 
+function readScopeSource(source: string, name: string): string {
+  const start = source.indexOf(`const ${name} = useMemo(() => ({`);
+  assert.ok(start >= 0, `${name} must be memoized with useMemo`);
+  const end = source.indexOf('}), [', start);
+  assert.ok(end > start, `${name} memoized scope must expose its dependency array`);
+  return source.slice(start, end);
+}
+
 test('admin launch helpers classify executable paths and packaged app targets precisely', () => {
   assert.equal(isPackagedAppTarget(codexTarget), true);
   assert.equal(isPackagedAppTarget(` "${codexTarget}" `), true);
@@ -534,8 +542,7 @@ test('Right sidebar rows omit icon badge overlays and expose enriched tooltips',
   assert.ok(source.includes('getAppCategoryLabel(app.category)'));
   assert.ok(source.includes('getAppCategoryLabel(appInfo.category)'));
   const appSource = readFileSync('src/App.tsx', 'utf8');
-  const scopeStart = appSource.indexOf('const rightSidebarScope = {');
-  const scope = appSource.slice(scopeStart, appSource.indexOf('};', scopeStart));
+  const scope = readScopeSource(appSource, 'rightSidebarScope');
   assert.ok(scope.includes('favoriteIds,'));
   assert.ok(scope.includes('getAppCategoryLabel,'));
 });
@@ -564,10 +571,8 @@ test('Enriched tooltips show a category-colored LED next to the category label',
   assert.ok(sidebar.includes('getAppCategoryColor(app.category)'));
   assert.ok(sidebar.includes('getAppCategoryColor(appInfo.category)'));
   assert.ok(app.includes('const getAppCategoryColor = useCallback'));
-  const scopeStart = app.indexOf('const taskbarScope = {');
-  const taskbarScope = app.slice(scopeStart, app.indexOf('};', scopeStart));
+  const taskbarScope = readScopeSource(app, 'taskbarScope');
   assert.ok(taskbarScope.includes('getAppCategoryColor,'));
-  const rightStart = app.indexOf('const rightSidebarScope = {');
-  const rightScope = app.slice(rightStart, app.indexOf('};', rightStart));
+  const rightScope = readScopeSource(app, 'rightSidebarScope');
   assert.ok(rightScope.includes('getAppCategoryColor,'));
 });

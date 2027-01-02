@@ -598,7 +598,13 @@ test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
     'settings panel must wait for its content before fading in, so the first open never shows an empty shell');
   assert.equal(panelSource.includes('bg-surface-3/95 backdrop-blur-2xl'), false, 'settings panel must not animate a 40px backdrop blur');
   assert.equal(panelSource.includes("'bg-scrim/60 backdrop-blur-sm'"), false, 'settings overlay must not animate a backdrop blur');
-  assert.ok(panelSource.includes("isPeeking ? 'bg-transparent pointer-events-auto' : 'bg-scrim/60'"));
+  assert.ok(panelSource.includes('className="fixed inset-0 z-50 bg-scrim/60 transition-[background-color] duration-200 ease-out"'));
+  assert.ok(panelSource.includes("style={isPeeking ? { backgroundColor: 'transparent' } : undefined}"));
+  assert.equal(panelSource.includes('shadow-[-16px_0_48px_rgba(0,0,0,0.85)]'), false,
+    'peeking must fade the scrim without casting a dark side shadow over the interface');
+  assert.equal(panelSource.includes('transition-shadow duration-200'), false,
+    'the settings panel must keep one stable shadow while peeking');
+  assert.ok(panelSource.includes('select-none outline-none shadow-2xl"'));
   assert.equal(panelSource.includes("initial={{ x: '100%', opacity: 0.9 }}"), false,
     'settings drawer must fade in place instead of sliding with a sweeping shadow');
   assert.ok((panelSource.match(/transition=\{\{ duration: 0\.18, ease: 'easeOut' \}\}/g) ?? []).length >= 2,
@@ -647,8 +653,8 @@ test('Store importer uses the shared right-side slide-out drawer', () => {
     'the store importer must adopt the drawer surface instead of the centered card');
   assert.equal(source.includes('justify-safe-center'), false, 'the initial store view must center its content vertically');
   assert.ok(source.includes('justify-center gap-5 overflow-y-auto p-6 text-center'));
-  assert.ok(source.includes('flex size-20 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300'));
-  assert.ok(source.includes('<Store className="size-10" strokeWidth={1.5} aria-hidden="true" />'));
+  assert.equal(source.includes('size-20'), false, 'the store empty icon must not be wrapped in a button-like tile');
+  assert.ok(source.includes('<Store data-store-empty-icon="true" className="size-14 shrink-0 text-slate-400" strokeWidth={1.5} aria-hidden="true" />'));
   assert.ok(source.includes("uwp_header_desc"));
 });
 
@@ -662,6 +668,10 @@ test('Panels share a subtitle header and titles use normal capitalization', () =
     ['src/components/hud/StorageHUD.tsx', 'hud_storage_subtitle'],
     ['src/components/hud/ClockHUD.tsx', 'hud_clock_subtitle'],
     ['src/components/StoreImporterModal.tsx', 'uwp_header_desc'],
+    ['src/components/AppDrawer.tsx', 'app_advanced_subtitle'],
+    ['src/components/hud/ClockHUD.tsx', 'hud_clock_status_subtitle'],
+    ['src/App.tsx', 'modal_add_category_subtitle'],
+    ['src/App.tsx', 'edit_cat_subtitle'],
   ];
   for (const [file, key] of headers) {
     assert.ok(read(file).includes(`t('${key}')`), `${file} must render the ${key} header subtitle`);
@@ -676,6 +686,7 @@ test('Panels share a subtitle header and titles use normal capitalization', () =
     'settings_title', 'app_add_title', 'app_edit_title', 'app_advanced_title',
     'hud_system_title', 'hud_storage_title', 'hud_clock_title', 'hud_clock_status_title',
     'uwp_header_title', 'uwp_confirm_title', 'shortcuts_sheet_title', 'onboarding_title',
+    'modal_add_category_title', 'edit_cat_title',
   ];
   for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt']) {
     const catalog = JSON.parse(fs.readFileSync(new URL(`../shared/i18n/locales/${code}.json`, import.meta.url), 'utf8'));
@@ -700,4 +711,21 @@ test('Settings open work is split and the heavy app grid is memoized', () => {
   assert.ok(panel.includes('const [settingsContentReady, setSettingsContentReady] = useState(false);'));
   assert.ok(panel.includes('window.requestAnimationFrame(() => setSettingsContentReady(true))'));
   assert.ok(panel.includes("data-settings-content={settingsContentReady ? 'ready' : 'pending'}"));
+  assert.ok(panel.includes('const AppSettingsPanel = React.memo(AppSettingsPanelComponent);'));
+
+  const memoizedPanels: Array<[string, string]> = [
+    ['src/components/Taskbar.tsx', 'export const Taskbar = memo(TaskbarComponent);'],
+    ['src/components/RightSidebar.tsx', 'export const RightSidebar = memo(RightSidebarComponent);'],
+    ['src/components/AppDrawer.tsx', 'export const AppDrawer = memo(AppDrawerComponent);'],
+  ];
+  for (const [file, marker] of memoizedPanels) {
+    assert.ok(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes(marker),
+      `${file} must memoize its panel component`);
+  }
+  for (const scopeName of ['settingsPanelScope', 'taskbarScope', 'rightSidebarScope', 'appDrawerScope']) {
+    assert.ok(app.includes(`const ${scopeName} = useMemo(() => ({`), `${scopeName} must be memoized`);
+  }
+  assert.ok(app.includes('const settingsCyberBot = useMemo(() => ({'));
+  assert.ok(app.includes('const getGlassStyle = useCallback('));
+  assert.ok(app.includes('const handleSettingsTabKeyDown = useCallback('));
 });

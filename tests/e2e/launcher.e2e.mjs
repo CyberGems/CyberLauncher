@@ -562,6 +562,8 @@ async function checkAdminShortcutUi(page, locale) {
   if (await showAdvanced.count()) await showAdvanced.click();
   const exeSwitch = drawer.getByRole('switch', { name: locale.app_admin_title });
   await exeSwitch.waitFor({ state: 'visible', timeout: 5000 });
+  assert.ok(await drawer.getByText(locale.app_advanced_subtitle, { exact: true }).isVisible(),
+    'advanced options header must show its subtitle');
   assert.equal(await exeSwitch.isEnabled(), true, 'executable shortcuts must allow enabling Run as Administrator');
   assert.equal(await exeSwitch.getAttribute('aria-checked'), 'true', 'seeded elevated shortcut must show its switch checked');
   assert.ok(await drawer.getByText(locale.app_admin_desc).isVisible());
@@ -1424,11 +1426,11 @@ async function main() {
     assert.ok(Math.abs(storeGeometry.width - 480) < 1.5, 'store importer must use the 480px drawer width');
     assert.ok(Math.abs(storeGeometry.rightGap) < 1.5, 'store importer drawer must align with the right edge');
     const storeInitial = await storePanel.evaluate((panel) => {
-      const tile = panel.querySelector('[class~="size-20"]');
+      const icon = panel.querySelector('[data-store-empty-icon="true"]');
       const text = panel.querySelector('p[role="status"]');
-      const group = tile?.parentElement;
-      if (!tile || !text || !group) return null;
-      const tileRect = tile.getBoundingClientRect();
+      const group = icon?.parentElement;
+      if (!icon || !text || !group) return null;
+      const iconRect = icon.getBoundingClientRect();
       const textRect = text.getBoundingClientRect();
       const groupRect = group.getBoundingClientRect();
       const childRects = [...group.children].map((child) => child.getBoundingClientRect());
@@ -1436,18 +1438,25 @@ async function main() {
       const contentBottom = Math.max(...childRects.map((rect) => rect.bottom));
       const title = panel.querySelector('#store-importer-title');
       return {
-        tileWidth: tileRect.width,
-        tileAboveText: tileRect.bottom <= textRect.top,
-        horizontalOffset: Math.abs((tileRect.left + tileRect.right) / 2 - (groupRect.left + groupRect.right) / 2),
+        iconWidth: iconRect.width,
+        iconTag: icon.tagName.toLowerCase(),
+        iconClass: icon.getAttribute('class') ?? '',
+        iconIsDirectChild: icon.parentElement === group && group.firstElementChild === icon,
+        iconAboveText: iconRect.bottom <= textRect.top,
+        horizontalOffset: Math.abs((iconRect.left + iconRect.right) / 2 - (groupRect.left + groupRect.right) / 2),
         verticalOffset: Math.abs((contentTop + contentBottom) / 2 - (groupRect.top + groupRect.bottom) / 2),
         title: title?.textContent?.trim() ?? '',
         subtitle: title?.nextElementSibling?.textContent?.trim() ?? '',
         titleTransform: title ? getComputedStyle(title).textTransform : '',
       };
     });
-    assert.ok(storeInitial, 'the store initial view must show its large icon tile and prompt');
-    assert.ok(storeInitial.tileWidth >= 72, 'the store initial icon must be large enough to anchor the empty view');
-    assert.equal(storeInitial.tileAboveText, true, 'the store initial icon must sit above the prompt text');
+    assert.ok(storeInitial, 'the store initial view must show its large icon and prompt');
+    assert.equal(storeInitial.iconTag, 'svg');
+    assert.equal(storeInitial.iconIsDirectChild, true, 'the store icon must not sit inside a button-like container');
+    assert.ok(storeInitial.iconWidth >= 52, 'the store initial icon must be larger than before');
+    assert.ok(storeInitial.iconClass.includes('size-14') && storeInitial.iconClass.includes('text-slate-400'),
+      'the store initial icon must be large and neutral');
+    assert.equal(storeInitial.iconAboveText, true, 'the store initial icon must sit above the prompt text');
     assert.ok(storeInitial.horizontalOffset < 2, 'the store initial content must be horizontally centered');
     assert.ok(storeInitial.verticalOffset < 2, 'the store initial content must be vertically centered');
     assert.equal(storeInitial.title, locale.uwp_header_title);
@@ -1571,6 +1580,57 @@ async function main() {
         getComputedStyle(document.documentElement).getPropertyValue('--color-surface-0').trim(),
       );
     const seenTokens = new Set([await surfaceToken()]);
+    const readPeekState = () => page.evaluate(() => {
+      const panel = document.querySelector('.settings-panel');
+      const scrim = panel?.previousElementSibling;
+      if (!panel || !scrim) return null;
+      const scrimStyle = getComputedStyle(scrim);
+      const panelStyle = getComputedStyle(panel);
+      const scrimRect = scrim.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      return {
+        scrimBg: scrimStyle.backgroundColor,
+        scrimTransition: scrimStyle.transitionProperty,
+        scrimTransform: scrimStyle.transform,
+        scrimWidth: scrimRect.width,
+        panelShadow: panelStyle.boxShadow,
+        panelWidth: panelRect.width,
+        viewportWidth: window.innerWidth,
+      };
+    });
+    const peekBaseline = await readPeekState();
+    assert.ok(peekBaseline, 'settings scrim and panel must be rendered');
+    assert.ok(peekBaseline.scrimTransition.includes('background-color'),
+      'appearance peek must transition the scrim background instead of compressing it');
+    assert.ok(peekBaseline.scrimWidth >= peekBaseline.viewportWidth - 1,
+      'the settings scrim must span the full viewport');
+    assert.notEqual(peekBaseline.scrimBg, 'rgba(0, 0, 0, 0)');
+    await surfaceGroup.getByRole('button', { name: locale.app_surface_default, exact: true }).click();
+    await waitFor(
+      async () => {
+        const state = await readPeekState();
+        return state && (state.scrimBg === 'rgba(0, 0, 0, 0)' || /\/ 0\)$/.test(state.scrimBg));
+      },
+      'appearance peek to fade the scrim out',
+      3000,
+    );
+    const peekState = await readPeekState();
+    assert.ok(peekState, 'settings scrim and panel must remain rendered while peeking');
+    assert.equal(peekState.scrimTransform, 'none', 'appearance peek must not compress the scrim');
+    assert.ok(Math.abs(peekState.scrimWidth - peekBaseline.scrimWidth) < 1,
+      'appearance peek must keep the scrim at full width');
+    assert.ok(Math.abs(peekState.panelWidth - peekBaseline.panelWidth) < 1,
+      'appearance peek must keep the settings panel at full width');
+    assert.equal(peekState.panelShadow, peekBaseline.panelShadow,
+      'appearance peek must keep the panel shadow stable instead of casting a dark side shadow');
+    await waitFor(
+      async () => {
+        const state = await readPeekState();
+        return state && state.scrimBg !== 'rgba(0, 0, 0, 0)' && !/\/ 0\)$/.test(state.scrimBg);
+      },
+      'appearance peek to fade the scrim back in',
+      4000,
+    );
     for (const [theme, label] of [
       ['gray', locale.app_surface_gray],
       ['light', locale.app_surface_light],
@@ -1798,6 +1858,8 @@ async function main() {
     assert.equal((await clockHud.locator('#clock-hud-title').textContent())?.trim(), locale.hud_clock_title);
     assert.ok(await clockHud.getByText(locale.hud_clock_subtitle, { exact: true }).isVisible(),
       'task scheduler header must show its subtitle');
+    assert.ok(await clockHud.getByText(locale.hud_clock_status_subtitle, { exact: true }).isVisible(),
+      'task scheduler status panel must show its subtitle');
     const clockWatermark = await clockHud.evaluate((dialog) => {
       const svg = [...dialog.querySelectorAll('svg')].find((node) => node.getAttribute('viewBox') === '0 0 1164 1164');
       const fills = svg ? [...svg.querySelectorAll('path')].map((path) => getComputedStyle(path).fill) : [];

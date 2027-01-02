@@ -275,9 +275,7 @@ export function StoreImporterModal({
                 </div>
               ) : (
                 <div className="custom-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-6 text-center">
-                  <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-                    <Store className="size-10" strokeWidth={1.5} aria-hidden="true" />
-                  </span>
+                  <Store data-store-empty-icon="true" className="size-14 shrink-0 text-slate-400" strokeWidth={1.5} aria-hidden="true" />
                   <p role={discovery.status === 'error' ? 'alert' : 'status'} className="max-w-sm text-sm leading-relaxed text-slate-300">
                     {t(discovery.status === 'error' ? 'uwp_load_error' : discovery.status === 'ready' ? 'uwp_no_apps' : 'uwp_req_desc')}
                   </p>

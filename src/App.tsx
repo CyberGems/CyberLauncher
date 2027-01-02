@@ -857,14 +857,17 @@ export default function App() {
   const settingsContentRef = useRef<HTMLDivElement>(null);
   const settingsSearchInputRef = useRef<HTMLInputElement>(null);
   const settingsSearching = settingsSearchQuery.trim().length > 0;
-  const visibleSettingsTabIds = getVisibleSettingsTabs(SETTINGS_TAB_IDS, settingsTab, settingsSearching, settingsSearchMatches);
-  const handleSettingsTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentTab: SettingsTab) => {
+  const visibleSettingsTabIds = useMemo(
+    () => getVisibleSettingsTabs(SETTINGS_TAB_IDS, settingsTab, settingsSearching, settingsSearchMatches),
+    [settingsTab, settingsSearching, settingsSearchMatches],
+  );
+  const handleSettingsTabKeyDown = useCallback((event: React.KeyboardEvent<HTMLButtonElement>, currentTab: SettingsTab) => {
     const next = nextSettingsTab(visibleSettingsTabIds, currentTab, event.key);
     if (!next) return;
     event.preventDefault();
     if (next !== currentTab) setSettingsTab(next);
     document.getElementById(`settings-tab-${next}`)?.focus();
-  };
+  }, [visibleSettingsTabIds]);
   const handleSettingsSearchMatches = useCallback((counts: Record<string, number>) => {
     setSettingsSearchMatches(previous => Object.keys(counts).length === Object.keys(previous).length
       && Object.keys(counts).every(key => counts[key] === previous[key]) ? previous : counts);
@@ -1101,7 +1104,7 @@ export default function App() {
     return () => clearInterval(interval);
   }, [isSettingsOpen]);
 
-  const handleAddFolder = async () => {
+  const handleAddFolder = useCallback(async () => {
     try {
       if (isElectron) {
         const selected = await window.electronAPI!.selectIndexerFolder();
@@ -1119,9 +1122,9 @@ export default function App() {
     } catch (err) {
       console.error('Error selecting indexer folder:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved, t]);
 
-  const handleRemoveFolder = async (pathToRemove: string) => {
+  const handleRemoveFolder = useCallback(async (pathToRemove: string) => {
     try {
       const updated = {
         ...indexerSettings,
@@ -1136,9 +1139,9 @@ export default function App() {
     } catch (err) {
       console.error('Error removing indexer folder:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved, t]);
 
-  const handleToggleIndexer = async (enabled: boolean) => {
+  const handleToggleIndexer = useCallback(async (enabled: boolean) => {
     try {
       const updated = { ...indexerSettings, enabled };
       setIndexerSettings(updated);
@@ -1153,9 +1156,9 @@ export default function App() {
     } catch (err) {
       console.error('Error toggling indexer:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved, t]);
 
-  const handleDepthChange = async (maxDepth: number) => {
+  const handleDepthChange = useCallback(async (maxDepth: number) => {
     try {
       const updated = { ...indexerSettings, maxDepth };
       setIndexerSettings(updated);
@@ -1166,9 +1169,9 @@ export default function App() {
     } catch (err) {
       console.error('Error changing indexer depth:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved]);
 
-  const handleToggleHiddenFolders = async (includeHiddenFolders: boolean) => {
+  const handleToggleHiddenFolders = useCallback(async (includeHiddenFolders: boolean) => {
     try {
       const updated = { ...indexerSettings, includeHiddenFolders };
       setIndexerSettings(updated);
@@ -1180,9 +1183,9 @@ export default function App() {
     } catch (err) {
       console.error('Error toggling hidden folders:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved, t]);
 
-  const handleToggleHiddenContent = async (indexHiddenContent: boolean) => {
+  const handleToggleHiddenContent = useCallback(async (indexHiddenContent: boolean) => {
     try {
       const updated = { ...indexerSettings, indexHiddenContent };
       setIndexerSettings(updated);
@@ -1194,13 +1197,14 @@ export default function App() {
     } catch (err) {
       console.error('Error toggling hidden content indexing:', err);
     }
-  };
+  }, [indexerSettings, notifySettingsSaved, t]);
 
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [aboutAutoCheckSeq, setAboutAutoCheckSeq] = useState(0);
   const [autoUpdate, setAutoUpdate] = useState(true);
   const updateNotice = useUpdateNotice(isConfigLoaded && autoUpdate);
   const openUpdateNotice = updateNotice.open;
+  const updateNoticePending = updateNotice.pending;
   const desktopUpdateSeen = useRef<string | null>(null);
   const [editingApp, setEditingApp] = useState<LauncherApp | null>(null);
   const [isAddingApp, setIsAddingApp] = useState(false);
@@ -1428,18 +1432,18 @@ export default function App() {
     }
   }, [handleBrowseFile, handleBrowseFolder]);
 
-  const focusBrowseMenuItem = (edge: 'first' | 'last' = 'first') => {
+  const focusBrowseMenuItem = useCallback((edge: 'first' | 'last' = 'first') => {
     const items = [...(browseDropdownMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
     (edge === 'first' ? items[0] : items.at(-1))?.focus();
-  };
+  }, []);
 
-  const closeBrowseMenu = (restoreFocus: boolean) => {
+  const closeBrowseMenu = useCallback((restoreFocus: boolean) => {
     isBrowsePinnedRef.current = false;
     setBrowseDropdownOpen(false);
     if (restoreFocus) window.requestAnimationFrame(() => browseMenuTriggerRef.current?.focus());
-  };
+  }, []);
 
-  const handleBrowseTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handleBrowseTriggerKeyDown = useCallback((event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       if (browseHoverTimeoutRef.current) clearTimeout(browseHoverTimeoutRef.current);
@@ -1451,7 +1455,7 @@ export default function App() {
       event.stopPropagation();
       closeBrowseMenu(true);
     }
-  };
+  }, [browseDropdownOpen, closeBrowseMenu, focusBrowseMenuItem]);
 
   const handleMainBrowseClick = useCallback(() => {
     if (browseHoverTimeoutRef.current) {
@@ -1819,11 +1823,11 @@ export default function App() {
     setTaskbarAppIds(prev => prev.filter(id => id !== app.id));
   };
 
-  const setAppDeleteConfirmationPreference = (enabled: boolean) => {
+  const setAppDeleteConfirmationPreference = useCallback((enabled: boolean) => {
     setConfirmBeforeDeletingApps(enabled);
     localStorage.setItem('confirmBeforeDeletingApps', String(enabled));
     notifySettingsSaved();
-  };
+  }, [notifySettingsSaved]);
 
   const handleCreateCategory = useCallback((e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -2047,14 +2051,14 @@ export default function App() {
     setCyberBotNameDraft(cyberBot.preferredName);
     if (cyberBot.preferredName) setNameEntryRequested(false);
   }, [cyberBot.preferredName]);
-  const saveCyberBotName = () => {
+  const saveCyberBotName = useCallback(() => {
     const name = normalizeCyberBotName(cyberBotNameDraft);
-    if (name === cyberBot.preferredName) return;
-    cyberBot.updatePreferredName(name);
+    if (name === botPreferredName) return;
+    botUpdatePreferredName(name);
     setCyberBotNameDraft(name);
     setNameEntryRequested(!name);
     if (name) botConfirmName(name);
-  };
+  }, [cyberBotNameDraft, botPreferredName, botUpdatePreferredName, botConfirmName]);
   const [isCyberBotSpeechVisible, setIsCyberBotSpeechVisible] = useState(true);
   const [isCyberBotContextParked, setIsCyberBotContextParked] = useState(false);
   const cyberBotContextParkedRef = useRef(false);
@@ -2064,6 +2068,7 @@ export default function App() {
   }, []);
   const isWindowVisible = useLauncherVisibility();
   const cyberBotFarewell = useCyberBotFarewell(cyberBot.enabled);
+  const cyberBotFarewellConfirm = cyberBotFarewell.state.confirmation;
   const { start: botFarewellStart, cancel: botFarewellCancel } = cyberBotFarewell;
   const [suppressCyberBotHoverPreview, setSuppressCyberBotHoverPreview] = useState(false);
   const canPreviewCyberBotDisable = cyberBot.enabled && !suppressCyberBotHoverPreview;
@@ -4251,14 +4256,17 @@ export default function App() {
     announceSuccessfulLaunch(item.name, isAdmin && !adminUnsupported, windowHidden, pinned);
   };
 
-  const handleLaunchHistoryItem = async (item: HistoryItem) => {
+  const handleLaunchExternalItemRef = useRef(handleLaunchExternalItem);
+  handleLaunchExternalItemRef.current = handleLaunchExternalItem;
+
+  const handleLaunchHistoryItem = useCallback(async (item: HistoryItem) => {
     const appInfo = apps.find(a => a.path === item.path || a.name === item.name);
     if (appInfo) {
       await handleLaunchApp(appInfo);
     } else {
-      await handleLaunchExternalItem(item);
+      await handleLaunchExternalItemRef.current(item);
     }
-  };
+  }, [apps, handleLaunchApp]);
 
   const handleRefreshSingleAppIcon = useCallback(async (app: LauncherApp) => {
     const targetPath = (app as any).path;
@@ -4937,9 +4945,9 @@ export default function App() {
     }
   }, [settingsTab]);
 
-  const handleToggleAutoBackup = (enabled: boolean) => {
+  const handleToggleAutoBackup = useCallback((enabled: boolean) => {
     setAutoBackupEnabled(enabled);
-  };
+  }, []);
 
   const handleBackupNow = useCallback(async () => {
     if (!isElectron || !window.electronAPI?.backupNow || isBackingUp) return;
@@ -4971,7 +4979,7 @@ export default function App() {
     }
   }, [isBackingUp, forceSaveConfig, t]);
 
-  const handleSelectBackupFolder = async () => {
+  const handleSelectBackupFolder = useCallback(async () => {
     if (!isElectron || !isConfigLoaded || !window.electronAPI?.selectBackupsFolder) return;
     try {
       const selected = await window.electronAPI.selectBackupsFolder();
@@ -4992,9 +5000,9 @@ export default function App() {
     } catch (err: any) {
       console.error('Error selecting backup folder:', err);
     }
-  };
+  }, [isConfigLoaded, autoBackupFolder, t]);
 
-  const handleResetBackupFolder = async () => {
+  const handleResetBackupFolder = useCallback(async () => {
     if (!isElectron || !isConfigLoaded) return;
     try {
       setAutoBackupFolder('');
@@ -5014,7 +5022,7 @@ export default function App() {
     } catch (err: any) {
       console.error('Error resetting backup folder:', err);
     }
-  };
+  }, [isConfigLoaded, defaultBackupsDir, t]);
 
   const handleOpenBackupsFolder = useCallback(() => {
     if (isElectron && window.electronAPI?.openBackupsFolder) {
@@ -5075,18 +5083,18 @@ export default function App() {
     }
   }, [t]);
 
-  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
-      applyImportData(content);
+      applyImportDataRef.current(content);
     };
     reader.readAsText(file);
     e.target.value = ''; // Reset the input
-  };
+  }, []);
 
   useEffect(() => {
     setSearchQuery('');
@@ -6662,7 +6670,7 @@ export default function App() {
     return { backgroundImage: gradient };
   };
 
-  const getGlassStyle = (baseAlpha: number, isBlurry: boolean = false) => {
+  const getGlassStyle = useCallback((baseAlpha: number, isBlurry: boolean = false) => {
     // Adjust opacity based on 'glassIntensity' slider when an image is used,
     // or keep it more solid if a gradient is used to maintain contrast.
     const alpha = bgType === 'image' 
@@ -6677,7 +6685,7 @@ export default function App() {
         WebkitBackdropFilter: glassIntensity === 0 ? 'none' : `blur(${((glassIntensity / 100) * 24).toFixed(1)}px)`
       } : {})
     };
-  };
+  }, [bgType, glassIntensity, isPeeking]);
 
   const handleInputContextMenu = useCallback((_e: React.MouseEvent) => {
     // Handled globally by TextFieldContextMenu in document capture phase
@@ -6871,7 +6879,59 @@ export default function App() {
   };
   handleSystemDropRef.current = handleSystemDrop;
 
-  const settingsPanelScope = {
+  // Settings only reads these stable fields; keeping the view memoized avoids
+  // rebuilding the scope every time the convenience hook returns a new object.
+  const settingsCyberBot = useMemo(() => ({
+    activeMessage: botActiveMessage,
+    bannersEnabled: botBannersEnabled,
+    chatterLevel: botChatterLevel,
+    dismissMessage: botDismissMessage,
+    dodgeEnabled: cyberBot.dodgeEnabled,
+    enabled: botEnabled,
+    floatingEnabled: cyberBot.floatingEnabled,
+    hoverAssistEnabled: cyberBot.hoverAssistEnabled,
+    position: cyberBot.position,
+    preferredName: botPreferredName,
+    preloadFloating: cyberBot.preloadFloating,
+    quietHours: botQuietHours,
+    rememberFloatingPosition: cyberBot.rememberFloatingPosition,
+    updateBannersEnabled: cyberBot.updateBannersEnabled,
+    updateChatterLevel: cyberBot.updateChatterLevel,
+    updateDodgeEnabled: cyberBot.updateDodgeEnabled,
+    updateFloatingEnabled: cyberBot.updateFloatingEnabled,
+    updateHoverAssistEnabled: cyberBot.updateHoverAssistEnabled,
+    updatePosition: cyberBot.updatePosition,
+    updatePreferredName: botUpdatePreferredName,
+    updatePreloadFloating: cyberBot.updatePreloadFloating,
+    updateQuietHours: cyberBot.updateQuietHours,
+    updateRememberFloatingPosition: cyberBot.updateRememberFloatingPosition,
+  }), [
+    botActiveMessage,
+    botBannersEnabled,
+    botChatterLevel,
+    botDismissMessage,
+    cyberBot.dodgeEnabled,
+    botEnabled,
+    cyberBot.floatingEnabled,
+    cyberBot.hoverAssistEnabled,
+    cyberBot.position,
+    botPreferredName,
+    cyberBot.preloadFloating,
+    botQuietHours,
+    cyberBot.rememberFloatingPosition,
+    cyberBot.updateBannersEnabled,
+    cyberBot.updateChatterLevel,
+    cyberBot.updateDodgeEnabled,
+    cyberBot.updateFloatingEnabled,
+    cyberBot.updateHoverAssistEnabled,
+    cyberBot.updatePosition,
+    botUpdatePreferredName,
+    cyberBot.updatePreloadFloating,
+    cyberBot.updateQuietHours,
+    cyberBot.updateRememberFloatingPosition,
+  ]);
+
+  const settingsPanelScope = useMemo(() => ({
     DEFAULT_ACTIVATION_SHORTCUT,
     DEFAULT_CYBERBOT_SHORTCUT,
     PRESET_GRADIENTS,
@@ -6896,8 +6956,8 @@ export default function App() {
     customSlotDataUrl,
     customSlotImage,
     customSlotImgError,
-    cyberBot,
-    cyberBotFarewell,
+    cyberBot: settingsCyberBot,
+    cyberBotFarewellConfirm,
     cyberBotNameDraft,
     cyberBotShortcut,
     defaultBackupsDir,
@@ -7032,9 +7092,165 @@ export default function App() {
     stopPeek,
     verifyBrokenAppsOnStartup,
     visibleSettingsTabIds,
-  };
+  }), [
+    accentTint,
+    activationShortcut,
+    autoBackupEnabled,
+    autoBackupFolder,
+    autoBackupHours,
+    autoBackupKeep,
+    autoBackupLast,
+    autoCheckIconsOnStartup,
+    autoUpdate,
+    backupsList,
+    bgGradient,
+    bgImage,
+    bgOpacity,
+    bgType,
+    cardScale,
+    confirmBeforeDeletingApps,
+    customImageUrl,
+    customSlotDataUrl,
+    customSlotImage,
+    customSlotImgError,
+    settingsCyberBot,
+    cyberBotFarewellConfirm,
+    cyberBotNameDraft,
+    cyberBotShortcut,
+    defaultBackupsDir,
+    diskAlertsEnabled,
+    enableTooltips,
+    glassIntensity,
+    handleAddFolder,
+    handleAutoUpdateChange,
+    handleBackupNow,
+    handleCyberBotToggle,
+    handleDepthChange,
+    handleExport,
+    handleImport,
+    handleImportNative,
+    handleLanguageChange,
+    handleOpenBackupsFolder,
+    handleRefreshAllIcons,
+    handleRemoveFolder,
+    handleResetBackupFolder,
+    handleRestoreDefaultApps,
+    handleSelectBackupFolder,
+    handleSettingsSearchMatches,
+    handleSettingsTabKeyDown,
+    handleToggleAutoBackup,
+    handleToggleHiddenContent,
+    handleToggleHiddenFolders,
+    handleToggleIndexer,
+    hideOnBlur,
+    hideOnClickDeadSpot,
+    hotspotCorners,
+    hotspotDelay,
+    hotspotsDisableInFullscreen,
+    iconRefreshFeedback,
+    indexerSettings,
+    indexerStats,
+    intlLocale,
+    isBackingUp,
+    isConfigLoaded,
+    isPeeking,
+    isRecordingAppShortcut,
+    isRecordingCyberBotShortcut,
+    isRecordingShortcut,
+    isRefreshingIcons,
+    isSettingsOpen,
+    language,
+    monitors,
+    notifySettingsSaved,
+    ramAlertsEnabled,
+    ramLowAbsoluteAlertEnabled,
+    ramThresholdPercent,
+    resetOnLaunch,
+    resolvedBackupsDir,
+    saveCyberBotName,
+    selectedMonitor,
+    setAccentTint,
+    setActivationShortcut,
+    setAppDeleteConfirmationPreference,
+    setAutoBackupHours,
+    setAutoBackupKeep,
+    setAutoCheckIconsOnStartup,
+    setBackupToDelete,
+    setBackupToRestore,
+    setBgGradient,
+    setBgImage,
+    setBgOpacity,
+    setBgType,
+    setCardScale,
+    setCustomImageUrl,
+    setCustomSlotImage,
+    setCustomSlotImgError,
+    setCyberBotNameDraft,
+    setCyberBotShortcut,
+    setDiskAlertsEnabled,
+    setEnableTooltips,
+    setFactoryResetIncludeApps,
+    setGlassIntensity,
+    setHideOnBlur,
+    setHideOnClickDeadSpot,
+    setHotspotCorners,
+    setHotspotDelay,
+    setHotspotsDisableInFullscreen,
+    setIndexerSettings,
+    setIsAboutOpen,
+    setIsFactoryResetModalOpen,
+    setIsRecordingCyberBotShortcut,
+    setIsRecordingShortcut,
+    setIsSettingsOpen,
+    setNameEntryRequested,
+    setNotification,
+    setRamAlertsEnabled,
+    setRamLowAbsoluteAlertEnabled,
+    setRamThresholdPercent,
+    setResetOnLaunch,
+    setSelectedMonitor,
+    setSettingsSearchQuery,
+    setSettingsTab,
+    setShowFooterDateTime,
+    setShowFooterLaunches,
+    setShowFooterUptime,
+    setShowHeaderClock,
+    setShowSuiteRecommendations,
+    setShowTaskbarIcon,
+    setShowTrayRecents,
+    setStartMinimized,
+    setStartWithWindows,
+    setSurfaceTheme,
+    setSystemAlertsEnabled,
+    setVerifyBrokenAppsOnStartup,
+    settingsAppVersion,
+    settingsContentRef,
+    settingsPanelRef,
+    settingsSavePulse,
+    settingsSearchInputRef,
+    settingsSearchQuery,
+    settingsSearching,
+    settingsTab,
+    showFooterDateTime,
+    showFooterLaunches,
+    showFooterUptime,
+    showHeaderClock,
+    showSuiteRecommendations,
+    showTaskbarIcon,
+    showTrayRecents,
+    startMinimized,
+    startWithWindows,
+    surfaceTheme,
+    systemAlertsEnabled,
+    systemDrives,
+    t,
+    triggerPeek,
+    stopPeek,
+    verifyBrokenAppsOnStartup,
+    visibleSettingsTabIds,
+  ]);
 
-  const taskbarScope = {
+  const taskbarScope = useMemo(() => ({
     FooterDateTime,
     UptimeMonitor,
     apps,
@@ -7079,7 +7295,49 @@ export default function App() {
     taskbarContainerRef,
     taskbarLastWheelTime,
     taskbarMousePos,
-  };
+  }), [
+    apps,
+    brokenAppIds,
+    contextMenu,
+    dailyLaunchCount,
+    draggedTaskbarId,
+    favoriteIds,
+    getAppCategoryLabel,
+    getAppCategoryColor,
+    getUncategorizedStorageName,
+    handleContextMenu,
+    handleLaunchApp,
+    intlLocale,
+    isPowerMenuOpen,
+    isTaskbarDraggingRef,
+    launchingAppIds,
+    powerMenuButtonRef,
+    powerMenuListRef,
+    powerMenuRef,
+    scheduledTasks,
+    setCategoryContextMenu,
+    setContextMenu,
+    setDraggedTaskbarId,
+    setEditForm,
+    setFooterContextMenu,
+    setIsAddingApp,
+    setIsClockHUDOpen,
+    setIsPowerMenuOpen,
+    setIsResolvingIcon,
+    setOpenedViaDrop,
+    setPowerConfirmAction,
+    setSystemContextMenu,
+    setTaskbarAppIds,
+    showFooterDateTime,
+    showFooterLaunches,
+    showFooterUptime,
+    suppressDeadSpotHideRef,
+    t,
+    taskbarAppIds,
+    taskbarContainerRef,
+    taskbarLastWheelTime,
+    taskbarMousePos,
+  ]);
 
   const contextMenusScope = {
     appContextMenuRef,
@@ -7164,7 +7422,7 @@ export default function App() {
     updateNotice,
   };
 
-  const rightSidebarScope = {
+  const rightSidebarScope = useMemo(() => ({
     apps,
     brokenAppIds,
     canPreviewCyberBotDisable,
@@ -7172,8 +7430,8 @@ export default function App() {
     closeTerminal,
     contextMenu,
     copyDiagnosticInfo,
-    cyberBot,
-    cyberBotFarewell,
+    cyberBotEnabled: botEnabled,
+    cyberBotFarewellConfirm,
     favoriteIds,
     getAppCategoryLabel,
     getAppCategoryColor,
@@ -7240,11 +7498,88 @@ export default function App() {
     toolsMenuButtonRef,
     toolsMenuRef,
     triggerPinFlash,
-    updateNotice,
+    updateNoticePending,
     withShortcut,
-  };
+  }), [
+    apps,
+    brokenAppIds,
+    canPreviewCyberBotDisable,
+    closeMoreHelp,
+    closeTerminal,
+    contextMenu,
+    copyDiagnosticInfo,
+    botEnabled,
+    cyberBotFarewellConfirm,
+    favoriteIds,
+    getAppCategoryLabel,
+    getAppCategoryColor,
+    getGlassStyle,
+    handleContextMenu,
+    handleCyberBotToggle,
+    handleLaunchApp,
+    handleLaunchHistoryItem,
+    handleOpenTaskbarSettings,
+    handleRefreshAllIcons,
+    helpItemRef,
+    helpSubmenuPos,
+    helpSubmenuRef,
+    isAlwaysOnTop,
+    isClockHUDOpen,
+    isDraggingRight,
+    isHelpSubmenuOpen,
+    isMoreMenuOpen,
+    isPinFlashing,
+    isRefreshingIcons,
+    isRightSidebarRailCollapsed,
+    isSettingsOpen,
+    isTerminalOpen,
+    isToolsMenuOpen,
+    keepHelpSubmenuOpen,
+    launchingAppIds,
+    moreMenuButtonRef,
+    moreMenuRef,
+    mostUsed,
+    openExternalUrl,
+    openShortcutsSheet,
+    openStoreImporter,
+    openTerminal,
+    openUpdateNotice,
+    recentLaunches,
+    rightAsideRef,
+    rightSidebarWidth,
+    scheduleHelpSubmenuClose,
+    scheduledTasks,
+    searchInputRef,
+    setAboutAutoCheckSeq,
+    setCategoryContextMenu,
+    setConfirmResetType,
+    setContextMenu,
+    setIsAboutOpen,
+    setIsAlwaysOnTop,
+    setIsAppActive,
+    setIsClockHUDOpen,
+    setIsCommandPaletteOpen,
+    setIsHelpSubmenuOpen,
+    setIsMoreMenuOpen,
+    setIsSettingsOpen,
+    setIsStorageHUDOpen,
+    setIsSystemHUDOpen,
+    setIsToolsMenuOpen,
+    setRightSidebarCollapsed,
+    setSuppressCyberBotHoverPreview,
+    setSystemContextMenu,
+    shortcutsSheetChord,
+    t,
+    titlebarTooltipPlacement,
+    toggleMoreMenu,
+    toolsMenuButtonRef,
+    toolsMenuRef,
+    triggerPinFlash,
+    updateNoticePending,
 
-  const appDrawerScope = {
+  ]);
+
+  const appDrawerScope = useMemo(() => ({
     adminTargetChecking,
     adminTargetSupported,
     advancedOptionsOpen,
@@ -7294,7 +7629,56 @@ export default function App() {
     t,
     webFileInputRef,
     webFolderInputRef,
-  };
+  }), [
+    adminTargetChecking,
+    adminTargetSupported,
+    advancedOptionsOpen,
+    appDrawerPanelRef,
+    browseDropdownMenuRef,
+    browseDropdownOpen,
+    browseDropdownRef,
+    browseHoverTimeoutRef,
+    browseMenuTriggerRef,
+    canSubmitAppForm,
+    categories,
+    editForm,
+    editableCategoryOptions,
+    editingApp,
+    focusBrowseMenuItem,
+    handleBrowseContainerMouseEnter,
+    handleBrowseContainerMouseLeave,
+    handleBrowseTriggerKeyDown,
+    handleInputContextMenu,
+    handleMainBrowseClick,
+    hasPackagedAppTarget,
+    isAddGuideExpanded,
+    isAddingApp,
+    isBrowsePinnedRef,
+    isEditingAppTarget,
+    isRecordingAppShortcut,
+    isResolvingIcon,
+    language,
+    lastBrowseMode,
+    modalScrollContainerRef,
+    openStoreImporter,
+    openedViaDrop,
+    selectBrowseMode,
+    setAdvancedOptionsOpen,
+    setBrowseDropdownOpen,
+    setEditForm,
+    setEditingApp,
+    setIsAddGuideExpanded,
+    setIsAddingApp,
+    setIsEditingAppTarget,
+    setIsRecordingAppShortcut,
+    setIsResolvingIcon,
+    setNotification,
+    setOpenedViaDrop,
+    submitAppForm,
+    t,
+    webFileInputRef,
+    webFolderInputRef,
+  ]);
 
   const systemMenuActionCount = systemContextMenu && canAdminTarget(systemContextMenu.item?.path) ? 7 : 6;
 
@@ -8518,11 +8902,14 @@ export default function App() {
               data-cyberbot-obstacle="center"
               className={`w-full max-w-sm bg-surface-1/95 backdrop-blur-2xl border border-cyan-500/20 rounded-2xl outline-none ${MODAL_SHADOW_CYAN} overflow-hidden`}
             >
-              <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-black/20">
-                <h2 id="add-category-title" className="text-lg font-cyber font-bold text-white flex items-center gap-2">
-                  <FolderPlus className="w-5 h-5 text-cyan-400" />
-                  {t('modal_add_category_title')}
-                </h2>
+              <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between shrink-0 gap-3 bg-black/20">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <FolderPlus className="mt-0.5 w-5 h-5 text-cyan-400 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <h2 id="add-category-title" className="text-lg font-cyber font-bold text-white leading-snug">{t('modal_add_category_title')}</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('modal_add_category_subtitle')}</p>
+                  </div>
+                </div>
                 <Tooltip label={t('confirm_reset_btn_cancel')} placement="bottom">
                   <button 
                     type="button"
@@ -8609,11 +8996,14 @@ export default function App() {
               data-cyberbot-obstacle="center"
               className="w-full max-w-sm bg-surface-1/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden outline-none"
             >
-              <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-black/20">
-                <h2 id="edit-category-title" className="text-lg font-semibold text-white flex items-center gap-2">
-                  <PenBox className="w-5 h-5 text-blue-400" />
-                  {t('edit_cat_title')}
-                </h2>
+              <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between shrink-0 gap-3 bg-black/20">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <PenBox className="mt-0.5 w-5 h-5 text-blue-400 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <h2 id="edit-category-title" className="text-lg font-semibold text-white leading-snug">{t('edit_cat_title')}</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{t('edit_cat_subtitle')}</p>
+                  </div>
+                </div>
                 <Tooltip label={t('confirm_reset_btn_cancel')} placement="bottom">
                   <button 
                     type="button"

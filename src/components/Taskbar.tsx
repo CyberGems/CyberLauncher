@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AnimatePresence, motion, Reorder } from 'motion/react';
 import {
   Activity, ChevronRight, LoaderCircle, Lock, LogOut, Moon, Plus, Power, RotateCcw, X,
@@ -6,7 +7,7 @@ import Tooltip from '../Tooltip';
 import { AppIcon } from './AppIcon';
 import { AppTooltipLabel, appBadgeTooltipRows, buildAppBadges } from './AppBadges';
 
-export function Taskbar({ scope }: { scope: Record<string, any> }) {
+function TaskbarComponent({ scope }: { scope: Record<string, any> }) {
   const {
     FooterDateTime,
     UptimeMonitor,
@@ -446,3 +447,5 @@ export function Taskbar({ scope }: { scope: Record<string, any> }) {
     </>
   );
 }
+
+export const Taskbar = memo(TaskbarComponent);
