@@ -29,7 +29,7 @@
     "test:release-notes": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/release-notes.test.ts",
     "test:ui": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/ui-controls.test.ts tests/appearance-peek.test.ts tests/indexer-settings.test.tsx tests/settings-tabs.test.ts tests/accessible-names.test.ts tests/keyboard-inventory.test.ts tests/shortcuts-sheet.test.tsx tests/cyberbot-return-gesture.test.tsx tests/help-standard.test.ts tests/file-search.test.ts tests/admin-launch.test.ts",
     "test:hotspots": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/hotspot-gesture.test.ts tests/windows-hotspot-cursor.test.ts",
-    "test:cyberbot": "node --import ./scripts/tsx-tsconfig.mjs --import ./scripts/cyberbot-test-assets.mjs --import tsx --test tests/cyberbot.test.ts",
+    "test:cyberbot": "node --import ./scripts/tsx-tsconfig.mjs --import ./scripts/cyberbot-test-assets.mjs --import tsx --test tests/cyberbot.test.ts tests/cyberbot-search.test.tsx",
     "test:cybermanager": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/cybermanager-recommendation.test.ts",
     "test:backup": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/backup.test.ts tests/backup-icons.test.ts tests/scheduled-tasks.test.ts tests/config-persistence.test.ts",
     "test:onboarding": "node --import ./scripts/tsx-tsconfig.mjs --import tsx --test tests/onboarding-textmenu.test.ts",

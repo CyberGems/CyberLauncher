@@ -27,4 +27,7 @@ contextBridge.exposeInMainWorld('desktopCyberBot', {
   close: () => ipcRenderer.send('desktop-cyberbot:close'),
   collapseAfterLaunch: () => ipcRenderer.send('desktop-cyberbot:collapse-after-launch'),
   launch: id => ipcRenderer.invoke('desktop-cyberbot:launch', id),
+  search: (query, locale) => ipcRenderer.invoke('desktop-cyberbot:search', query, locale),
+  openResult: path => ipcRenderer.invoke('desktop-cyberbot:open-result', path),
+  showAllResults: query => ipcRenderer.invoke('desktop-cyberbot:show-all-results', query),
 });

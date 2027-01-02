@@ -138,6 +138,7 @@ CyberLauncher streamlines app launching from the ground up: **type to search, ho
 
 ### 🤖 CyberBot Assistant
 - **Interactive Quick Command Prompt**: Click the built-in CyberBot in CyberLauncher to open its command bubble.
+- **Shared file search**: Both CyberBot bubbles search saved shortcuts and indexed file and folder names. Open a result directly or choose **View all results** to continue in the main search with the same query. The preview shows up to six system results and respects your Indexer settings.
 - **Floating shortcut search**: Open or hide floating CyberBot from the tray or with `Alt+Shift+B` by default. In Settings, you can enable it independently and customize its shortcut. Switching between CyberLauncher and the widget hides the other surface first.
 - **Shared refined avatar**: A layered design with subtle reflections and focus/scan hover reactions appears in the launcher and floating desktop notices.
 - **Typed messages**: Conversations, launch comments, and tips appear progressively, with the chest equalizer active while writing. System notices and scheduled-task countdowns display their full text immediately.
