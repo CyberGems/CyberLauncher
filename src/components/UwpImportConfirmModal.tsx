@@ -56,7 +56,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onCancel}
-      className="absolute inset-0 z-40 flex items-center justify-center border border-cyan-500/15 bg-scrim/85 p-4 backdrop-blur-md"
+      className="absolute inset-0 z-40 flex items-center justify-center border border-cyan-500/15 bg-scrim/60 p-4"
     >
       <motion.div
         initial={{ scale: 0.95, y: 10 }}
@@ -68,7 +68,7 @@ export const UwpImportConfirmModal: React.FC<UwpImportConfirmModalProps> = ({
         aria-modal="true"
         aria-labelledby="store-import-confirm-title"
         tabIndex={-1}
-        className={`bg-surface-4 border border-cyan-500/25 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto custom-scrollbar space-y-5 outline-none ${MODAL_SHADOW_CYAN}`}
+        className={`bg-surface-3 border border-cyan-500/25 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto custom-scrollbar space-y-5 outline-none ${MODAL_SHADOW_CYAN}`}
       >
         <div className="space-y-3">
           <h2 id="store-import-confirm-title" className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest">

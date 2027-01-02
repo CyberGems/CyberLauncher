@@ -263,7 +263,7 @@ export const ClockHUD = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-scrim/60"
           />
           <motion.div 
             ref={panelRef}
@@ -284,7 +284,7 @@ export const ClockHUD = ({
               initial={false}
               animate={{ width: statusPanelOpen ? 300 : 0, opacity: statusPanelOpen ? 1 : 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-              className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl max-sm:hidden ${statusPanelOpen ? 'border-l border-cyan-500/15' : ''}`}
+              className={`h-full overflow-hidden shrink-0 bg-surface-3 max-sm:hidden ${statusPanelOpen ? 'border-l border-cyan-500/15' : ''}`}
             >
               <div className="w-[300px] h-full flex flex-col overflow-hidden">
                 <div className="px-4 py-4 border-b border-cyan-500/20 flex items-start justify-between shrink-0 gap-2">
@@ -437,7 +437,7 @@ export const ClockHUD = ({
             </motion.div>
 
             {/* Main panel: schedule form */}
-            <div data-clock-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
+            <div data-clock-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3 border-l border-cyan-500/20 flex flex-col overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Tooltip label={statusPanelOpen ? t('hud_clock_status_hide') : t('hud_clock_status_show')} placement="bottom">

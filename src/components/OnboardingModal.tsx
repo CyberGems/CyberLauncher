@@ -89,7 +89,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           data-no-hide
-          className="fixed inset-0 z-[170] bg-scrim/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[170] bg-scrim/60 flex items-center justify-center p-4"
         >
           <motion.form
             ref={panelRef}
@@ -103,7 +103,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             aria-labelledby="onboarding-title"
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-full overflow-y-auto custom-scrollbar rounded-2xl border border-cyan-500/25 bg-surface-3/95 backdrop-blur-2xl shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_12px_rgba(34,211,238,0.06)] select-none"
+            className="w-full max-w-lg max-h-full overflow-y-auto custom-scrollbar rounded-2xl border border-cyan-500/25 bg-surface-3 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_12px_rgba(34,211,238,0.06)] select-none"
           >
             {/* Header */}
             <div className="px-6 pt-6 pb-5 border-b border-white/10 flex items-center gap-4 bg-gradient-to-br from-cyan-500/10 via-transparent to-indigo-500/5">

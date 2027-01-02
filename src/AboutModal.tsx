@@ -184,7 +184,7 @@ export default function AboutModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-scrim/80 backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-scrim/60"
       onClick={(e) => { e.stopPropagation(); onClose(); }}
     >
       <motion.div
@@ -198,7 +198,7 @@ export default function AboutModal({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.94, opacity: 0, y: 20 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[440px] bg-gradient-to-b from-surface-4 to-surface-0 border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden outline-none"
+        className="relative w-full max-w-[440px] bg-surface-3 border border-white/10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden outline-none"
       >
         {/* Glass decorativo sutil interno */}
         <div

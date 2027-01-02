@@ -8958,7 +8958,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); setIsAddingCategory(false); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60"
           >
             <motion.div 
               ref={addCategoryPanelRef}
@@ -8971,7 +8971,7 @@ export default function App() {
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="center"
-              className={`w-full max-w-sm bg-surface-1/95 backdrop-blur-2xl border border-cyan-500/20 rounded-2xl outline-none ${MODAL_SHADOW_CYAN} overflow-hidden`}
+              className={`w-full max-w-sm bg-surface-3 border border-cyan-500/20 rounded-2xl outline-none ${MODAL_SHADOW_CYAN} overflow-hidden`}
             >
               <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between shrink-0 gap-3 bg-black/20">
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
@@ -9052,7 +9052,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); setEditingCategory(null); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/60"
           >
             <motion.div 
               ref={editCategoryPanelRef}
@@ -9065,7 +9065,7 @@ export default function App() {
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               onClick={(e) => e.stopPropagation()}
               data-cyberbot-obstacle="center"
-              className="w-full max-w-sm bg-surface-1/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden outline-none"
+              className="w-full max-w-sm bg-surface-3 border border-white/10 rounded-2xl shadow-2xl overflow-hidden outline-none"
             >
               <div className="px-6 py-4 border-b border-white/10 flex items-start justify-between shrink-0 gap-3 bg-black/20">
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">

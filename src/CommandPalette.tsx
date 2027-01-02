@@ -247,7 +247,7 @@ export function CommandPalette({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
           data-no-hide
-          className="fixed inset-0 z-[140] flex items-start justify-center bg-scrim/75 backdrop-blur-md px-4 pt-[10vh]"
+          className="fixed inset-0 z-[140] flex items-start justify-center bg-scrim/60 px-4 pt-[10vh]"
           onClick={onClose}
         >
           <motion.div
@@ -263,7 +263,7 @@ export function CommandPalette({
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
             onClick={(e) => e.stopPropagation()}
             data-no-hide
-            className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-3/95 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_10px_rgba(34,211,238,0.05)] backdrop-blur-2xl select-none"
+            className="flex max-h-[72vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-cyan-500/25 bg-surface-3 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_10px_rgba(34,211,238,0.05)] select-none"
           >
             {/* Top Search Bar */}
             <div className="border-b border-white/10 px-4 py-3 bg-white/[0.02]">

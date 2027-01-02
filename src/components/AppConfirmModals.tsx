@@ -53,7 +53,7 @@ interface ConfirmDialogFrameProps {
 const ConfirmDialogFrame: React.FC<ConfirmDialogFrameProps> = ({
   t,
   zIndexClass,
-  backdropClass = 'bg-scrim/60 backdrop-blur-sm',
+  backdropClass = 'bg-scrim/60',
   maxWidthClass = 'max-w-sm',
   borderClass,
   shadowClass,
@@ -97,7 +97,7 @@ const ConfirmDialogFrame: React.FC<ConfirmDialogFrameProps> = ({
       exit={{ scale: 0.95, opacity: 0, y: 20 }}
       onClick={(e) => e.stopPropagation()}
       data-cyberbot-obstacle="center"
-      className={`w-full ${maxWidthClass} bg-surface-1 backdrop-blur-2xl border ${borderClass} rounded-2xl ${shadowClass} overflow-hidden outline-none`}
+      className={`w-full ${maxWidthClass} bg-surface-3 border ${borderClass} rounded-2xl ${shadowClass} overflow-hidden outline-none`}
     >
       <div className={`px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0 ${headerBgClass}`}>
         <h2 id={titleId} className={`text-base font-semibold flex items-center gap-2 ${titleColorClass}`}>
@@ -398,7 +398,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {backupToRestore && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[150]"
-            backdropClass="bg-scrim/80 backdrop-blur-md"
+            backdropClass="bg-scrim/60"
             borderClass="border-cyan-500/25"
             shadowClass={MODAL_SHADOW_CYAN}
             headerBgClass="bg-cyan-500/10"
@@ -423,7 +423,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {backupToDelete && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[150]"
-            backdropClass="bg-scrim/80 backdrop-blur-md"
+            backdropClass="bg-scrim/60"
             borderClass="border-red-500/30"
             shadowClass={MODAL_SHADOW_NEUTRAL}
             headerBgClass="bg-red-500/10"
@@ -449,7 +449,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
         {isFactoryResetOpen && (
           <ConfirmDialogFrame t={t}
             zIndexClass="z-[155]"
-            backdropClass="bg-scrim/80 backdrop-blur-md"
+            backdropClass="bg-scrim/60"
             maxWidthClass="max-w-lg"
             borderClass="border-amber-500/30"
             shadowClass={MODAL_SHADOW_AMBER}
@@ -510,7 +510,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             data-no-hide
-            className="fixed inset-0 z-[160] bg-scrim/80 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-[160] bg-scrim/60 flex items-center justify-center p-4"
             onClick={onCancelPowerAction}
           >
             <motion.div
@@ -526,7 +526,7 @@ export const AppConfirmModals: React.FC<AppConfirmModalsProps> = ({
               onClick={(e) => e.stopPropagation()}
               data-no-hide
               data-cyberbot-obstacle="center"
-              className={`relative w-full max-w-md bg-surface-3/95 border rounded-2xl p-6 space-y-5 text-center outline-none ${powerStyle.frameClass}`}
+              className={`relative w-full max-w-md bg-surface-3 border rounded-2xl p-6 space-y-5 text-center outline-none ${powerStyle.frameClass}`}
             >
               <Tooltip label={t('power_confirm_cancel')} placement="left">
                 <button
