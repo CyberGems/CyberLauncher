@@ -1035,7 +1035,6 @@ function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
                                 draggable={false}
                                 className="w-full h-full object-cover block select-none"
                               />
-                              {bgImage === img && <div className="absolute inset-0 settings-preset-overlay pointer-events-none" />}
                             </button>
                           ))}
 
@@ -1081,11 +1080,6 @@ function AppSettingsPanelComponent({ scope }: AppSettingsPanelProps) {
                                     />
                                   )}
                                 </button>
-
-                                {/* Active selection accent tint overlay */}
-                                {bgImage === customSlotImage && (
-                                  <div className="absolute inset-0 settings-preset-overlay pointer-events-none z-[1]" />
-                                )}
 
                                 {/* Permanent small X button in corner (top-right) */}
                                 <Tooltip label={t('app_bg_clear_custom')} placement="top">

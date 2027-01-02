@@ -1594,11 +1594,7 @@ button[disabled] .btn-kbd {
 /* Accent-token selection states for background and gradient pickers. */
 .settings-preset-selected {
   border-color: var(--color-accent);
-  box-shadow: 0 0 15px rgb(var(--color-accent-rgb) / 0.45);
-}
-
-.settings-preset-overlay {
-  background-color: rgb(var(--color-accent-rgb) / 0.2);
+  box-shadow: 0 0 12px rgb(var(--color-accent-rgb) / 0.34);
 }
 
 .settings-accent-solid {
