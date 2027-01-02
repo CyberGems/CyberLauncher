@@ -23,7 +23,14 @@ import {
   Info,
   Pin,
   Flame,
+  File,
+  Folder,
+  LoaderCircle,
 } from 'lucide-react';
+import { normalizeSearchPathKey, MAX_SYSTEM_SEARCH_QUERY_LENGTH } from '../../../shared/fileSearch';
+import { CYBERBOT_SEARCH_PREVIEW_SIZE, type CyberBotSearchProvider } from '../../../shared/cyberBotSearch';
+import type { SystemSearchResultItem } from '../../../shared/systemSearch';
+import { useCyberBotSearch } from './useCyberBotSearch';
 import type { TranslationKey } from '../../locales';
 import type { CyberBotQuietHoursConfig } from './companionTypes';
 import { createQuietHoursAction } from './quietHoursAction';
@@ -53,9 +60,12 @@ export interface CyberBotPromptProps {
   isOpen: boolean;
   onClose: () => void;
   onFold?: () => void;
+  onResultOpened?: () => void;
   position?: 'bottom-right' | 'bottom-left' | 'top-right' | 'left' | 'right';
   t: (key: TranslationKey, params?: Record<string, string>) => string;
   apps: PromptLauncherApp[];
+  searchProvider?: CyberBotSearchProvider;
+  searchLocale?: string;
   recentHistory?: Array<{ id?: string; name: string; path?: string; icon?: string; timestamp?: number; type?: string }>;
   favoriteIds?: (string | number)[];
   onLaunchApp: (app: PromptLauncherApp) => void;
@@ -103,7 +113,14 @@ interface PromptAppItem {
   run: () => void;
 }
 
-type SelectableItem = PromptActionItem | PromptAppItem;
+interface PromptSystemItem {
+  id: string;
+  type: 'system' | 'results';
+  label: string;
+  result?: SystemSearchResultItem;
+}
+
+type SelectableItem = PromptActionItem | PromptAppItem | PromptSystemItem;
 
 // Normalize accents/diacritics and case for resilient search
 function normalizeSearch(str: string): string {
@@ -118,9 +135,12 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
   isOpen,
   onClose,
   onFold,
+  onResultOpened,
   position = 'bottom-right',
   t,
   apps,
+  searchProvider,
+  searchLocale,
   recentHistory = [],
   favoriteIds = [],
   onLaunchApp,
@@ -155,16 +175,53 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
 
   const isQuietHoursEnabled = !!quietHours?.enabled;
   const isDesktop = desktop !== undefined;
-  const isLaunching = desktop?.launching ?? false;
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState('');
+  const operation = useRef<object | null>(null);
+  const openingRef = useRef(false);
+  const isLaunching = !!desktop?.launching || opening;
+  const selectPointerItem = (event: React.PointerEvent, index: number) => {
+    // Scrolling to the keyboard selection can put another row under a stationary pointer.
+    if (event.movementX || event.movementY) setActiveIndex(index);
+  };
+  const search = useCyberBotSearch(query, searchLocale, isOpen, searchProvider);
+  useEffect(() => {
+    setOpening(false);
+    return () => { operation.current = null; openingRef.current = false; };
+  }, [isOpen]);
 
   // Sound and feedback execution helper
-  const executeItem = useCallback((item: SelectableItem) => {
-    if (isLaunching) return;
+  const executeItem = useCallback(async (item: SelectableItem) => {
+    if (isLaunching || openingRef.current) return;
     playBeep?.();
+    if (item.type === 'system' || item.type === 'results') {
+      if (!searchProvider) return;
+      const current = {};
+      operation.current = current;
+      openingRef.current = true;
+      setOpening(true);
+      setOpenError('');
+      try {
+        if (item.type === 'results') await searchProvider.showAll(query);
+        else {
+          const result = await searchProvider.open(item.result!.path);
+          if (!result.success) throw new Error('Could not open search result');
+        }
+        if (current !== operation.current) return;
+        if (isDesktop && item.type === 'system') onResultOpened?.();
+        else if (!isDesktop) onClose();
+      } catch (error) {
+        console.error('[CYBERBOT] Could not open search result:', error);
+        if (current === operation.current) setOpenError(t('launch_failed_message', { name: item.label }));
+      } finally {
+        if (current === operation.current) { openingRef.current = false; setOpening(false); }
+      }
+      return;
+    }
     if (!isDesktop) onClose();
-    item.run();
+    if (item.type === 'action' || item.type === 'app') item.run();
     onActionExecuted?.(item.label);
-  }, [playBeep, onClose, onActionExecuted, isDesktop, isLaunching]);
+  }, [playBeep, onClose, onResultOpened, onActionExecuted, isDesktop, isLaunching, searchProvider, query, t]);
 
   // Complete system actions list with extensive multilingual keywords
   const systemActions = useMemo<PromptActionItem[]>(() => isDesktop ? [] : [
@@ -486,6 +543,17 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       }));
   }, [normalizedQuery, apps, onLaunchApp, isDesktop]);
 
+  const matchingSystem = useMemo<PromptSystemItem[]>(() => {
+    const saved = new Set(apps.map(app => normalizeSearchPathKey(app.path)));
+    return (search.response?.results ?? [])
+      .filter(item => !saved.has(normalizeSearchPathKey(item.path)))
+      .slice(0, CYBERBOT_SEARCH_PREVIEW_SIZE)
+      .map(result => ({ id: `system-${result.path}`, type: 'system', label: result.name, result }));
+  }, [search.response, apps]);
+  const allResultsItem = useMemo<PromptSystemItem | undefined>(() => searchProvider && normalizedQuery && !search.pending
+    ? { id: 'all-system-results', type: 'results', label: t('cyberbot_search_all') } : undefined,
+  [searchProvider, normalizedQuery, search.pending, t]);
+
   // Initial curated grid actions (6 top actions that fit perfectly)
   const initialGridActions = useMemo<PromptActionItem[]>(() => {
     return systemActions.slice(0, 6);
@@ -496,8 +564,8 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
     if (!normalizedQuery) {
       return [...initialGridActions, ...frequentApps, ...recentApps];
     }
-    return [...matchingActions, ...matchingApps];
-  }, [normalizedQuery, initialGridActions, frequentApps, recentApps, matchingActions, matchingApps]);
+    return [...matchingActions, ...matchingApps, ...matchingSystem, ...(allResultsItem ? [allResultsItem] : [])];
+  }, [normalizedQuery, initialGridActions, frequentApps, recentApps, matchingActions, matchingApps, matchingSystem, allResultsItem]);
 
   // Auto-focus input on open
   useEffect(() => {
@@ -514,11 +582,16 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
   // Reset active index when query changes
   useEffect(() => {
     setActiveIndex(0);
+    setOpenError('');
   }, [query]);
 
   useEffect(() => {
-    if (isDesktop) listRef.current?.querySelector('[data-cyberbot-active-item]')?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, isDesktop]);
+    listRef.current?.querySelector('[data-cyberbot-active-item]')?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
+
+  useEffect(() => {
+    setActiveIndex(index => Math.min(index, Math.max(0, selectableItems.length - 1)));
+  }, [selectableItems.length]);
 
   // Outside click listener
   useEffect(() => {
@@ -585,7 +658,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       e.preventDefault();
       if (selectableItems.length > 0 && activeIndex >= 0 && activeIndex < selectableItems.length) {
         executeItem(selectableItems[activeIndex]);
-      } else if (normalizedQuery && onAddNewApp) {
+      } else if (normalizedQuery && onAddNewApp && !search.pending && !search.failed && (!searchProvider || search.response?.indexState === 'ready')) {
         // If no results, pressing enter creates the app
         playBeep?.();
         onClose();
@@ -647,6 +720,8 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       <div className="cl-search-field flex shrink-0 items-center gap-2 rounded-xl pl-2.5 pr-1.5 py-1" data-search-accent="cyan">
         <Search className="cl-search-icon w-4 h-4 shrink-0" aria-hidden="true" />
         <input
+          maxLength={searchProvider ? MAX_SYSTEM_SEARCH_QUERY_LENGTH : undefined}
+          disabled={isLaunching}
           ref={inputRef}
           type="text"
           value={query}
@@ -678,6 +753,8 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
       </div>
 
       {desktop?.feedback && <p role="status" className={`px-1.5 text-xs ${isLaunching ? 'text-slate-300' : 'text-amber-300'}`}>{desktop.feedback}</p>}
+      {opening && <p role="status" className="px-1.5 text-xs text-slate-300 font-cyber">{t('launch_starting')}</p>}
+      {openError && <p role="alert" className="px-1.5 text-xs text-slate-300 font-cyber">{openError}</p>}
 
       {/* Main Content Area */}
       <div
@@ -708,7 +785,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                       aria-selected={isSelected}
                       tabIndex={-1}
                       onClick={() => executeItem(action)}
-                      onMouseEnter={() => setActiveIndex(idx)}
+                      onPointerMove={event => selectPointerItem(event, idx)}
                       className={`group flex items-center gap-1.5 px-2 py-2 rounded-xl border text-left font-cyber transition-all cursor-pointer ${
                         isSelected
                           ? 'border-cyan-400/80 bg-cyan-500/20 text-white shadow-[0_0_12px_rgba(34,211,238,0.2)] ring-1 ring-cyan-400/40'
@@ -765,7 +842,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                           aria-selected={isSelected}
                           tabIndex={-1}
                           onClick={() => executeItem(item)}
-                          onMouseEnter={() => setActiveIndex(itemIndex)}
+                          onPointerMove={event => selectPointerItem(event, itemIndex)}
                           className={`group w-full flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
                               ? 'border-cyan-400/80 bg-cyan-500/20 text-white shadow-[0_0_10px_rgba(34,211,238,0.18)] ring-1 ring-cyan-400/35'
@@ -824,7 +901,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                           aria-selected={isSelected}
                           tabIndex={-1}
                           onClick={() => executeItem(item)}
-                          onMouseEnter={() => setActiveIndex(itemIndex)}
+                          onPointerMove={event => selectPointerItem(event, itemIndex)}
                           className={`group w-full flex items-center gap-2 px-2 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
                               ? 'border-cyan-400/80 bg-cyan-500/20 text-white shadow-[0_0_10px_rgba(34,211,238,0.18)] ring-1 ring-cyan-400/35'
@@ -888,7 +965,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                         aria-selected={isSelected}
                         tabIndex={-1}
                         onClick={() => executeItem(action)}
-                        onMouseEnter={() => setActiveIndex(idx)}
+                        onPointerMove={event => selectPointerItem(event, idx)}
                         className={`group w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
                           isSelected
                             ? 'border-cyan-400/80 bg-cyan-500/20 text-white shadow-[0_0_10px_rgba(34,211,238,0.18)] ring-1 ring-cyan-400/35'
@@ -938,7 +1015,7 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
                         aria-selected={isSelected}
                         tabIndex={-1}
                         onClick={() => executeItem(item)}
-                        onMouseEnter={() => setActiveIndex(itemIndex)}
+                        onPointerMove={event => selectPointerItem(event, itemIndex)}
                         className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
                           isSelected
                             ? 'border-cyan-400 bg-cyan-500/20 text-white shadow-[inset_0_0_10px_rgba(34,211,238,0.18),0_0_8px_rgba(34,211,238,0.22)] ring-1 ring-cyan-400/35'
@@ -975,7 +1052,54 @@ export const CyberBotPrompt: React.FC<CyberBotPromptProps> = ({
             )}
 
             {/* Empty Search Matches State */}
-            {matchingActions.length === 0 && matchingApps.length === 0 && (
+            {searchProvider && (
+              <div className="space-y-1" data-cyberbot-system-results>
+                <div className="text-[11px] font-cyber font-semibold tracking-wider text-cyan-400 uppercase mb-1">
+                  {t('cyberbot_search_system')}
+                </div>
+                {search.pending && <p role="status" className="flex items-center gap-2 py-2 text-xs text-slate-400 font-cyber"><LoaderCircle className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />{t('search_results_searching')}</p>}
+                {search.failed && <div role="alert" className="text-xs text-slate-400 font-cyber py-2">
+                  {t('search_system_failed')}
+                  <button type="button" onClick={search.retry} className="ml-2 text-cyan-300 underline cursor-pointer">{t('search_retry')}</button>
+                </div>}
+                {search.response && search.response.indexState !== 'ready' && (
+                  <p role="status" className="text-xs text-slate-400 font-cyber py-2">
+                    {t(search.response.indexState === 'disabled' ? 'search_indexer_disabled_hint'
+                      : search.response.indexState === 'indexing' ? 'cyberbot_search_indexing' : 'cyberbot_search_offline')}
+                  </p>
+                )}
+                {matchingSystem.map((item, idx) => {
+                  const index = matchingActions.length + matchingApps.length + idx;
+                  const selected = activeIndex === index;
+                  return <button key={item.id} type="button" role="option" aria-selected={selected} tabIndex={-1}
+                    id={`cyberbot-prompt-option-${index}`} data-cyberbot-active-item={selected || undefined}
+                    disabled={isLaunching} onPointerMove={event => selectPointerItem(event, index)} onClick={() => void executeItem(item)}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl border text-left transition-colors cursor-pointer ${selected
+                      ? 'border-cyan-400 bg-cyan-500/20 text-white ring-1 ring-cyan-400/35'
+                      : 'border-white/5 bg-white/[0.02] text-slate-300 hover:border-white/15 hover:bg-white/[0.06]'}`}>
+                    <div className="w-6 h-6 shrink-0 rounded flex items-center justify-center overflow-hidden bg-black/40 border border-white/10">
+                      {item.result?.icon ? <img src={item.result.icon} alt="" className="w-4 h-4 object-contain" />
+                        : item.result?.type === 'folder' ? <Folder className="w-4 h-4 text-cyan-400" /> : <File className="w-4 h-4 text-cyan-400" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-cyber font-bold truncate text-slate-100">{item.label}</div>
+                      <div className="text-[11px] text-slate-400 truncate font-mono">{item.result?.path}</div>
+                    </div>
+                  </button>;
+                })}
+                {allResultsItem && (() => {
+                  const index = matchingActions.length + matchingApps.length + matchingSystem.length;
+                  return <button type="button" role="option" tabIndex={-1} aria-selected={activeIndex === index}
+                    id={`cyberbot-prompt-option-${index}`} data-cyberbot-active-item={activeIndex === index || undefined}
+                    disabled={isLaunching} onPointerMove={event => selectPointerItem(event, index)} onClick={() => void executeItem(allResultsItem)}
+                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs font-cyber text-cyan-300 cursor-pointer ${activeIndex === index
+                      ? 'border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400/35' : 'border-white/5 hover:bg-white/[0.06]'}`}>
+                    <Search className="w-3.5 h-3.5" /><span className="flex-1 text-left">{allResultsItem.label}</span><ArrowRight className="w-3.5 h-3.5" />
+                  </button>;
+                })()}
+              </div>
+            )}
+            {matchingActions.length === 0 && matchingApps.length === 0 && matchingSystem.length === 0 && !search.pending && !search.failed && (!searchProvider || search.response?.indexState === 'ready') && (
               <div className="text-center py-4 px-2 space-y-2.5">
                 <p className="text-xs text-slate-400 font-cyber">
                   {t('cyberbot_prompt_no_results', { query })}

@@ -5,6 +5,7 @@ import type { BackupItem } from '../shared/backup';
 import type { DesktopCyberBotCatalog } from '../shared/desktopCyberBot';
 import type { PendingUpdate, UpdateCheckResult } from './updateState';
 import type { SystemSearchOptions, SystemSearchResponse } from '../shared/systemSearch';
+import type { CyberBotSearchResponse } from '../shared/cyberBotSearch';
 
 /**
  * Contract of the bridge exposed by electron/preload.ts. The preload is the
@@ -46,6 +47,10 @@ export interface ElectronAPI {
   refreshAllAppIcons: (apps: Array<{ id: number; path?: string; iconPath?: string }>, force?: boolean) => Promise<{ success: boolean; updatedIcons: Record<number, string>; cleanedCount: number; error?: string }>;
   openFileLocation: (filePath: string) => Promise<{ success: boolean; error?: string }>;
   searchSystemFiles: (query: string, options?: SystemSearchOptions) => Promise<SystemSearchResponse>;
+  searchCyberBotFiles: (query: string, locale?: string) => Promise<CyberBotSearchResponse>;
+  openCyberBotResult: (path: string) => Promise<LaunchResult>;
+  showAllCyberBotResults: (query: string) => Promise<void>;
+  onCyberBotSystemResults: (callback: (query: string) => void) => () => void;
   getIndexerSettings: () => Promise<{ enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean }>;
   saveIndexerSettings: (settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean; _migrateDotfolders2026?: boolean }) => Promise<boolean>;
   getIndexerStats: () => Promise<{ status: 'ONLINE' | 'OFFLINE' | 'INDEXING'; totalFiles: number }>;
@@ -82,7 +87,7 @@ export interface ElectronAPI {
   setRendererAwake: (awake: boolean) => Promise<{ success: boolean; awake: boolean }>;
   reportDisplayHeartbeat?: (report: { visibility: 'visible' | 'hidden'; rootMounted: boolean; surfaceMounted: boolean; surfaceChildren: number; surfaceOpacity: number | null; devicePixelRatio: number }) => void;
   registerAppShortcuts: (shortcuts: Array<{ id: number; path: string; shortcut: string; isAdmin: boolean; name?: string; icon?: string }>) => Promise<{ success: boolean }>;
-  onAppLaunchedViaHotkey?: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: LaunchResult['code']; source?: 'desktop-cyberbot' }) => void) => () => void;
+  onAppLaunchedViaHotkey?: (callback: (data: { id?: number; path: string; name?: string; type?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: LaunchResult['code']; source?: 'desktop-cyberbot' | 'integrated-cyberbot' }) => void) => () => void;
   runShellCommand: (command: string, opts?: { shellType?: 'powershell' | 'cmd'; cwd?: string }) => Promise<{ success: boolean; cmdId?: string; cwd?: string; error?: string }>;
   getConsoleCwd?: () => Promise<string>;
   setConsoleCwd?: (targetPath: string) => Promise<{ success: boolean; cwd: string; error?: string }>;

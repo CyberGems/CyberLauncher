@@ -250,4 +250,4 @@ execFileSync(process.execPath, ['--import', './scripts/tsx-tsconfig.mjs', '--imp
 // Electron, and smoke must remain fast and deterministic.
 execFileSync(process.execPath, ['--import', './scripts/tsx-tsconfig.mjs', '--import', 'tsx', '--test', 'tests/keyboard-inventory.test.ts'], { stdio: 'inherit' });
 // Render the production companion artwork and exercise its deterministic idle timers.
-execFileSync(process.execPath, ['--import', './scripts/tsx-tsconfig.mjs', '--import', './scripts/cyberbot-test-assets.mjs', '--import', 'tsx', '--test', 'tests/cyberbot.test.ts'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['--import', './scripts/tsx-tsconfig.mjs', '--import', './scripts/cyberbot-test-assets.mjs', '--import', 'tsx', '--test', 'tests/cyberbot.test.ts', 'tests/cyberbot-search.test.tsx'], { stdio: 'inherit' });

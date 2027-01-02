@@ -9,6 +9,7 @@ import {
   type DesktopCyberBotSurface,
 } from '../shared/desktopCyberBot';
 import type { LaunchResult } from './launchFlow';
+import type { CyberBotSearchProvider, CyberBotSearchResponse } from '../shared/cyberBotSearch';
 import { translations, type TranslationKey } from './locales';
 import { CyberBotPrompt, type PromptLauncherApp } from './components/companion/CyberBotPrompt';
 import { DesktopCyberBotAvatar } from './components/companion/desktop/DesktopCyberBotAvatar';
@@ -40,11 +41,19 @@ declare global {
       close: () => void;
       collapseAfterLaunch: () => void;
       launch: (id: number) => Promise<LaunchResult>;
+      search: (query: string, locale?: string) => Promise<CyberBotSearchResponse>;
+      openResult: (path: string) => Promise<LaunchResult>;
+      showAllResults: (query: string) => Promise<void>;
     };
   }
 }
 
 const api = window.desktopCyberBot!;
+const desktopSearch: CyberBotSearchProvider = {
+  search: (query, locale) => api.search(query, locale),
+  open: path => api.openResult(path),
+  showAll: query => api.showAllResults(query),
+};
 
 function useDesktopTranslation(language: DesktopCyberBotContext['language']) {
   return useCallback((key: TranslationKey, params?: Record<string, string>) => {
@@ -305,8 +314,11 @@ function DesktopBubbleWindow({ context }: { context: Extract<DesktopCyberBotSurf
         isOpen
         onClose={api.close}
         onFold={api.toggleBubble}
+        onResultOpened={api.collapseAfterLaunch}
         t={t}
         apps={catalog.apps}
+        searchProvider={desktopSearch}
+        searchLocale={languageInfo(catalog.language).intlLocale}
         favoriteIds={catalog.favoriteIds}
         recentHistory={catalog.recentHistory}
         onLaunchApp={shortcut => { void launch(shortcut); }}

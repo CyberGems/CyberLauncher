@@ -72,6 +72,14 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.invoke('refresh-all-app-icons', apps, force),
   openFileLocation: (filePath: string) => ipcRenderer.invoke('open-file-location', filePath),
   searchSystemFiles: (query: string, options?: SystemSearchOptions) => ipcRenderer.invoke('search-system-files', query, options),
+  searchCyberBotFiles: (query: string, locale?: string) => ipcRenderer.invoke('cyberbot-search', query, locale),
+  openCyberBotResult: (path: string) => ipcRenderer.invoke('cyberbot-open-result', path),
+  showAllCyberBotResults: (query: string) => ipcRenderer.invoke('cyberbot-show-all-results', query),
+  onCyberBotSystemResults: (callback: (query: string) => void) => {
+    const handler = (_event: unknown, query: string) => callback(query);
+    ipcRenderer.on('cyberbot-show-system-results', handler);
+    return () => ipcRenderer.removeListener('cyberbot-show-system-results', handler);
+  },
   getIndexerSettings: () => ipcRenderer.invoke('get-indexer-settings'),
   saveIndexerSettings: (settings: { enabled: boolean; maxDepth: number; paths: string[]; includeHiddenFolders?: boolean; indexHiddenContent?: boolean; _migrateDotfolders2026?: boolean }) =>
     ipcRenderer.invoke('save-indexer-settings', settings),

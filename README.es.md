@@ -138,6 +138,7 @@ CyberLauncher agiliza el lanzamiento de apps desde cero: **escribe para buscar, 
 
 ### 🤖 Asistente CyberBot
 - **Paleta rápida interactiva de comandos**: Haz clic en el CyberBot integrado de CyberLauncher para abrir su burbuja de comandos.
+- **Búsqueda de archivos compartida**: Ambas burbujas de CyberBot buscan accesos guardados y nombres de archivos y carpetas indexados. Abre un resultado directamente o elige **Ver todos los resultados** para continuar en el buscador principal con la misma consulta. La vista previa muestra hasta seis resultados del sistema y respeta la configuración del Buscador.
 - **Buscador flotante de accesos**: Abre u oculta CyberBot flotante desde la bandeja o con `Alt+Shift+B` de forma predeterminada. En Configuración puedes activarlo de forma independiente y personalizar su atajo. Al cambiar entre CyberLauncher y el widget, primero se oculta la otra superficie.
 - **Avatar refinado y compartido**: El diseño con profundidad visual, reflejos sutiles y reacciones de enfoque y escaneo aparece en el lanzador y los avisos flotantes.
 - **Mensajes progresivos**: Las conversaciones, los comentarios al abrir accesos y los consejos se escriben poco a poco, con el ecualizador activo durante la escritura. Los avisos del sistema y las cuentas regresivas muestran el texto completo desde el inicio.

@@ -16,8 +16,11 @@ import {
   desktopCyberBotBubbleCrossingBounds, desktopCyberBotBubbleLayout,
 } from './desktop-cyberbot-layout';
 import type { LaunchResult } from '../src/launchFlow';
+import type { CyberBotSearchSession } from './cyberbot-search-session';
 
 interface DesktopCyberBotOptions {
+  search: CyberBotSearchSession;
+  showAllResults: (query: unknown) => void;
   devServerUrl?: string;
   rendererDirectory: string;
   preloadPath: string;
@@ -86,6 +89,7 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
   };
 
   const releaseSession = () => {
+    options.search.cancel();
     const session = active;
     active = null;
     if (!session) return;
@@ -102,6 +106,8 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
   };
 
   const suspend = (session: Session) => {
+    options.search.cancel();
+    session.bubbleWindow.webContents.send('desktop-cyberbot:reset-search');
     session.focusSearch = false;
     if (session.drag?.pending) clearImmediate(session.drag.pending);
     session.drag = null;
@@ -294,6 +300,8 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     else showWhenReady(session);
   });
   const foldBubble = (session: Session, focusAvatar: boolean) => {
+    options.search.cancel();
+    session.bubbleWindow.webContents.send('desktop-cyberbot:reset-search');
     session.expanded = false;
     session.bubbleVisible = false;
     session.bubbleWindow.setIgnoreMouseEvents(true);
@@ -364,6 +372,28 @@ export function createDesktopCyberBotWindow(options: DesktopCyberBotOptions) {
     // visible prompt its focus back once the pointer has been released.
     if (session.bubbleVisible && session.avatarWindow.isFocused()) session.bubbleWindow.focus();
     options.onLayoutChanged();
+  });
+  const searchableSession = (event: { sender: Electron.WebContents }) => {
+    const session = getSession(event, 'bubble');
+    return session?.requested && session.expanded && !launcherVisible ? session : null;
+  };
+  ipcMain.handle('desktop-cyberbot:search', (event, query: unknown, locale?: string) => {
+    if (query === '' && getSession(event, 'bubble')) return options.search.search('');
+    if (!searchableSession(event)) throw new Error('CyberBot search is not active');
+    return options.search.search(query, locale);
+  });
+  ipcMain.handle('desktop-cyberbot:open-result', async (event, target: unknown): Promise<LaunchResult> => {
+    const session = searchableSession(event);
+    if (!session || session.launching) return { success: false };
+    session.launching = true;
+    try { return await options.search.open(target); }
+    finally { session.launching = false; }
+  });
+  ipcMain.handle('desktop-cyberbot:show-all-results', (event, query: unknown) => {
+    const session = searchableSession(event);
+    if (!session) throw new Error('CyberBot search is not active');
+    foldBubble(session, false);
+    options.showAllResults(query);
   });
   ipcMain.handle('desktop-cyberbot:launch', async (event, id: number): Promise<LaunchResult> => {
     const session = getSession(event, 'bubble');

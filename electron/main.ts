@@ -13,10 +13,11 @@ import { createGitHubStarAction } from './github-star';
 import { createConfigPersistence } from './config-persistence';
 import { createDefaultIndexerSettings } from '../shared/indexerSettings';
 import { isValidShortcut } from '../shared/shortcuts';
-import { normalizeSystemSearchQuery } from '../shared/fileSearch';
+import { MAX_SYSTEM_SEARCH_QUERY_LENGTH, normalizeSystemSearchQuery } from '../shared/fileSearch';
 import { normalizeTrayRecentItems, type TrayRecentItem } from '../shared/trayRecents';
 import { emptySystemSearchResponse, normalizeSystemSearchOptions, type IndexedSystemFile, type SystemSearchResponse } from '../shared/systemSearch';
 import { SystemSearchService } from './system-search-service';
+import { CyberBotSearchSession } from './cyberbot-search-session';
 import { resolvePackagedAppInfos, type PackagedAppInfo } from './packaged-app';
 import { hasAdminLaunchExtension, isPackagedAppTarget } from '../shared/adminLaunch';
 import { extractUwpIcon, runWindowsPowerShell } from './uwp-icon';
@@ -312,7 +313,7 @@ function registerAppShortcutsList(shortcutsList: Array<AppShortcutItem>) {
   }
 }
 
-function showMainWindow(cursor?: Electron.Point, canReveal?: () => boolean) {
+function showMainWindow(cursor?: Electron.Point, canReveal?: () => boolean, onRevealed?: () => void) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     console.log('[WM] showMainWindow (state=' + windowVisibilityState + ')');
     const dpiSettle = placeOnActivationDisplayIfNeeded(cursor);
@@ -341,6 +342,7 @@ function showMainWindow(cursor?: Electron.Point, canReveal?: () => boolean) {
       if (mainWindow.isMaximized()) {
         syncMaximizedWindowBounds(50);
       }
+      onRevealed?.();
     };
 
     // Mixed DPI (e.g. 150% ↔ 125%): let Chromium attach to the new scale before becoming visible
@@ -4309,7 +4311,37 @@ function setupIpcHandlers() {
     cyberBotPreloadEnabled = enabled;
     desktopCyberBot?.setPreloadEnabled(floatingCyberBotEnabled && enabled);
   });
+  const createBotSearchSession = (source: 'integrated-cyberbot' | 'desktop-cyberbot') => new CyberBotSearchSession({
+    search: (query, options, isCurrent) => searchSystemFiles(query, options, isCurrent),
+    indexState: () => !loadIndexerSettings().enabled ? 'disabled'
+      : systemIndexStatus === 'ONLINE' ? 'ready' : systemIndexStatus === 'INDEXING' ? 'indexing' : 'offline',
+    open: async item => {
+      const result = await launchAppInternal(item.path, false, true);
+      if (result.success && mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('app-launched-via-hotkey', {
+          ...result, name: item.name, path: item.path, icon: item.icon, type: item.type, source,
+        });
+      }
+      return result;
+    },
+  });
+  const showAllBotResults = (query: unknown) => {
+    const normalized = normalizeSystemSearchQuery(query);
+    if (!normalized || !mainWindow || mainWindow.isDestroyed()) return;
+    const displayQuery = (query as string).trim().slice(0, MAX_SYSTEM_SEARCH_QUERY_LENGTH);
+    // Show first: the launcher's normal on-show reset must precede the handoff.
+    showMainWindow(undefined, undefined, () => mainWindow?.webContents.send('cyberbot-show-system-results', displayQuery));
+  };
+  const integratedBotSearch = createBotSearchSession('integrated-cyberbot');
+  handleMain('cyberbot-search', (_event, query: unknown, locale?: string) => integratedBotSearch.search(query, locale));
+  handleMain('cyberbot-open-result', (_event, target: unknown) => integratedBotSearch.open(target));
+  handleMain('cyberbot-show-all-results', (_event, query: unknown) => showAllBotResults(query));
+  mainWindow?.on('hide', () => integratedBotSearch.cancel());
+  mainWindow?.on('closed', () => integratedBotSearch.cancel());
+
   desktopCyberBot = createDesktopCyberBotWindow({
+    search: createBotSearchSession('desktop-cyberbot'),
+    showAllResults: showAllBotResults,
     devServerUrl: VITE_DEV_SERVER_URL,
     rendererDirectory: path.join(__dirname, '../dist'),
     preloadPath: path.join(__dirname, VITE_DEV_SERVER_URL ? '../public/cyberbot-desktop-preload.cjs' : '../dist/cyberbot-desktop-preload.cjs'),
@@ -4473,17 +4505,15 @@ function setupIpcHandlers() {
   };
   let systemSearchGeneration = 0;
 
-  // --- Búsqueda indexada global de sistema ---
-  handleMain('search-system-files', async (_event, query: unknown, options?: unknown) => {
-    // Bump before the empty-query return: an empty query is also the cancel signal.
-    const gen = ++systemSearchGeneration;
+  // Each consumer supplies its own cancellation lifetime; all reuse the same index and icons.
+  async function searchSystemFiles(query: unknown, options: unknown, isCurrent: () => boolean): Promise<SystemSearchResponse> {
     const normalizedQuery = normalizeSystemSearchQuery(query);
     if (!normalizedQuery || !systemSearchService) {
       return emptySystemSearchResponse();
     }
     const searchOptions = normalizeSystemSearchOptions(options);
     const page = await systemSearchService.search(normalizedQuery, searchOptions);
-    if (gen !== systemSearchGeneration) return emptySystemSearchResponse();
+    if (!isCurrent()) return emptySystemSearchResponse();
     const topMatches = page.results;
     const shortQuery = normalizedQuery.length <= 1;
 
@@ -4594,7 +4624,7 @@ function setupIpcHandlers() {
     const results: SystemSearchResponse['results'] = [];
     const ICON_BATCH = 6;
     for (let i = 0; i < topMatches.length; i += ICON_BATCH) {
-      if (gen !== systemSearchGeneration) return emptySystemSearchResponse();
+      if (!isCurrent()) return emptySystemSearchResponse();
       const batch = topMatches.slice(i, i + ICON_BATCH);
       const withIcons = await Promise.all(batch.map(async (item) => ({
         ...item,
@@ -4605,7 +4635,13 @@ function setupIpcHandlers() {
       await new Promise<void>(resolve => setImmediate(resolve));
     }
 
-    return { ...page, results };
+    return isCurrent() ? { ...page, results } : emptySystemSearchResponse();
+  }
+
+  // An empty query cancels only the launcher's own in-flight search/icon work.
+  handleMain('search-system-files', (_event, query: unknown, options?: unknown) => {
+    const gen = ++systemSearchGeneration;
+    return searchSystemFiles(query, options, () => gen === systemSearchGeneration);
   });
 
   // --- Seleccionar archivo desde el explorador de Windows ---

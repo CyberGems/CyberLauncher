@@ -125,6 +125,7 @@ import {
 } from 'lucide-react';
 import { CyberBot } from './components/companion/CyberBot';
 import { CyberBotPrompt } from './components/companion/CyberBotPrompt';
+import { integratedCyberBotSearch } from './components/companion/cyberBotSearchProvider';
 import { useCyberBotFarewell } from './components/companion/useCyberBotFarewell';
 import { getCyberBotMarqueeStatusMessages } from './components/companion/cyberBotBehavior';
 import { createCyberBotReturnController, createCyberBotNoticeLedger, type CyberBotReturnGesture } from './components/companion/cyberBotReturn';
@@ -2853,6 +2854,20 @@ export default function App() {
     }
   }, [apps, isConfigLoaded]);
 
+  useEffect(() => {
+    if (!isElectron || !window.electronAPI?.onCyberBotSystemResults) return;
+    return window.electronAPI.onCyberBotSystemResults(query => {
+      setIsCyberBotPromptOpen(false);
+      setIsTerminalOpen(false);
+      setSearchScope('system');
+      setSearchTypeFilter('all');
+      setSearchSortOrder('asc');
+      setSearchQuery(query);
+      setSystemSearchRetry(value => value + 1);
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    });
+  }, []);
+
   // Handle hotkey launches triggered natively in main process
   useEffect(() => {
     if (!isElectron || !window.electronAPI?.onAppLaunchedViaHotkey) return;
@@ -2872,7 +2887,7 @@ export default function App() {
         addToHistory(targetApp.name, targetApp.path || data.path, (targetApp as any).type || 'app', (targetApp as any).iconPath || (targetApp as any).icon || '');
       } else {
         record24hLaunch();
-        addToHistory(data.name || 'App', data.path, 'app', data.icon || '');
+        addToHistory(data.name || 'App', data.path, data.type || 'app', data.icon || '');
       }
       if (data.source !== 'desktop-cyberbot') {
         announceSuccessfulLaunch(launchName, !!data.isAdmin && !data.adminUnsupported, !!data.windowHidden, data.pinned ?? isAlwaysOnTop);
@@ -9550,6 +9565,8 @@ export default function App() {
             t={t}
             apps={apps}
             recentHistory={launchHistory}
+            searchProvider={isElectron ? integratedCyberBotSearch : undefined}
+            searchLocale={intlLocale}
             favoriteIds={favoriteIds}
             onLaunchApp={(app) => {
               void handleLaunchApp(app);

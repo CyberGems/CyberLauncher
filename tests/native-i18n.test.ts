@@ -101,7 +101,10 @@ test('an already open floating session receives both language and catalog withou
   const api = loadNative('desktop-cyberbot-window.ts', { electron: { app: { isPackaged: false }, BrowserWindow: Window, ipcMain: ipc, Menu: {}, screen: Object.assign(new EventEmitter(), { getDisplayNearestPoint: () => display, getCursorScreenPoint: () => ({ x: 100, y: 100 }), getAllDisplays: () => [display] }) } });
   let catalog: any = { language: 'en', apps: [{ id: 7, name: 'Carlos custom', path: 'custom.exe' }], favoriteIds: [7], enableTooltips: true, rememberPosition: false, recentHistory: [] };
   const requestedChanges: boolean[] = [];
-  const controller = api.createDesktopCyberBotWindow({ rendererDirectory: '/', preloadPath: '', getCatalog: () => catalog, launch: async () => ({ success: true }), loadPosition: () => null, savePosition() {}, onLayoutChanged() {}, onRequestedChange: (requested: boolean) => requestedChanges.push(requested) });
+  let searchCancellations = 0;
+  const controller = api.createDesktopCyberBotWindow({ rendererDirectory: '/', preloadPath: '', getCatalog: () => catalog, launch: async () => ({ success: true }), loadPosition: () => null, savePosition() {}, onLayoutChanged() {}, onRequestedChange: (requested: boolean) => requestedChanges.push(requested),
+    search: { cancel() { searchCancellations++; } }, showAllResults() {},
+  });
   controller.openSearch(); assert.equal(windows.length, 2);
   for (const { code } of LANGUAGES) {
     catalog = { ...catalog, language: code };
@@ -117,7 +120,9 @@ test('an already open floating session receives both language and catalog withou
   assert.deepEqual(requestedChanges, [true], 'collapse after launch must not persist a closed state');
   assert.ok(windows[0].messages.some((args: any[]) => args[0] === 'desktop-cyberbot:reset-search'));
   assert.deepEqual(windows[1].messages.at(-1), ['desktop-cyberbot:expanded', false]);
+  assert.equal(searchCancellations, 1, 'Folding revokes pending searches and result launch grants');
   controller.destroy();
+  assert.equal(searchCancellations, 2, 'Destroying the floating window revokes its search session');
 });
 
 test('native and generated markup guards reject literal copy without treating code, icons or data slots as prose', () => {
