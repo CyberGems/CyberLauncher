@@ -152,7 +152,7 @@ export function ShortcutsModal({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-no-hide
-      className="fixed inset-0 z-[190] flex items-center justify-center bg-scrim/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[190] flex items-center justify-center bg-scrim/60 p-4"
       onClick={(event) => {
         event.stopPropagation();
         onClose();
@@ -171,7 +171,7 @@ export function ShortcutsModal({
         onClick={(event) => event.stopPropagation()}
         data-no-hide
         data-cyberbot-obstacle="center"
-        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-3/95 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_12px_rgba(34,211,238,0.06)] backdrop-blur-2xl outline-none"
+        className="flex max-h-[86vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-3 shadow-[0_18px_40px_rgba(0,0,0,0.78),0_0_12px_rgba(34,211,238,0.06)] outline-none"
       >
         <div className="flex shrink-0 items-start gap-3 border-b border-white/10 px-5 py-4">
           <div

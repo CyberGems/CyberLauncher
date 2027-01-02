@@ -183,7 +183,7 @@ export function StoreImporterModal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             data-no-hide
-            className="fixed inset-0 z-[70] bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[70] bg-scrim/60"
             onClick={close}
           />
           <motion.section
@@ -200,7 +200,7 @@ export function StoreImporterModal({
             data-store-importer-panel="true"
             data-cyberbot-obstacle="right"
             onClick={event => event.stopPropagation()}
-            className="fixed right-0 top-0 bottom-0 z-[70] flex h-full w-full max-w-[100vw] flex-col overflow-hidden border-l border-cyan-500/20 bg-surface-3/95 shadow-2xl outline-none backdrop-blur-2xl sm:w-[480px]"
+            className="fixed right-0 top-0 bottom-0 z-[70] flex h-full w-full max-w-[100vw] flex-col overflow-hidden border-l border-cyan-500/20 bg-surface-3 shadow-2xl outline-none sm:w-[480px]"
           >
             <div inert={Boolean(selectedApp)} className="flex min-h-0 flex-1 flex-col">
               <header className="flex shrink-0 items-center gap-3 border-b border-cyan-500/20 px-5 py-4">

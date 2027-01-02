@@ -39,7 +39,7 @@ export const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCoun
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="fixed inset-0 z-40 bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-scrim/60"
           />
           <motion.div 
             ref={panelRef}
@@ -53,7 +53,7 @@ export const SystemHUD = ({ isOpen, onClose, activationShortcut, dailyLaunchCoun
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             onClick={(e) => e.stopPropagation()}
             data-cyberbot-obstacle="right"
-            className="fixed right-0 top-0 bottom-0 w-full max-w-[460px] z-50 bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
+            className="fixed right-0 top-0 bottom-0 w-full max-w-[460px] z-50 bg-surface-3 border-l border-cyan-500/20 shadow-2xl flex flex-col overflow-hidden select-none outline-none"
           >
             <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
               <div className="flex min-w-0 flex-1 items-start gap-2">

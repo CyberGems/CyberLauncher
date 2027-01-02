@@ -78,7 +78,7 @@ function AppDrawerComponent({ scope }: { scope: Record<string, any> }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             data-no-hide
-            className="fixed inset-0 z-[60] bg-scrim/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[60] bg-scrim/60"
             onClick={(e) => { e.stopPropagation(); setEditingApp(null); setIsAddingApp(false); setIsResolvingIcon(false); setBrowseDropdownOpen(false); }}
           />
           <motion.div
@@ -101,7 +101,7 @@ function AppDrawerComponent({ scope }: { scope: Record<string, any> }) {
               initial={false}
               animate={{ width: advancedOptionsOpen ? 300 : 0, opacity: advancedOptionsOpen ? 1 : 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-              className={`h-full overflow-hidden shrink-0 bg-surface-3/95 backdrop-blur-2xl max-sm:hidden ${advancedOptionsOpen ? 'border-l border-cyan-500/15' : ''}`}
+              className={`h-full overflow-hidden shrink-0 bg-surface-3 max-sm:hidden ${advancedOptionsOpen ? 'border-l border-cyan-500/15' : ''}`}
             >
               <div className="w-[300px] h-full flex flex-col overflow-hidden">
                 <div className="px-4 py-4 border-b border-cyan-500/20 flex items-start justify-between shrink-0 gap-2">
@@ -251,7 +251,7 @@ function AppDrawerComponent({ scope }: { scope: Record<string, any> }) {
             </motion.div>
 
             {/* Main form panel */}
-            <div data-app-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3/95 backdrop-blur-2xl border-l border-cyan-500/20 flex flex-col overflow-hidden">
+            <div data-app-form-panel="true" className="w-full sm:w-[480px] max-w-[100vw] h-full bg-surface-3 border-l border-cyan-500/20 flex flex-col overflow-hidden">
               <div className="px-5 py-4 border-b border-cyan-500/20 flex items-center justify-between shrink-0 gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Tooltip label={advancedOptionsOpen ? t('app_advanced_hide') : t('app_advanced_show')} placement="bottom">

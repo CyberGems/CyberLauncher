@@ -1387,12 +1387,24 @@ function getTrayRecentsFile() {
   return path.join(app.getPath('userData'), 'tray-recents.json');
 }
 
+function resolveTrayRecentTypes(items: TrayRecentItem[]): TrayRecentItem[] {
+  return items.map(item => {
+    let type = item.type;
+    try {
+      if (fs.statSync(item.path).isDirectory()) type = 'folder';
+    } catch {
+      // Missing paths, URLs and packaged app ids do not stat; keep their declared type.
+    }
+    return type === item.type ? item : { ...item, type };
+  });
+}
+
 function loadPersistedTrayRecents(): TrayRecentItem[] {
   try {
     const f = getTrayRecentsFile();
     if (fs.existsSync(f)) {
       const data = JSON.parse(fs.readFileSync(f, 'utf-8'));
-      return normalizeTrayRecentItems(data);
+      return resolveTrayRecentTypes(normalizeTrayRecentItems(data));
     }
   } catch { /* ignore */ }
   return [];
@@ -1408,21 +1420,22 @@ function savePersistedTrayRecents(items: TrayRecentItem[]) {
 let trayRecentsRevision = 0;
 let lastTrayRecentsRequestKey = '';
 
-async function setTrayRecents(items: unknown[]): Promise<void> {
-  const next = normalizeTrayRecentItems(items);
+async function setTrayRecents(items: unknown[]): Promise<TrayRecentItem[]> {
+  const next = resolveTrayRecentTypes(normalizeTrayRecentItems(items));
   const requestKey = JSON.stringify(next);
-  if (requestKey === lastTrayRecentsRequestKey) return;
+  if (requestKey === lastTrayRecentsRequestKey) return trayRecents.length > 0 ? trayRecents : next;
   lastTrayRecentsRequestKey = requestKey;
   const revision = ++trayRecentsRevision;
   const support = await resolveAdminLaunchSupport(next.map(item => item.path)).catch(() => ({} as Record<string, boolean>));
-  if (revision !== trayRecentsRevision) return;
+  if (revision !== trayRecentsRevision) return trayRecents.length > 0 ? trayRecents : next;
   const resolved = next.map(item => ({ ...item, adminSupported: support[item.path] === true }));
   const key = JSON.stringify(resolved);
-  if (key === lastTrayRecentsKey) return;
+  if (key === lastTrayRecentsKey) return resolved;
   lastTrayRecentsKey = key;
   trayRecents = resolved;
   savePersistedTrayRecents(resolved);
   rebuildTrayMenu();
+  return resolved;
 }
 
 /** Brief post-menu blur ignore only — never used to block hideMainWindow. */
@@ -2877,6 +2890,8 @@ ipcMain.on('tray-menu-action', (event, action, payload) => {
         mainWindow.webContents.send('app-launched-via-hotkey', {
           path: payload.path,
           name: payload.name,
+          type: payload.type,
+          icon: payload.iconPath || '',
           isAdmin: wantsAdmin,
           adminUnsupported: res.adminUnsupported,
           windowHidden: res.windowHidden,
@@ -4782,8 +4797,8 @@ function setupIpcHandlers() {
   });
 
   handleMain('tray:set-recents', async (_event, items: unknown) => {
-    await setTrayRecents(Array.isArray(items) ? items : []);
-    return { success: true };
+    const recents = await setTrayRecents(Array.isArray(items) ? items : []);
+    return { success: true, recents };
   });
 
   // --- Desktop Toast Window IPC ---

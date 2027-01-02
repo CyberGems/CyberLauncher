@@ -645,6 +645,51 @@ test('Settings drawer skips heavy backdrop blur and idle search scans', () => {
   assert.ok(idleBranch.includes('clearSettingsSearch(root);'));
 });
 
+test('All modal dialogs share the Settings drawer opaque surface and plain scrim', () => {
+  const modalMarkers: Record<string, string[]> = {
+    'src/AboutModal.tsx': ['bg-surface-3 border border-white/10 rounded-2xl'],
+    'src/CommandPalette.tsx': ['bg-surface-3 shadow-['],
+    'src/App.tsx': [
+      'w-full max-w-sm bg-surface-3 border border-cyan-500/20 rounded-2xl',
+      'w-full max-w-sm bg-surface-3 border border-white/10 rounded-2xl',
+    ],
+    'src/components/AppConfirmModals.tsx': [
+      'bg-surface-3 border ${borderClass} rounded-2xl',
+      'bg-surface-3 border rounded-2xl',
+    ],
+    'src/components/AppDrawer.tsx': [
+      'bg-surface-3 max-sm:hidden',
+      'bg-surface-3 border-l border-cyan-500/20',
+    ],
+    'src/components/MissingShortcutModal.tsx': ['bg-surface-3 shadow-['],
+    'src/components/OnboardingModal.tsx': ['bg-surface-3 shadow-['],
+    'src/components/ShortcutsModal.tsx': ['bg-surface-3 shadow-['],
+    'src/components/StoreImporterModal.tsx': ['bg-surface-3 shadow-2xl outline-none'],
+    'src/components/UwpImportConfirmModal.tsx': ['bg-surface-3 border border-cyan-500/25'],
+    'src/components/hud/ClockHUD.tsx': [
+      'bg-surface-3 max-sm:hidden',
+      'bg-surface-3 border-l border-cyan-500/20',
+    ],
+    'src/components/hud/StorageHUD.tsx': ['bg-surface-3 border-l border-cyan-500/20'],
+    'src/components/hud/SystemHUD.tsx': ['bg-surface-3 border-l border-cyan-500/20'],
+  };
+  for (const [file, markers] of Object.entries(modalMarkers)) {
+    const source = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.ok(source.includes('bg-scrim/60'), `${file} must use the same 60% scrim as Settings`);
+    for (const marker of markers) {
+      assert.ok(source.includes(marker), `${file} must use the opaque Settings surface (${marker})`);
+    }
+    assert.equal(/fixed inset-0[^"'`\n]*bg-scrim\/\d+[^"'`\n]*backdrop-blur/.test(source), false,
+      `${file} modal scrim must not animate a backdrop blur`);
+    assert.equal(/bg-surface-(?:1|4)(?:\/\d+)?[^"'`\n]*backdrop-blur/.test(source), false,
+      `${file} modal panel must not render a blur`);
+    for (const forbidden of ['bg-surface-1/95', 'bg-surface-4', 'from-surface-4', 'bg-surface-3/95 backdrop-blur-2xl']) {
+      if (file === 'src/App.tsx' && forbidden === 'bg-surface-3/95') continue;
+      assert.equal(source.includes(forbidden), false, `${file} must not keep the old ${forbidden} modal background`);
+    }
+  }
+});
+
 test('Requested side drawers keep wider responsive widths', () => {
   const read = (file: string) => fs.readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
   for (const file of ['hud/SystemHUD.tsx', 'hud/StorageHUD.tsx']) {
