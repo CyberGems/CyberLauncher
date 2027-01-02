@@ -281,6 +281,29 @@ test('Light surface removes icon drop shadows while Default and Gray keep them',
     'header digital clock glow must be suppressed in Light');
 });
 
+test('Light sidebar headers, scrollbars and card badges keep crisp contrast', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const badgeRule = css.match(/\[data-surface="light"\] \[data-app-badge\]\s*\{([^}]*)\}/s);
+  assert.ok(badgeRule, 'Light card badge opacity rule must exist');
+  assert.match(badgeRule[1], /opacity:\s*0\.82;/);
+  const headerRule = css.match(/\[data-surface="light"\] \.launcher-titlebar button\.text-slate-400,[\s\S]*?\{([^}]*)\}/);
+  assert.ok(headerRule, 'Light sidebar header contrast rule must exist');
+  assert.match(headerRule[1], /color:\s*#334155;/);
+  assert.ok(contrastRatio('#334155', '#f7f9fc') >= 4.5, 'Light sidebar header ink must stay AA on pale glass');
+
+  const leftSource = fs.readFileSync(new URL('../src/components/LeftSidebar.tsx', import.meta.url), 'utf8');
+  assert.ok(leftSource.includes('data-sidebar-header="true"'), 'left sidebar header must opt into the Light contrast rule');
+  const rightSource = fs.readFileSync(new URL('../src/components/RightSidebar.tsx', import.meta.url), 'utf8');
+  assert.equal((rightSource.match(/data-sidebar-heading="true"/g) ?? []).length, 2,
+    'right sidebar section headings must opt into the Light contrast rule');
+
+  const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.ok(appSource.includes('[data-surface="light"] .custom-scrollbar.scrollbar-active'));
+  assert.ok(appSource.includes('rgba(71, 85, 105, 0.18)'), 'Light scrollbar track must use a pale slate cap');
+  assert.ok(appSource.includes('linear-gradient(180deg, #0891b2 0%, #4f46e5 50%, #a21caf 100%)'),
+    'Light scrollbar thumb must use darker accent ink for contrast');
+});
+
 test('Light taskbar/footer uses a solid pale surface with readable ink', () => {
   const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   const rule = css.match(/\[data-surface="light"\] \[data-cyberbot-floor\]\s*\{([^}]*)\}/s);
@@ -586,7 +609,7 @@ test('Light sidebar dropdown menus use a soft neutral shadow without backdrop bl
   assert.match(rule[1], /box-shadow:\s*0 10px 24px rgb\(31 41 51 \/ 0\.14\), 0 2px 6px rgb\(31 41 51 \/ 0\.08\);/);
   assert.match(rule[1], /backdrop-filter:\s*none;/);
   const source = fs.readFileSync(new URL('../src/components/RightSidebar.tsx', import.meta.url), 'utf8');
-  assert.equal((source.match(/cl-sidebar-menu/g) ?? []).length, 3, 'all three right sidebar dropdowns must share the marker');
+  assert.equal((source.match(/cl-sidebar-menu/g) ?? []).length, 4, 'all right sidebar dropdowns and submenus must share the marker');
   assert.ok(source.includes('shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)]'),
     'Default and Gray keep their original sidebar menu shadow');
 });
@@ -717,15 +740,27 @@ test('Settings open work is split and the heavy app grid is memoized', () => {
     ['src/components/Taskbar.tsx', 'export const Taskbar = memo(TaskbarComponent);'],
     ['src/components/RightSidebar.tsx', 'export const RightSidebar = memo(RightSidebarComponent);'],
     ['src/components/AppDrawer.tsx', 'export const AppDrawer = memo(AppDrawerComponent);'],
+    ['src/components/LeftSidebar.tsx', 'export const LeftSidebar = memo(LeftSidebarComponent);'],
   ];
   for (const [file, marker] of memoizedPanels) {
     assert.ok(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').includes(marker),
       `${file} must memoize its panel component`);
   }
-  for (const scopeName of ['settingsPanelScope', 'taskbarScope', 'rightSidebarScope', 'appDrawerScope']) {
+  for (const scopeName of ['settingsPanelScope', 'taskbarScope', 'rightSidebarScope', 'appDrawerScope', 'leftSidebarScope']) {
     assert.ok(app.includes(`const ${scopeName} = useMemo(() => ({`), `${scopeName} must be memoized`);
   }
   assert.ok(app.includes('const settingsCyberBot = useMemo(() => ({'));
   assert.ok(app.includes('const getGlassStyle = useCallback('));
   assert.ok(app.includes('const handleSettingsTabKeyDown = useCallback('));
+  assert.ok(app.includes('const startResizingLeft = useCallback('));
+  assert.ok(app.includes('const openAddAppDrawer = useCallback('));
+  const leftScopeStart = app.indexOf('const leftSidebarScope = useMemo(() => ({');
+  const leftScopeEnd = app.indexOf('}), [', leftScopeStart);
+  assert.ok(leftScopeStart > 0 && leftScopeEnd > leftScopeStart);
+  assert.ok(app.slice(leftScopeStart, leftScopeEnd).includes('updateNoticePending,'));
+  const updateNoticeSource = fs.readFileSync(new URL('../src/useUpdateNotice.ts', import.meta.url), 'utf8');
+  assert.ok(updateNoticeSource.includes('return useMemo('), 'useUpdateNotice must expose a stable object');
+  assert.ok(updateNoticeSource.includes('const dismiss = useCallback('));
+  assert.ok(updateNoticeSource.includes('const skip = useCallback('));
+  assert.ok(updateNoticeSource.includes('const download = useCallback('));
 });

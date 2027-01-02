@@ -6,6 +6,7 @@ const ICONS = {
   bot: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4M10 4h4M8 13v2m8-2v2"/></svg>',
   window: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="10" y1="4" x2="10" y2="8"/><line x1="2" y1="8" x2="22" y2="8"/><line x1="6" y1="4" x2="6" y2="8"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  store: '<svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
   recent: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
@@ -41,6 +42,7 @@ const exitDividerEl = document.getElementById('exitDivider');
 const exitGroupEl = document.getElementById('exitGroup');
 const flyoutRecentsEl = document.getElementById('flyoutRecents');
 const flyoutHelpEl = document.getElementById('flyoutHelp');
+const flyoutNewEl = document.getElementById('flyoutNew');
 const flyoutSuiteEl = document.getElementById('flyoutSuite');
 
 let currentState = { recents: [], suiteApps: [], labels: {} };
@@ -62,6 +64,7 @@ function cancelFlyoutTimers() {
 function getFlyoutElement(target) {
   if (target === 'recents') return flyoutRecentsEl;
   if (target === 'help') return flyoutHelpEl;
+  if (target === 'new') return flyoutNewEl;
   if (target === 'suite') return flyoutSuiteEl;
   return null;
 }
@@ -83,6 +86,7 @@ function setActiveFlyout(target) {
   const flyouts = [
     ['recents', flyoutRecentsEl],
     ['help', flyoutHelpEl],
+    ['new', flyoutNewEl],
     ['suite', flyoutSuiteEl],
   ];
   const triggers = cardEl ? cardEl.querySelectorAll('[data-flyout-trigger]') : [];
@@ -398,13 +402,13 @@ function renderMainView() {
     })
   );
 
-  // New shortcut
+  // New submenu
   items.push(
     makeItem({
-      action: 'new-app',
+      localAction: 'new',
       icon: 'plus',
-      label: t('native_menu_newApp'),
-      inMainCard: true,
+      label: t('native_menu_new'),
+      trailingIcon: 'chevron',
     })
   );
 
@@ -511,6 +515,17 @@ function renderMainView() {
       inMainCard: true,
     })
   );
+}
+
+function renderNewFlyout() {
+  if (!flyoutNewEl) return;
+  const group = document.createElement('div');
+  group.className = 'group group-bottom';
+  group.replaceChildren(
+    makeItem({ action: 'new-app', icon: 'plus', label: t('native_menu_newAccess') }),
+    makeItem({ action: 'import-store', icon: 'store', label: t('native_menu_importStore') })
+  );
+  flyoutNewEl.replaceChildren(group);
 }
 
 function renderHelpFlyout() {
@@ -630,6 +645,7 @@ function renderView(prepared = false) {
   groupEl.className = 'group';
   renderMainView();
   renderRecentsFlyout();
+  renderNewFlyout();
   renderHelpFlyout();
   renderSuiteFlyout();
 
@@ -667,10 +683,11 @@ function sendMeasuredSize(prepared) {
 
   const mainH = measureCardHeight(cardEl);
   const helpH = measureCardHeight(flyoutHelpEl);
+  const newH = measureCardHeight(flyoutNewEl);
   const suiteH = showSuite ? measureCardHeight(flyoutSuiteEl) : 0;
   const recentsH = (showRecents && recents.length > 4) ? measureCardHeight(flyoutRecentsEl) : 0;
 
-  const cardH = Math.max(mainH, helpH, suiteH, recentsH);
+  const cardH = Math.max(mainH, helpH, newH, suiteH, recentsH);
   const h = Math.ceil(cardH + 2 * pad);
   const w = Math.ceil(cardEl.offsetWidth + 2 * pad);
   const api = getApi();
@@ -698,7 +715,7 @@ if (cardEl) {
   });
 }
 
-for (const flyoutEl of [flyoutRecentsEl, flyoutHelpEl, flyoutSuiteEl]) {
+for (const flyoutEl of [flyoutRecentsEl, flyoutHelpEl, flyoutNewEl, flyoutSuiteEl]) {
   if (!flyoutEl) continue;
   flyoutEl.addEventListener('mouseenter', () => {
     cancelFlyoutTimers();

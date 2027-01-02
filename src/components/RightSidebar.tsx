@@ -1,11 +1,11 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import {
   Activity, ArrowDown, BookOpen, Bot, BotOff, Bug, ChevronLeft, ChevronRight,
   ClipboardCopy, Clock, Command, Cpu, Download, File, Folder, Gem, HardDrive,
   Heart, HelpCircle, History, Info, Keyboard, LoaderCircle, MoreHorizontal,
-  PackagePlus, Pin, Power, RefreshCw, RotateCcw, Settings, Shrink, Star, Tag,
+  PackagePlus, Pin, Plus, Power, RefreshCw, RotateCcw, Settings, Shrink, Star, Tag,
   Terminal, TerminalSquare, Timer, Wrench,
 } from 'lucide-react';
 import { formatRelativeTime } from '../historyRelativeTime';
@@ -59,6 +59,7 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
     moreMenuButtonRef,
     moreMenuRef,
     mostUsed,
+    openAddAppDrawer,
     openExternalUrl,
     openShortcutsSheet,
     openStoreImporter,
@@ -162,6 +163,75 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
       setIsToolsMenuOpen(false);
     }
   }, [isTerminalOpen, isSettingsOpen, isMoreMenuOpen, isHelpSubmenuOpen, isRightSidebarRailCollapsed, setIsToolsMenuOpen]);
+
+  const [isNewSubmenuOpen, setIsNewSubmenuOpen] = useState(false);
+  const newSubmenuItemRef = useRef<HTMLDivElement>(null);
+  const newSubmenuRef = useRef<HTMLDivElement>(null);
+  const newSubmenuLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const keepNewSubmenuOpen = () => {
+    if (newSubmenuLeaveTimerRef.current) clearTimeout(newSubmenuLeaveTimerRef.current);
+    newSubmenuLeaveTimerRef.current = null;
+    setIsHelpSubmenuOpen(false);
+    setIsNewSubmenuOpen(true);
+  };
+  const scheduleNewSubmenuClose = () => {
+    if (newSubmenuLeaveTimerRef.current) clearTimeout(newSubmenuLeaveTimerRef.current);
+    newSubmenuLeaveTimerRef.current = setTimeout(() => {
+      newSubmenuLeaveTimerRef.current = null;
+      setIsNewSubmenuOpen(false);
+    }, 180);
+  };
+  const closeNewSubmenu = (restoreFocus = false) => {
+    if (newSubmenuLeaveTimerRef.current) clearTimeout(newSubmenuLeaveTimerRef.current);
+    newSubmenuLeaveTimerRef.current = null;
+    setIsNewSubmenuOpen(false);
+    if (restoreFocus) newSubmenuItemRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  };
+  const focusNewSubmenuItem = (index: number) => {
+    const items = [...(newSubmenuRef.current?.querySelectorAll<HTMLButtonElement>('.new-submenu-item:not([disabled])') ?? [])];
+    if (!items.length) return;
+    items[(index + items.length) % items.length]?.focus();
+  };
+  const handleNewSubmenuKeyDown = (event: ReactKeyboardEvent) => {
+    if (!isNewSubmenuOpen) return;
+    if (event.key === 'Escape' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeNewSubmenu(true);
+      return;
+    }
+    const items = [...(newSubmenuRef.current?.querySelectorAll<HTMLButtonElement>('.new-submenu-item:not([disabled])') ?? [])];
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      focusNewSubmenuItem(current < 0 ? (delta > 0 ? 0 : items.length - 1) : current + delta);
+    }
+  };
+
+  useEffect(() => {
+    if (!isMoreMenuOpen) setIsNewSubmenuOpen(false);
+  }, [isMoreMenuOpen]);
+  useEffect(() => {
+    if (!isNewSubmenuOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      if (newSubmenuLeaveTimerRef.current) clearTimeout(newSubmenuLeaveTimerRef.current);
+      newSubmenuLeaveTimerRef.current = null;
+      setIsNewSubmenuOpen(false);
+      newSubmenuItemRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    };
+    document.addEventListener('keydown', handleEscape, true);
+    return () => document.removeEventListener('keydown', handleEscape, true);
+  }, [isNewSubmenuOpen]);
+  useEffect(() => () => {
+    if (newSubmenuLeaveTimerRef.current) clearTimeout(newSubmenuLeaveTimerRef.current);
+  }, []);
 
   return (
     <>
@@ -476,6 +546,83 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
 
                     <div className="h-px bg-white/10 my-1 mx-1.5" />
 
+                    {/* New submenu */}
+                    <div
+                      className="relative"
+                      ref={newSubmenuItemRef}
+                      onMouseEnter={keepNewSubmenuOpen}
+                      onMouseLeave={scheduleNewSubmenuClose}
+                      onKeyDown={handleNewSubmenuKeyDown}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        onClick={(event) => {
+                          const opening = !isNewSubmenuOpen;
+                          setIsHelpSubmenuOpen(false);
+                          setIsNewSubmenuOpen(opening);
+                          if (opening && event.detail === 0) {
+                            requestAnimationFrame(() => focusNewSubmenuItem(0));
+                          }
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'ArrowRight') return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          keepNewSubmenuOpen();
+                          requestAnimationFrame(() => focusNewSubmenuItem(0));
+                        }}
+                        aria-haspopup="menu"
+                        aria-expanded={isNewSubmenuOpen}
+                        className={`more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 ${
+                          isNewSubmenuOpen ? 'text-white bg-white/10' : 'text-slate-300 hover:text-white hover:bg-white/10'
+                        }`}
+                      >
+                        <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                        <span className="flex-1">{t('more_menu_new')}</span>
+                        <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
+                      </button>
+
+                      {isNewSubmenuOpen && (
+                        <div
+                          ref={newSubmenuRef}
+                          className="cl-sidebar-menu new-submenu absolute right-[calc(100%+14px)] top-0 z-[80] w-[260px] max-w-[calc(100vw-16px)] p-1.5 rounded-xl bg-menu backdrop-blur-xl border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_15px_rgba(34,211,238,0.1)] flex flex-col gap-0.5 select-none"
+                          role="menu"
+                          aria-label={t('more_menu_new')}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            onClick={() => {
+                              closeNewSubmenu();
+                              setIsMoreMenuOpen(false);
+                              openAddAppDrawer();
+                            }}
+                            className="new-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                          >
+                            <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                            <span>{t('more_menu_new_shortcut')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            tabIndex={-1}
+                            onClick={() => {
+                              closeNewSubmenu();
+                              setIsMoreMenuOpen(false);
+                              openStoreImporter();
+                            }}
+                            className="new-submenu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
+                          >
+                            <PackagePlus className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
+                            <span>{t('more_menu_import_store')}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Quick Tools */}
                     <button
                       type="button"
@@ -489,20 +636,6 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
                     >
                       <RefreshCw className={`w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0 ${isRefreshingIcons ? 'animate-spin text-cyan-400' : ''}`} />
                       <span>{isRefreshingIcons ? t('settings_icons_refreshing') : t('more_menu_refresh_icons')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setIsMoreMenuOpen(false);
-                        openStoreImporter();
-                      }}
-                      className="more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/10 focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 transition-colors text-left"
-                    >
-                      <PackagePlus className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-400 transition-colors shrink-0" />
-                      <span>{t('uwp_header_title')}</span>
                     </button>
 
                     <button
@@ -582,7 +715,10 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
                         type="button"
                         role="menuitem"
                         tabIndex={-1}
-                        onClick={() => setIsHelpSubmenuOpen(prev => !prev)}
+                        onClick={() => {
+                          setIsNewSubmenuOpen(false);
+                          setIsHelpSubmenuOpen(prev => !prev);
+                        }}
                         aria-haspopup="menu"
                         aria-expanded={isHelpSubmenuOpen}
                         className={`more-menu-item group flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors text-left focus:outline-none focus:bg-cyan-500/20 focus:text-white focus:ring-1 focus:ring-cyan-500/40 ${
@@ -873,7 +1009,7 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
             }}
           >
             <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
+              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm" data-sidebar-heading="true">
                 {t('title_most_used')}
               </h3>
               {mostUsed.length > 0 && (
@@ -982,7 +1118,7 @@ function RightSidebarComponent({ scope }: { scope: Record<string, any> }) {
             }}
           >
             <div className="flex items-center justify-between px-2 py-0.5 shrink-0">
-              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm">
+              <h3 className="text-[11px] font-cyber font-bold text-slate-400 tracking-widest drop-shadow-sm" data-sidebar-heading="true">
                 {t('title_recent')}
               </h3>
               {recentLaunches.length > 0 && (

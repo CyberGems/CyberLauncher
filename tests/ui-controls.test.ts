@@ -834,6 +834,60 @@ test('Reduced motion is honored globally across CSS, library animation, and the 
   assert.equal(terminalSource.includes('cursorBlink: true,'), false);
 });
 
+test('New submenu groups shortcut creation and Store import in More and the tray', () => {
+  const english = JSON.parse(readFileSync('shared/i18n/locales/en.json', 'utf8'));
+  const spanish = JSON.parse(readFileSync('shared/i18n/locales/es.json', 'utf8'));
+  const keys = ['more_menu_new', 'more_menu_new_shortcut', 'more_menu_import_store',
+    'native_menu_new', 'native_menu_newAccess', 'native_menu_importStore'] as const;
+  for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt'] as const) {
+    const catalog = JSON.parse(readFileSync(`shared/i18n/locales/${code}.json`, 'utf8'));
+    for (const key of keys) {
+      assert.equal(typeof catalog[key], 'string', `${code} missing ${key}`);
+      assert.ok(catalog[key].trim().length > 0, `${code} has an empty ${key}`);
+      if (code !== 'en') assert.notEqual(catalog[key], english[key], `${code} still uses English for ${key}`);
+    }
+  }
+  assert.equal(english.more_menu_new, 'New...');
+  assert.equal(english.more_menu_new_shortcut, 'New shortcut');
+  assert.equal(english.more_menu_import_store, 'Import from Microsoft Store');
+  assert.equal(spanish.more_menu_new, 'Nuevo...');
+  assert.equal(spanish.more_menu_new_shortcut, 'Nuevo acceso');
+  assert.equal(spanish.more_menu_import_store, 'Importar desde Microsoft Store');
+
+  const sidebar = readFileSync('src/components/RightSidebar.tsx', 'utf8');
+  assert.ok(sidebar.includes("const [isNewSubmenuOpen, setIsNewSubmenuOpen] = useState(false)"));
+  assert.ok(sidebar.includes("t('more_menu_new')"));
+  assert.ok(sidebar.includes("t('more_menu_new_shortcut')"));
+  assert.ok(sidebar.includes("t('more_menu_import_store')"));
+  assert.ok(sidebar.includes('openAddAppDrawer();'));
+  assert.ok(sidebar.includes('openStoreImporter();'));
+  assert.equal(sidebar.includes("t('uwp_header_title')"), false,
+    'the standalone Store entry must move into the New submenu');
+
+  const trayHtml = readFileSync('public/tray/tray-menu.html', 'utf8');
+  const trayJs = readFileSync('public/tray/tray-menu.js', 'utf8');
+  assert.ok(trayHtml.includes('id="flyoutNew"'));
+  assert.ok(trayJs.includes('function renderNewFlyout()'));
+  assert.ok(trayJs.includes("localAction: 'new'"));
+  assert.ok(trayJs.includes("t('native_menu_new')"));
+  assert.ok(trayJs.includes("t('native_menu_newAccess')"));
+  assert.ok(trayJs.includes("t('native_menu_importStore')"));
+  assert.ok(trayJs.includes("action: 'import-store'"));
+
+  const nativeSource = readFileSync('shared/i18n/native.ts', 'utf8');
+  assert.ok(nativeSource.includes("native_menu_new: translate(language, 'native_menu_new')"));
+  assert.ok(nativeSource.includes("native_menu_newAccess: translate(language, 'native_menu_newAccess')"));
+  assert.ok(nativeSource.includes("native_menu_importStore: translate(language, 'native_menu_importStore')"));
+
+  const mainSource = readFileSync('electron/main.ts', 'utf8');
+  assert.ok(mainSource.includes("action === 'import-store'"));
+  assert.ok(mainSource.includes("mainWindow?.webContents.send('open-store-importer')"));
+  const preloadSource = readFileSync('electron/preload.ts', 'utf8');
+  assert.ok(preloadSource.includes("ipcRenderer.on('open-store-importer'"));
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.ok(appSource.includes('window.electronAPI.onOpenStoreImporter(openStoreImporterDrawer)'));
+});
+
 test('Tray menu exposes the floating CyberBot as a persisted enable toggle', () => {
   for (const code of ['en', 'es', 'de', 'fr', 'it', 'pt'] as const) {
     assert.ok(translations[code].native_menu_floatingCyberBot, `${code} missing tray floating CyberBot label`);

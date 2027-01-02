@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isSkippedUpdateVersion, SKIPPED_UPDATE_KEY, type PendingUpdate } from './updateState';
 
 export function useUpdateNotice(automaticNoticesEnabled: boolean) {
@@ -59,21 +59,21 @@ export function useUpdateNotice(automaticNoticesEnabled: boolean) {
     else focusNextNotice.current = true;
   }, []);
 
-  const dismiss = () => {
+  const dismiss = useCallback(() => {
     setHiddenStage(stage);
     openerRef.current?.focus();
     openerRef.current = null;
-  };
+  }, [stage]);
 
-  const skip = (skipped: string) => {
+  const skip = useCallback((skipped: string) => {
     try { localStorage.setItem(SKIPPED_UPDATE_KEY, skipped); }
     catch (error) { console.warn('[Updater] Could not save the skipped version:', error); }
     setSkippedVersion(skipped);
     setManualVersion(null);
     dismiss();
-  };
+  }, [dismiss]);
 
-  const download = async (target: string) => {
+  const download = useCallback(async (target: string) => {
     if (isSkippedUpdateVersion(target, skippedVersion)) {
       try { localStorage.removeItem(SKIPPED_UPDATE_KEY); }
       catch (error) { console.warn('[Updater] Could not clear the skipped version:', error); }
@@ -81,7 +81,10 @@ export function useUpdateNotice(automaticNoticesEnabled: boolean) {
     }
     setManualVersion(target);
     await window.electronAPI?.downloadUpdate(target);
-  };
+  }, [skippedVersion]);
 
-  return { pending, stage, visible, attach, open, dismiss, skip, download };
+  return useMemo(
+    () => ({ pending, stage, visible, attach, open, dismiss, skip, download }),
+    [pending, stage, visible, attach, open, dismiss, skip, download],
+  );
 }
