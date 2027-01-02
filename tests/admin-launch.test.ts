@@ -467,6 +467,82 @@ test('tray recents resolve elevation support and expose an admin action only for
   await window.happyDOM.close();
 });
 
+test('tray main card shows three recent shortcuts and offers the full list for the rest', async () => {
+  const trayJs = readFileSync('public/tray/tray-menu.js', 'utf8');
+  assert.ok(trayJs.includes('const MAIN_RECENTS_LIMIT = 3;'));
+
+  const window = new Window({ url: 'https://cyberlauncher.test/tray/tray-menu.html' }) as any;
+  const { document } = window;
+  document.body.innerHTML = `
+    <div id="root" class="shell">
+      <div id="stage" class="stage is-offscreen" data-flyout-side="left" data-vertical-align="bottom">
+        <div id="card" class="card" role="menu">
+          <div id="head" class="head"></div>
+          <div class="divider" id="headDivider"></div>
+          <div id="group" class="group"></div>
+          <div class="divider" id="exitDivider"></div>
+          <div id="exitGroup" class="group group-bottom"></div>
+        </div>
+        <div id="flyoutSlot" class="flyout-slot">
+          <div id="flyoutRecents" class="card flyout" role="menu" aria-hidden="true"></div>
+          <div id="flyoutHelp" class="card flyout" role="menu" aria-hidden="true"></div>
+          <div id="flyoutNew" class="card flyout" role="menu" aria-hidden="true"></div>
+          <div id="flyoutSuite" class="card flyout" role="menu" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>`;
+  let onState: (state: any) => void = () => { throw new Error('onState was not subscribed'); };
+  const api = {
+    onData(callback: typeof onState) { onState = callback; },
+    onState(callback: typeof onState) { onState = callback; },
+    onShow() {},
+    onReset() {},
+    ready() {},
+    hide() {},
+    action() {},
+  };
+  window.trayMenu = api;
+  runInNewContext(trayJs, {
+    document,
+    window,
+    console: { log() {} },
+    requestAnimationFrame: (callback: () => void) => { callback(); return 1; },
+    cancelAnimationFrame() {},
+    setTimeout,
+    clearTimeout,
+  });
+
+  const labels = trayMenuLabels('en');
+  onState({
+    lang: 'en',
+    htmlLang: 'en',
+    windowTitle: 'CyberLauncher',
+    labels,
+    recents: [
+      { name: 'Recent A', path: 'C:\Tools\a.exe', iconPath: '' },
+      { name: 'Recent B', path: 'C:\Tools\b.exe', iconPath: '' },
+      { name: 'Recent C', path: 'C:\Tools\c.exe', iconPath: '' },
+      { name: 'Recent D', path: 'C:\Tools\d.exe', iconPath: '' },
+    ],
+    suiteApps: [],
+    version: 'test',
+    edge: 'bottom',
+    tailOffset: 10,
+    refresh: true,
+    surfaceTheme: 'default',
+    showTrayRecents: true,
+    showSuiteRecommendations: false,
+  });
+
+  const rows = [...document.querySelectorAll('#group .item-row')];
+  assert.deepEqual(rows.map((row: any) => row.querySelector('.item-label')?.textContent), ['Recent A', 'Recent B', 'Recent C']);
+  const viewAll = document.querySelector('#group [data-flyout-trigger="recents"]');
+  assert.ok(viewAll, 'a fourth recent must expose the full recents flyout');
+  assert.equal(viewAll.querySelector('.item-label')?.textContent, 'View all recent (4)');
+  assert.equal(document.querySelectorAll('#flyoutRecents .item-row').length, 4);
+  await window.happyDOM.close();
+});
+
 test('admin launch strings exist in all six shipped locales as real translations', () => {
   const keys = [
     'ctx_run_as_admin',
