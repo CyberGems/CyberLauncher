@@ -347,18 +347,21 @@ test('cards stack badges vertically with icons and details, and compact icons ke
 
 test('tray recent normalization drops stale admin capabilities on load and save', () => {
   const normalized = normalizeTrayRecentItems([
-    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', isAdmin: true, adminSupported: true },
-    { name: 'Plain Folder', path: 'C:\Windows', adminSupported: true },
+    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', type: 'app', isAdmin: true, adminSupported: true },
+    { name: 'Plain Folder', path: 'C:\Windows', type: 'folder', adminSupported: true },
     { name: 'Bad', path: '' },
   ]);
   assert.deepEqual(normalized, [
-    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', isAdmin: true },
-    { name: 'Plain Folder', path: 'C:\Windows', isAdmin: false },
+    { name: 'Elevated Tool', path: 'C:\Tools\elevated.exe', type: 'app', isAdmin: true },
+    { name: 'Plain Folder', path: 'C:\Windows', type: 'folder', isAdmin: false },
   ]);
   const mainSource = readFileSync('electron/main.ts', 'utf8');
   assert.ok(mainSource.includes("from '../shared/trayRecents'"));
-  assert.ok(mainSource.includes('return normalizeTrayRecentItems(data);'));
-  assert.ok(mainSource.includes('const next = normalizeTrayRecentItems(items);'));
+  assert.ok(mainSource.includes('return resolveTrayRecentTypes(normalizeTrayRecentItems(data));'));
+  assert.ok(mainSource.includes('const next = resolveTrayRecentTypes(normalizeTrayRecentItems(items));'));
+  assert.ok(mainSource.includes('fs.statSync(item.path).isDirectory()'));
+  assert.ok(mainSource.includes('type: payload.type'));
+  assert.ok(mainSource.includes('const recents = await setTrayRecents(Array.isArray(items) ? items : []);'));
 });
 
 test('tray recents resolve elevation support and expose an admin action only for supported rows', async () => {
@@ -519,10 +522,10 @@ test('tray main card shows three recent shortcuts and offers the full list for t
     windowTitle: 'CyberLauncher',
     labels,
     recents: [
-      { name: 'Recent A', path: 'C:\Tools\a.exe', iconPath: '' },
-      { name: 'Recent B', path: 'C:\Tools\b.exe', iconPath: '' },
-      { name: 'Recent C', path: 'C:\Tools\c.exe', iconPath: '' },
-      { name: 'Recent D', path: 'C:\Tools\d.exe', iconPath: '' },
+      { name: 'Recent A', path: 'C:\Tools\a.exe', type: 'app', iconPath: '' },
+      { name: 'Recent B', path: 'C:\Users\Demo\Downloads', type: 'folder', iconPath: '' },
+      { name: 'Recent C', path: 'C:\Tools\c.exe', type: 'app', iconPath: '' },
+      { name: 'Recent D', path: 'C:\Tools\d.exe', type: 'app', iconPath: '' },
     ],
     suiteApps: [],
     version: 'test',
@@ -536,10 +539,20 @@ test('tray main card shows three recent shortcuts and offers the full list for t
 
   const rows = [...document.querySelectorAll('#group .item-row')];
   assert.deepEqual(rows.map((row: any) => row.querySelector('.item-label')?.textContent), ['Recent A', 'Recent B', 'Recent C']);
+  assert.ok(rows[0].querySelector('.item-ico svg circle'), 'regular shortcuts without an icon keep the clock glyph');
+  assert.ok(
+    rows[1].querySelector('.item-ico svg path')?.getAttribute('d')?.includes('M4 20h16'),
+    'folder recents must render the folder glyph instead of a clock',
+  );
   const viewAll = document.querySelector('#group [data-flyout-trigger="recents"]');
   assert.ok(viewAll, 'a fourth recent must expose the full recents flyout');
   assert.equal(viewAll.querySelector('.item-label')?.textContent, 'View all recent (4)');
-  assert.equal(document.querySelectorAll('#flyoutRecents .item-row').length, 4);
+  const flyoutRows = [...document.querySelectorAll('#flyoutRecents .item-row')];
+  assert.equal(flyoutRows.length, 4);
+  assert.ok(
+    flyoutRows[1].querySelector('.item-ico svg path')?.getAttribute('d')?.includes('M4 20h16'),
+    'the recents flyout must also render the folder glyph for folder entries',
+  );
   await window.happyDOM.close();
 });
 

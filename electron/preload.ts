@@ -151,7 +151,7 @@ const electronAPI: ElectronAPI = {
   // --- Dynamic shortcuts ---
   registerAppShortcuts: (shortcuts: Array<{ id: number; path: string; shortcut: string; isAdmin: boolean; name?: string; icon?: string }>) =>
     ipcRenderer.invoke('register-app-shortcuts', shortcuts),
-  onAppLaunchedViaHotkey: (callback: (data: { id?: number; path: string; name?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: 'not-found' | 'launch-failed' }) => void) => {
+  onAppLaunchedViaHotkey: (callback: (data: { id?: number; path: string; name?: string; type?: string; icon?: string; isAdmin?: boolean; adminUnsupported?: boolean; windowHidden?: boolean; pinned?: boolean; success?: boolean; error?: string; code?: 'not-found' | 'launch-failed' }) => void) => {
     const handler = (_event: any, data: any) => callback(data);
     ipcRenderer.on('app-launched-via-hotkey', handler);
     return () => { ipcRenderer.removeListener('app-launched-via-hotkey', handler); };
@@ -221,7 +221,7 @@ const electronAPI: ElectronAPI = {
     return () => { ipcRenderer.removeListener('open-shortcuts', handler); };
   },
   setDesktopCyberBotCatalog: (catalog: DesktopCyberBotCatalog) => ipcRenderer.send('desktop-cyberbot:set-catalog', catalog),
-  setTrayRecents: (items: Array<{ name: string; path: string; isAdmin?: boolean; iconPath?: string }>) =>
+  setTrayRecents: (items: Array<{ name: string; path: string; type?: 'app' | 'file' | 'folder' | 'uwp'; isAdmin?: boolean; iconPath?: string }>) =>
     ipcRenderer.invoke('tray:set-recents', items),
   updateTraySettings: (settings: { showTrayRecents?: boolean; showSuiteRecommendations?: boolean }) =>
     ipcRenderer.invoke('tray:update-settings', settings),

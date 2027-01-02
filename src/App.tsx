@@ -2884,7 +2884,7 @@ export default function App() {
           ? { ...a, ...(data.adminUnsupported ? { isAdmin: false } : {}), usage: (a.usage || 0) + 1 }
           : a));
         record24hLaunch();
-        addToHistory(targetApp.name, targetApp.path || data.path, (targetApp as any).type || 'app', (targetApp as any).iconPath || (targetApp as any).icon || '');
+        addToHistory(targetApp.name, targetApp.path || data.path, (targetApp as any).type || data.type || 'app', (targetApp as any).iconPath || (targetApp as any).icon || data.icon || '');
       } else {
         record24hLaunch();
         addToHistory(data.name || 'App', data.path, data.type || 'app', data.icon || '');
@@ -2897,19 +2897,44 @@ export default function App() {
   }, [apps, addToHistory, record24hLaunch, announceSuccessfulLaunch, reportLaunchFailure, notifyAdminUnsupported, isAlwaysOnTop]);
 
   useEffect(() => {
-    if (!isElectron || !window.electronAPI?.setTrayRecents) return;
+    const setTrayRecents = window.electronAPI?.setTrayRecents;
+    if (!isElectron || !setTrayRecents) return;
+    let cancelled = false;
     const payload = launchHistory.slice(0, 10).map((item) => {
       const appInfo = apps.find(a => a.path === item.path || a.name === item.name);
       return {
         name: item.name,
         path: item.path,
+        type: (appInfo as any)?.type || item.type || 'app',
         isAdmin: !!(appInfo as any)?.isAdmin,
         iconPath: typeof (appInfo as any)?.iconPath === 'string'
           ? (appInfo as any).iconPath
           : (typeof item.icon === 'string' ? item.icon : undefined),
       };
     });
-    void window.electronAPI.setTrayRecents(payload);
+    void setTrayRecents(payload).then((response) => {
+      if (cancelled || !Array.isArray(response?.recents)) return;
+      const resolvedTypes = new Map<string, HistoryItem['type']>();
+      for (const recent of response.recents) {
+        if (recent && typeof recent.path === 'string' && recent.type) {
+          resolvedTypes.set(recent.path, recent.type);
+        }
+      }
+      if (resolvedTypes.size === 0) return;
+      setLaunchHistory(prev => {
+        let changed = false;
+        const next = prev.map(item => {
+          const type = resolvedTypes.get(item.path);
+          if (!type || type === item.type) return item;
+          changed = true;
+          return { ...item, type };
+        });
+        if (!changed) return prev;
+        try { localStorage.setItem('cyber_launch_history', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; };
   }, [launchHistory, apps]);
 
   // Cyber Terminal retains its shell and last working directory between openings.

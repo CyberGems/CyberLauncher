@@ -6,6 +6,7 @@ import type { DesktopCyberBotCatalog } from '../shared/desktopCyberBot';
 import type { PendingUpdate, UpdateCheckResult } from './updateState';
 import type { SystemSearchOptions, SystemSearchResponse } from '../shared/systemSearch';
 import type { CyberBotSearchResponse } from '../shared/cyberBotSearch';
+import type { TrayRecentItem, TrayRecentType } from '../shared/trayRecents';
 
 /**
  * Contract of the bridge exposed by electron/preload.ts. The preload is the
@@ -109,7 +110,7 @@ export interface ElectronAPI {
   onOpenAbout: (callback: (opts?: { checkUpdates?: boolean }) => void) => () => void;
   onOpenShortcuts?: (callback: () => void) => () => void;
   setDesktopCyberBotCatalog?: (catalog: DesktopCyberBotCatalog) => void;
-  setTrayRecents?: (items: Array<{ name: string; path: string; isAdmin?: boolean; iconPath?: string }>) => Promise<{ success: boolean }>;
+  setTrayRecents?: (items: Array<{ name: string; path: string; type?: TrayRecentType; isAdmin?: boolean; iconPath?: string }>) => Promise<{ success: boolean; recents?: TrayRecentItem[] }>;
   updateTraySettings?: (settings: { showTrayRecents?: boolean; showSuiteRecommendations?: boolean }) => Promise<{ success: boolean }>;
   getAppVersions: () => Promise<{
     app: string; electron: string; chrome: string; node: string;
